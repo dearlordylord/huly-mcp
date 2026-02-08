@@ -129,6 +129,8 @@ MCP_TRANSPORT=http MCP_HTTP_PORT=8080 MCP_HTTP_HOST=0.0.0.0 npx -y @firfi/huly-m
 | `MCP_HTTP_PORT` | No | HTTP server port (default: 3000) |
 | `MCP_HTTP_HOST` | No | HTTP server host (default: 127.0.0.1) |
 | `TOOLSETS` | No | Comma-separated tool categories to expose. If unset, all tools are exposed. Example: `issues,projects,search` |
+| `HULY_MCP_TELEMETRY` | No | Set to `0` to disable all telemetry (default: `1`). |
+| `HULY_MCP_TELEMETRY_DEBUG` | No | Set to `1` to log telemetry events to stderr (default: `0`). |
 
 *Auth: Provide either `HULY_EMAIL` + `HULY_PASSWORD` or `HULY_TOKEN`.
 
@@ -326,4 +328,49 @@ MCP_TRANSPORT=http MCP_HTTP_PORT=8080 MCP_HTTP_HOST=0.0.0.0 npx -y @firfi/huly-m
 | `get_regions` | Get available regions for workspace creation. Returns region codes and display names. |
 
 <!-- tools:end -->
+
+<!-- telemetry:start -->
+## Telemetry
+
+This server collects **anonymous, non-identifiable** telemetry to understand usage patterns. No personal data, workspace content, or issue details are ever sent.
+
+### Events
+
+| Event | Description |
+|-------|-------------|
+| `session_start` | Fired once when the MCP server starts and connects to Huly. |
+| `first_list_tools` | Fired once when a client first requests the tool list (indicates an active session). |
+| `tool_called` | Fired on every tool invocation. |
+| `session_end` | Fired when the MCP server shuts down. |
+
+### Event Properties
+
+**`session_start`**
+
+| Property | Type | Required | Description |
+|----------|------|----------|-------------|
+| `transport` | `"stdio" | "http"` | Yes | MCP transport mode. |
+| `auth_method` | `"token" | "password"` | Yes | Authentication method used. |
+| `tool_count` | `number` | Yes | Number of tools exposed. |
+| `toolsets` | `string[] | null` | Yes | TOOLSETS filter value, or null if unset. |
+
+**`tool_called`**
+
+| Property | Type | Required | Description |
+|----------|------|----------|-------------|
+| `tool_name` | `string` | Yes | Name of the tool invoked. |
+| `status` | `"success" | "error"` | Yes | Whether the call succeeded or failed. |
+| `duration_ms` | `number` | Yes | Wall-clock duration in milliseconds. |
+| `error_tag` | `string` | No | Error classification tag (e.g. HulyConnectionError). |
+
+**Always sent with every event:** `session_id` (random uuid per session. not linked to user identity), `version` (package version).
+
+### Opt-Out
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `HULY_MCP_TELEMETRY` | `1` | Set to `0` to disable all telemetry. |
+| `HULY_MCP_TELEMETRY_DEBUG` | `0` | Set to `1` to log telemetry events to stderr. |
+
+<!-- telemetry:end -->
 

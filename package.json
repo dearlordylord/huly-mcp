@@ -29,7 +29,7 @@
     "lint": "eslint src test --ext .ts && jscpd src",
     "lint:fix": "eslint src test --ext .ts --fix",
     "circular": "madge --extensions ts --circular src",
-    "update-readme": "tsx scripts/update-readme-tools.ts"
+    "update-readme": "tsx scripts/update-readme-tools.ts && tsx scripts/update-readme-telemetry.ts"
   },
   "bin": {
     "huly-mcp": "./dist/index.cjs",
@@ -87,6 +87,7 @@
     "@types/node": "^25.1.0",
     "@types/ws": "^8.18.1",
     "@typescript-eslint/parser": "^8.54.0",
+    "@vitest/coverage-v8": "^4.0.18",
     "esbuild": "^0.27.2",
     "eslint": "^9.39.2",
     "eslint-import-resolver-typescript": "^4.4.4",
