@@ -54,7 +54,7 @@ import {
   PersonNotAnEmployeeError,
   PersonNotFoundError
 } from "../errors.js"
-import { buildSocialIdToPersonNameMap } from "./channels.js"
+import { buildSocialIdToPersonNameMap } from "./channels-shared.js"
 import { findPersonByExactEmailOrName } from "./contacts-shared.js"
 import { markdownToMarkupString, markupToMarkdownString } from "./markup.js"
 import { clampLimit } from "./query-helpers.js"

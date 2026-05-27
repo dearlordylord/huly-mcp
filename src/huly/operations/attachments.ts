@@ -61,7 +61,7 @@ import {
   validateContentType,
   validateFileSize
 } from "../storage.js"
-import { findTeamspaceAndDocument } from "./documents.js"
+import { findTeamspaceAndDocument } from "./documents-shared.js"
 import { findProjectAndIssue } from "./issues-shared.js"
 import { clampLimit, findOneOrFail } from "./query-helpers.js"
 import { toRef } from "./sdk-boundary.js"

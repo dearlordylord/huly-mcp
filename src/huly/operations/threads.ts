@@ -29,7 +29,7 @@ import type { HulyClient, HulyClientError } from "../client.js"
 import type { ChannelNotFoundError, MessageNotFoundError } from "../errors.js"
 import { ThreadReplyNotFoundError } from "../errors.js"
 import { findChannelMessage } from "./channel-messages-shared.js"
-import { buildSocialIdToPersonNameMap } from "./channels.js"
+import { buildSocialIdToPersonNameMap } from "./channels-shared.js"
 import { markdownToMarkupString, markupToMarkdownString } from "./markup.js"
 import { toRef } from "./sdk-boundary.js"
 
