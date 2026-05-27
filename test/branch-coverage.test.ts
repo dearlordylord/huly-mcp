@@ -20,7 +20,8 @@ import {
 } from "../src/domain/schemas/attachments.js"
 import { HulyClient, type HulyClientOperations } from "../src/huly/client.js"
 import { chunter, contact, tracker } from "../src/huly/huly-plugins.js"
-import { buildSocialIdToPersonNameMap, listDirectMessages } from "../src/huly/operations/channels.js"
+import { buildSocialIdToPersonNameMap } from "../src/huly/operations/channels-shared.js"
+import { listDirectMessages } from "../src/huly/operations/channels.js"
 import { createIssueFromTemplate } from "../src/huly/operations/issue-templates.js"
 import { projectIdentifier, templateIdentifier } from "./helpers/brands.js"
 

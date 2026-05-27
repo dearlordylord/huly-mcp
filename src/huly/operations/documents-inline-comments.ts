@@ -23,8 +23,8 @@ import type {
 import type { HulyClient, HulyClientError } from "../client.js"
 import type { DocumentNotFoundError, TeamspaceNotFoundError } from "../errors.js"
 import { chunter } from "../huly-plugins.js"
-import { buildSocialIdToPersonNameMap } from "./channels.js"
-import { findTeamspaceAndDocument } from "./documents.js"
+import { buildSocialIdToPersonNameMap } from "./channels-shared.js"
+import { findTeamspaceAndDocument } from "./documents-shared.js"
 import { optionalMarkupToMarkdown } from "./markup.js"
 import { toRef } from "./sdk-boundary.js"
 

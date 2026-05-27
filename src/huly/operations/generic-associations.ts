@@ -70,7 +70,7 @@ import {
   RelationMutationUnsupportedError
 } from "../errors.js"
 import { core, documentPlugin, tracker } from "../huly-plugins.js"
-import { findTeamspaceAndDocument } from "./documents.js"
+import { findTeamspaceAndDocument } from "./documents-shared.js"
 import { findIssueInProject, findProject, findProjectAndIssue } from "./issues-shared.js"
 import { clampLimit, hulyQuery, type StrictDocumentQuery } from "./query-helpers.js"
 import { toClassRef, toRef } from "./sdk-boundary.js"

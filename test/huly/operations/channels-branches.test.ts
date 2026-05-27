@@ -5,7 +5,8 @@ import { type PersonId, type Ref, toFindResult } from "@hcengineering/core"
 import { Effect } from "effect"
 import { expect } from "vitest"
 import { HulyClient, type HulyClientOperations } from "../../../src/huly/client.js"
-import { buildSocialIdToPersonNameMap, listChannels } from "../../../src/huly/operations/channels.js"
+import { buildSocialIdToPersonNameMap } from "../../../src/huly/operations/channels-shared.js"
+import { listChannels } from "../../../src/huly/operations/channels.js"
 
 import { chunter, contact } from "../../../src/huly/huly-plugins.js"
 

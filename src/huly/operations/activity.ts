@@ -47,8 +47,8 @@ import type {
   TeamspaceNotFoundError
 } from "../errors.js"
 import { ActivityMessageNotFoundError, ReactionNotFoundError, SavedMessageNotFoundError } from "../errors.js"
-import { findChannel } from "./channels.js"
-import { findTeamspaceAndDocument } from "./documents.js"
+import { findChannel } from "./channels-shared.js"
+import { findTeamspaceAndDocument } from "./documents-shared.js"
 import { findProjectAndIssue } from "./issues-shared.js"
 import { clampLimit, findOneOrFail } from "./query-helpers.js"
 import { toRef } from "./sdk-boundary.js"

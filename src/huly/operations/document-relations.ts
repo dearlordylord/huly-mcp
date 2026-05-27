@@ -16,7 +16,7 @@ import type {
   TeamspaceNotFoundError
 } from "../errors.js"
 import { documentPlugin } from "../huly-plugins.js"
-import { findTeamspaceAndDocument } from "./documents.js"
+import { findTeamspaceAndDocument } from "./documents-shared.js"
 import { findProjectAndIssue } from "./issues-shared.js"
 import { hasRelationById, makeRelatedDocEntry } from "./relations.js"
 import { toRef } from "./sdk-boundary.js"
