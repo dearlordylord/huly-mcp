@@ -6,6 +6,8 @@ Rules are reflexive: when adding a rule, apply it immediately.
 
 The primary consumer of this MCP server is an LLM coding agent, not a human developer. All design decisions — tool naming, parameter shapes, description writing, error messages, defaults — must optimize for LLM comprehension and single-call correctness. Prefer fewer tool calls with clear semantics over multi-step protocols. Auto-resolve identifiers where possible rather than requiring the caller to decompose them. Write tool descriptions as if the reader has no documentation beyond the schema and the description string.
 
+Backward compatibility is secondary to LLM clarity for the MCP tool surface. Do not preserve a confusing, duplicated, or backend-shaped tool solely to avoid a breaking name or schema change. When removing or renaming a tool, keep capability compatibility where practical, document the replacement path, update generated docs, and add or update integration coverage proving the new single-call workflow.
+
 ## Project Harness (COPY TO NEW PROJECTS)
 
 This project's quality harness is the reference template for new TypeScript/Effect projects.
