@@ -10,6 +10,7 @@ import {
 } from "@hcengineering/tracker"
 import { Effect } from "effect"
 import { expect } from "vitest"
+import { Timestamp } from "../../../src/domain/schemas/shared.js"
 import { HulyClient, type HulyClientOperations } from "../../../src/huly/client.js"
 import type { IssueNotFoundError, MilestoneNotFoundError, ProjectNotFoundError } from "../../../src/huly/errors.js"
 import {
@@ -55,7 +56,7 @@ const makeMilestone = (overrides?: Partial<HulyMilestone>): HulyMilestone => {
     label: "Sprint 1",
     description: "",
     status: MilestoneStatus.Planned,
-    targetDate: 1706500000000,
+    targetDate: Timestamp.make(1706500000000),
     comments: 0,
     modifiedBy: "user-1" as PersonId,
     modifiedOn: 0,
@@ -370,7 +371,7 @@ describe("getMilestone", () => {
           label: "Sprint 1",
           description: markdownToMarkupString("First sprint", testMarkupUrlConfig),
           status: MilestoneStatus.InProgress,
-          targetDate: 1706500000000,
+          targetDate: Timestamp.make(1706500000000),
           modifiedOn: 1706400000000,
           createdOn: 1706300000000
         })
@@ -514,7 +515,7 @@ describe("createMilestone", () => {
         const result = yield* createMilestone({
           project: projectIdentifier("TEST"),
           label: "Sprint 1",
-          targetDate: 1706500000000
+          targetDate: Timestamp.make(1706500000000)
         }).pipe(Effect.provide(testLayer))
 
         expect(result.label).toBe("Sprint 1")
@@ -540,7 +541,7 @@ describe("createMilestone", () => {
           project: projectIdentifier("TEST"),
           label: "Sprint 1",
           description: "First sprint of Q1",
-          targetDate: 1706500000000
+          targetDate: Timestamp.make(1706500000000)
         }).pipe(Effect.provide(testLayer))
 
         expect(captureCreateDoc.attributes?.description).toBe(
@@ -565,7 +566,7 @@ describe("createMilestone", () => {
         yield* createMilestone({
           project: projectIdentifier("TEST"),
           label: "Sprint 1",
-          targetDate: 1706500000000
+          targetDate: Timestamp.make(1706500000000)
         }).pipe(Effect.provide(testLayer))
 
         expect(captureCreateDoc.attributes?.status).toBe(MilestoneStatus.Planned)
@@ -585,7 +586,7 @@ describe("createMilestone", () => {
         yield* createMilestone({
           project: projectIdentifier("TEST"),
           label: "Sprint 1",
-          targetDate: 1706500000000
+          targetDate: Timestamp.make(1706500000000)
         }).pipe(Effect.provide(testLayer))
 
         expect(captureCreateDoc.attributes?.comments).toBe(0)
@@ -605,7 +606,7 @@ describe("createMilestone", () => {
         const result = yield* createMilestone({
           project: projectIdentifier("TEST"),
           label: "Sprint 1",
-          targetDate: 1706500000000
+          targetDate: Timestamp.make(1706500000000)
         }).pipe(Effect.provide(testLayer))
 
         expect(result.id).toBe(captureCreateDoc.id)
@@ -625,7 +626,7 @@ describe("createMilestone", () => {
           createMilestone({
             project: projectIdentifier("NONEXISTENT"),
             label: "Sprint 1",
-            targetDate: 1706500000000
+            targetDate: Timestamp.make(1706500000000)
           }).pipe(Effect.provide(testLayer))
         )
 
@@ -703,7 +704,7 @@ describe("updateMilestone", () => {
         yield* updateMilestone({
           project: projectIdentifier("TEST"),
           milestone: milestoneIdentifier("Sprint 1"),
-          targetDate: 1706600000000
+          targetDate: Timestamp.make(1706600000000)
         }).pipe(Effect.provide(testLayer))
 
         expect(captureUpdateDoc.operations?.targetDate).toBe(1706600000000)
@@ -750,7 +751,7 @@ describe("updateMilestone", () => {
           label: "Sprint 1 Final",
           description: "Completed",
           status: "completed",
-          targetDate: 1706700000000
+          targetDate: Timestamp.make(1706700000000)
         }).pipe(Effect.provide(testLayer))
 
         expect(captureUpdateDoc.operations?.label).toBe("Sprint 1 Final")

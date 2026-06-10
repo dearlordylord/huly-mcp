@@ -16,7 +16,7 @@ import { IssuePriority, TimeReportDayType } from "@hcengineering/tracker"
 import { Effect, TestClock } from "effect"
 import { expect } from "vitest"
 
-import { Email, WorkSlotId } from "../../../src/domain/schemas/shared.js"
+import { Email, Timestamp, WorkSlotId } from "../../../src/domain/schemas/shared.js"
 import { HulyClient, type HulyClientOperations } from "../../../src/huly/client.js"
 import { contact, time, tracker } from "../../../src/huly/huly-plugins.js"
 import { queryFromListFilters, todoSummary } from "../../../src/huly/operations/planner-shared.js"
@@ -146,8 +146,8 @@ const makeWorkSlot = (overrides?: Partial<HulyWorkSlot>): HulyWorkSlot =>
     attachedToClass: time.class.ToDo,
     collection: "workslots",
     eventId: "event-1",
-    date: 1_800_000_000_000,
-    dueDate: 1_800_003_600_000,
+    date: Timestamp.make(1_800_000_000_000),
+    dueDate: Timestamp.make(1_800_003_600_000),
     title: "Slot",
     description: "",
     allDay: false,
@@ -424,7 +424,7 @@ describe("planner operations", () => {
         title: "Needle task",
         attachedTo: issue._id,
         attachedToClass: tracker.class.Issue,
-        dueDate: 1_800_000_000_000,
+        dueDate: Timestamp.make(1_800_000_000_000),
         priority: ToDoPriority.Medium,
         visibility: "freeBusy"
       })
@@ -434,8 +434,8 @@ describe("planner operations", () => {
         issue: { project: projectIdentifier("HULY"), identifier: issueIdentifier("94") },
         title: "Needle task",
         titleSearch: "needle",
-        dueFrom: 1_700_000_000_000,
-        dueTo: 1_900_000_000_000,
+        dueFrom: Timestamp.make(1_700_000_000_000),
+        dueTo: Timestamp.make(1_900_000_000_000),
         completionState: "all",
         priority: "medium",
         visibility: "freeBusy",
@@ -458,8 +458,8 @@ describe("planner operations", () => {
     }))
 
   it("builds one-sided due date list filters", () => {
-    const fromOnly = queryFromListFilters(undefined, undefined, { dueFrom: 1_700_000_000_000 })
-    const toOnly = queryFromListFilters(undefined, undefined, { dueTo: 1_900_000_000_000 })
+    const fromOnly = queryFromListFilters(undefined, undefined, { dueFrom: Timestamp.make(1_700_000_000_000) })
+    const toOnly = queryFromListFilters(undefined, undefined, { dueTo: Timestamp.make(1_900_000_000_000) })
 
     expect(fromOnly.dueDate).toEqual({ $gte: 1_700_000_000_000 })
     expect(toOnly.dueDate).toEqual({ $lte: 1_900_000_000_000 })
@@ -495,7 +495,7 @@ describe("planner operations", () => {
       yield* createTodo({
         title: "Personal task",
         description: "Body",
-        dueDate: 123,
+        dueDate: Timestamp.make(123),
         priority: "low",
         visibility: "public"
       }).pipe(Effect.provide(createLayer({ captures, employees: [makeEmployee()] })))
@@ -544,7 +544,7 @@ describe("planner operations", () => {
 
       yield* createTodo({
         title: "Issue task with due date",
-        dueDate: 123,
+        dueDate: Timestamp.make(123),
         attachedTo: { type: "issue", project: projectIdentifier("HULY"), identifier: issueIdentifier("94") }
       }).pipe(
         Effect.provide(createLayer({ projects: [project], issues: [issue], captures, employees: [makeEmployee()] }))
@@ -584,7 +584,7 @@ describe("planner operations", () => {
               ...makeTodo({
                 title: "Completed task",
                 description: "",
-                doneOn: 123
+                doneOn: Timestamp.make(123)
               }),
               createdOn: undefined
             })
@@ -695,7 +695,7 @@ describe("planner operations", () => {
             makeTodo({
               attachedTo: "external-1" as Ref<Doc>,
               attachedToClass: "external:class:Thing" as Ref<Class<Doc>>,
-              doneOn: 100
+              doneOn: Timestamp.make(100)
             })
           ],
           captures: {}
@@ -810,7 +810,7 @@ describe("planner operations", () => {
       yield* updateTodo({
         locator: { todoId: todoId("todo-1") },
         owner: "employee-2",
-        dueDate: 456
+        dueDate: Timestamp.make(456)
       }).pipe(
         Effect.provide(createLayer({
           todos: [makeTodo()],
@@ -883,7 +883,7 @@ describe("planner operations", () => {
     Effect.gen(function*() {
       const captures: Captures = {}
 
-      yield* completeTodo({ locator: { todoId: todoId("todo-1") }, doneOn: 123 }).pipe(
+      yield* completeTodo({ locator: { todoId: todoId("todo-1") }, doneOn: Timestamp.make(123) }).pipe(
         Effect.provide(createLayer({ todos: [makeTodo()], captures }))
       )
 
@@ -908,7 +908,7 @@ describe("planner operations", () => {
       const captures: Captures = {}
 
       yield* reopenTodo({ locator: { todoId: todoId("todo-1") } }).pipe(
-        Effect.provide(createLayer({ todos: [makeTodo({ doneOn: 123 })], captures }))
+        Effect.provide(createLayer({ todos: [makeTodo({ doneOn: Timestamp.make(123) })], captures }))
       )
 
       expect(captures.updateDoc?.operations.doneOn).toBeNull()
@@ -919,7 +919,9 @@ describe("planner operations", () => {
       const captures: Captures = {}
 
       yield* reopenTodo({ locator: { title: "Completed by title" } }).pipe(
-        Effect.provide(createLayer({ todos: [makeTodo({ title: "Completed by title", doneOn: 123 })], captures }))
+        Effect.provide(
+          createLayer({ todos: [makeTodo({ title: "Completed by title", doneOn: Timestamp.make(123) })], captures })
+        )
       )
 
       expect(captures.updateDoc?.objectId).toBe("todo-1")
@@ -932,8 +934,8 @@ describe("planner operations", () => {
 
       yield* scheduleTodo({
         locator: { todoId: todoId("todo-1") },
-        date: 1_800_000_000_000,
-        dueDate: 1_800_003_600_000
+        date: Timestamp.make(1_800_000_000_000),
+        dueDate: Timestamp.make(1_800_003_600_000)
       }).pipe(Effect.provide(createLayer({ todos: [makeTodo({ description: "markup-ref" })], captures })))
 
       expect(captures.addCollection?.classId).toBe(time.class.WorkSlot)
@@ -1039,7 +1041,7 @@ describe("planner operations", () => {
       const result = yield* unscheduleTodo({
         locator: { todoId: todoId("todo-1") },
         scope: "future",
-        from: 1_700_000_000_000
+        from: Timestamp.make(1_700_000_000_000)
       }).pipe(Effect.provide(createLayer({ todos: [makeTodo()], workSlots: [makeWorkSlot()], captures: {} })))
 
       expect(result.removed).toBe(1)
@@ -1055,8 +1057,8 @@ describe("planner operations", () => {
         Effect.provide(createLayer({
           todos: [makeTodo()],
           workSlots: [
-            makeWorkSlot({ _id: "slot-past" as Ref<HulyWorkSlot>, date: 50 }),
-            makeWorkSlot({ _id: "slot-future" as Ref<HulyWorkSlot>, date: 100 })
+            makeWorkSlot({ _id: "slot-past" as Ref<HulyWorkSlot>, date: Timestamp.make(50) }),
+            makeWorkSlot({ _id: "slot-future" as Ref<HulyWorkSlot>, date: Timestamp.make(100) })
           ],
           captures: {}
         }))

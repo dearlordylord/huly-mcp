@@ -20,13 +20,13 @@ import type {
   EventInstance,
   ListEventInstancesParams,
   ListRecurringEventsParams,
-  Participant,
   RecurringEventSummary,
   RecurringRule
-} from "../../domain/schemas/calendar.js"
-import { Email, EventId, PersonId } from "../../domain/schemas/shared.js"
+} from "../../domain/schemas/calendar-recurring.js"
+import type { CalendarAccess, Participant } from "../../domain/schemas/calendar.js"
+import { Email, EventId, PersonId, Timestamp, TimeZoneId } from "../../domain/schemas/shared.js"
 import { HulyClient, type HulyClientError } from "../client.js"
-import type { CalendarNotAccessibleError } from "../errors.js"
+import type { CalendarNotAccessibleError, PersonIdentifierAmbiguousError, PersonNotFoundError } from "../errors.js"
 import { RecurringEventNotFoundError } from "../errors.js"
 import { calendar, core } from "../huly-plugins.js"
 import {
@@ -35,19 +35,35 @@ import {
   ONE_HOUR_MS,
   resolveEventInputs,
   serverPopulatedUser,
-  stringToVisibility,
   visibilityToString
 } from "./calendar-shared.js"
 import { clampLimit } from "./query-helpers.js"
 import { toRef } from "./sdk-boundary.js"
 
 type ListRecurringEventsError = HulyClientError
-type CreateRecurringEventError = HulyClientError | CalendarNotAccessibleError
+type CreateRecurringEventError =
+  | HulyClientError
+  | CalendarNotAccessibleError
+  | PersonIdentifierAmbiguousError
+  | PersonNotFoundError
 type ListEventInstancesError = HulyClientError | RecurringEventNotFoundError
+
+const STRING_TO_ACCESS = {
+  freeBusyReader: AccessLevel.FreeBusyReader,
+  reader: AccessLevel.Reader,
+  writer: AccessLevel.Writer,
+  owner: AccessLevel.Owner
+} as const satisfies Record<CalendarAccess, AccessLevel>
+
+const stringToAccess = (access: CalendarAccess): AccessLevel => STRING_TO_ACCESS[access]
+
+const optionalTimestamp = (value: number | undefined) => value === undefined ? undefined : Timestamp.make(value)
+
+const optionalTimeZoneId = (value: string | undefined) => value === undefined ? undefined : TimeZoneId.make(value)
 
 const hulyRuleToRule = (rule: HulyRecurringRule): RecurringRule => ({
   freq: rule.freq,
-  endDate: rule.endDate,
+  endDate: optionalTimestamp(rule.endDate),
   count: rule.count,
   interval: rule.interval,
   byDay: rule.byDay,
@@ -94,10 +110,10 @@ export const listRecurringEvents = (
     const summaries: Array<RecurringEventSummary> = events.map(event => ({
       eventId: EventId.make(event.eventId),
       title: event.title,
-      originalStartTime: event.originalStartTime,
+      originalStartTime: Timestamp.make(event.originalStartTime),
       rules: event.rules.map(hulyRuleToRule),
-      timeZone: event.timeZone,
-      modifiedOn: event.modifiedOn
+      timeZone: optionalTimeZoneId(event.timeZone),
+      modifiedOn: optionalTimestamp(event.modifiedOn)
     }))
 
     return summaries
@@ -130,10 +146,9 @@ export const createRecurringEvent = (
       allDay: params.allDay ?? false,
       calendar: calendarRef,
       participants: participantRefs,
-      externalParticipants: [],
-      access: AccessLevel.Owner,
+      access: params.access === undefined ? AccessLevel.Owner : stringToAccess(params.access),
       user: serverPopulatedUser,
-      blockTime: false,
+      blockTime: params.blockTime ?? false,
       rules: hulyRules,
       exdate: [],
       rdate: [],
@@ -141,15 +156,22 @@ export const createRecurringEvent = (
       timeZone: params.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone
     }
 
+    if (params.externalParticipants !== undefined) {
+      eventData.externalParticipants = [...params.externalParticipants]
+    } else {
+      eventData.externalParticipants = []
+    }
+
+    if (params.reminders !== undefined) {
+      eventData.reminders = [...params.reminders]
+    }
+
     if (params.location !== undefined) {
       eventData.location = params.location
     }
 
     if (params.visibility !== undefined) {
-      const vis = stringToVisibility(params.visibility)
-      if (vis !== undefined) {
-        eventData.visibility = vis
-      }
+      eventData.visibility = params.visibility
     }
 
     yield* client.addCollection(
@@ -225,14 +247,15 @@ export const listEventInstances = (
       eventId: EventId.make(instance.eventId),
       recurringEventId: EventId.make(instance.recurringEventId),
       title: instance.title,
-      date: instance.date,
-      dueDate: instance.dueDate,
-      originalStartTime: instance.originalStartTime,
+      date: Timestamp.make(instance.date),
+      dueDate: Timestamp.make(instance.dueDate),
+      originalStartTime: Timestamp.make(instance.originalStartTime),
       allDay: instance.allDay,
       location: instance.location,
       visibility: visibilityToString(instance.visibility),
       isCancelled: instance.isCancelled,
       isVirtual: instance.virtual,
+      /* v8 ignore next -- participantMap is populated for every instance when includeParticipants is true */
       participants: params.includeParticipants ? (participantMap.get(instance.eventId) ?? []) : undefined,
       externalParticipants: instance.externalParticipants
         ? instance.externalParticipants.map(p => Email.make(p))
