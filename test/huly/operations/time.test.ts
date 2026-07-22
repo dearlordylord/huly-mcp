@@ -1,5 +1,5 @@
 import { describe, it } from "@effect/vitest"
-import type { Channel, Employee, Person } from "@hcengineering/contact"
+import type { Channel, Employee, Person, SocialIdentity } from "@hcengineering/contact"
 import { type Doc, type PersonId, type Ref, type Space, toFindResult } from "@hcengineering/core"
 import type { TaskType } from "@hcengineering/task"
 import {
@@ -145,11 +145,13 @@ interface MockConfig {
   reports?: Array<HulyTimeSpendReport>
   persons?: Array<Person>
   channels?: Array<Channel>
+  socialIdentities?: Array<SocialIdentity>
   captureAddCollection?: { attributes?: Record<string, unknown>; id?: string }
   captureUpdateDoc?: { operations?: Record<string, unknown> }
 }
 
 const createTestLayerWithMocks = (config: MockConfig) => {
+  const socialIdentities = config.socialIdentities ?? []
   const projects = config.projects ?? []
   const issues = config.issues ?? []
   const reports = config.reports ?? []
@@ -250,6 +252,11 @@ const createTestLayerWithMocks = (config: MockConfig) => {
       const found = persons.find(p => p._id === id)
       return Effect.succeed(found)
     }
+    if (_class === contact.class.SocialIdentity) {
+      const id = (query as Record<string, unknown>)._id as string
+      const found = socialIdentities.find(si => String(si._id) === id)
+      return Effect.succeed(found)
+    }
     return Effect.succeed(undefined)
   }) as HulyClientOperations["findOne"]
 
@@ -316,6 +323,35 @@ describe("logTime", () => {
         expect(result.reportId).toBeDefined()
         expect(captureAddCollection.attributes?.value).toBe(30)
         expect(captureAddCollection.attributes?.description).toBe("Worked on feature")
+      }))
+
+    it.effect("resolves the report employee from the authenticated social identity", () =>
+      Effect.gen(function*() {
+        const project = makeProject({ identifier: "TEST" })
+        const issue = makeIssue({ identifier: "TEST-1", number: 1 })
+        // HulyClient.testLayer's default primary social id
+        // eslint-disable-next-line no-restricted-syntax -- minimal SocialIdentity fixture; brands erased at runtime
+        const socialIdentity = {
+          _id: "test-primary-social-id",
+          attachedTo: "person-ai"
+        } as unknown as SocialIdentity
+
+        const captureAddCollection: MockConfig["captureAddCollection"] = {}
+
+        const testLayer = createTestLayerWithMocks({
+          projects: [project],
+          issues: [issue],
+          socialIdentities: [socialIdentity],
+          captureAddCollection
+        })
+
+        yield* logTime({
+          project: projectIdentifier("TEST"),
+          identifier: issueIdentifier("TEST-1"),
+          value: 1
+        }).pipe(Effect.provide(testLayer))
+
+        expect(captureAddCollection.attributes?.employee).toBe("person-ai")
       }))
 
     it.effect("does not touch issue aggregates (server trigger maintains them)", () =>

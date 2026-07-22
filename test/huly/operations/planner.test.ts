@@ -1,6 +1,6 @@
 import { describe, it } from "@effect/vitest"
 import type { MarkupFormat, MarkupRef } from "@hcengineering/api-client"
-import type { Employee, Person } from "@hcengineering/contact"
+import type { Employee, Person, SocialIdentity } from "@hcengineering/contact"
 import {
   type AccountUuid,
   type Class,
@@ -216,6 +216,7 @@ interface TestConfig {
   readonly persons?: ReadonlyArray<Person>
   readonly employees?: ReadonlyArray<Employee>
   readonly workSlots?: ReadonlyArray<HulyWorkSlot>
+  readonly socialIdentities?: ReadonlyArray<SocialIdentity>
   readonly captures?: Captures
   readonly removeCollectionAvailable?: boolean
 }
@@ -227,6 +228,7 @@ const createLayer = (config: TestConfig) => {
   const persons = [...(config.persons ?? [])]
   const employees = [...(config.employees ?? [])]
   const workSlots = [...(config.workSlots ?? [])]
+  const socialIdentities = config.socialIdentities ?? []
 
   const withTodoLookup = (todo: HulyToDo): HulyToDo => {
     const issue = issues.find((i) => i._id === todo.attachedTo)
@@ -274,6 +276,9 @@ const createLayer = (config: TestConfig) => {
     }
     if (_class === time.class.WorkSlot) {
       return Effect.succeed(workSlots.find((s) => q._id === undefined || s._id === q._id))
+    }
+    if (_class === contact.class.SocialIdentity) {
+      return Effect.succeed(socialIdentities.find((si) => String(si._id) === q._id))
     }
     return Effect.succeed(undefined)
   }) as HulyClientOperations["findOne"]
@@ -1057,7 +1062,14 @@ describe("planner operations", () => {
         locator: { todoId: todoId("todo-1") },
         date: Timestamp.make(1_800_000_000_000),
         dueDate: Timestamp.make(1_800_003_600_000)
-      }).pipe(Effect.provide(createLayer({ todos: [makeTodo({ description: "markup-ref" })], captures })))
+      }).pipe(Effect.provide(createLayer({
+        todos: [makeTodo({ description: "markup-ref" })],
+        socialIdentities: [
+          // eslint-disable-next-line no-restricted-syntax -- minimal SocialIdentity fixture; brands erased at runtime
+          { _id: "employee-1", attachedTo: "person-ai" } as unknown as SocialIdentity
+        ],
+        captures
+      })))
 
       expect(captures.addCollection?.classId).toBe(time.class.WorkSlot)
       expect(captures.addCollection?.attachedTo).toBe("todo-1")
@@ -1065,6 +1077,13 @@ describe("planner operations", () => {
       expect(captures.addCollection?.attributes.title).toBe("Implement planner tools")
       expect(captures.addCollection?.attributes.description).toBe("Fetched description")
       expect(captures.addCollection?.attributes.visibility).toBe("private")
+      // The Planner UI only renders slots carrying the user's personal
+      // calendar, user, and a real eventId — empty values hide the slot.
+      expect(String(captures.addCollection?.attributes.calendar)).toMatch(/_calendar$/)
+      expect(captures.addCollection?.attributes.user).not.toBe("")
+      expect(captures.addCollection?.attributes.eventId).not.toBe("")
+      expect(captures.addCollection?.attributes.blockTime).toBe(true)
+      expect(captures.addCollection?.attributes.participants).toEqual(["person-ai"])
     }))
 
   it.effect("deletes a ToDo by raw locator", () =>

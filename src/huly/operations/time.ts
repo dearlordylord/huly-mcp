@@ -1,4 +1,4 @@
-import { AccessLevel, type Calendar as HulyCalendar } from "@hcengineering/calendar"
+import { AccessLevel, type Calendar as HulyCalendar, generateEventId } from "@hcengineering/calendar"
 import type { Channel, Employee as HulyEmployee, Person, SocialIdentity } from "@hcengineering/contact"
 import {
   type AttachedData,
@@ -53,11 +53,6 @@ import { toRef, toSocialIdentityRef } from "./sdk-boundary.js"
 import { contact, time, tracker } from "../huly-plugins.js"
 
 // SDK: Data<WorkSlot> requires calendar/user but server populates from auth context.
-const serverPopulatedCalendar = toRef<HulyCalendar>("")
-// PersonId = string & { __personId: true }; no SDK factory exists. Empty string is overwritten server-side.
-// eslint-disable-next-line no-restricted-syntax -- see above
-const serverPopulatedPersonId: CorePersonId = "" as CorePersonId
-
 // SDK: WorkSlot.user is typed PersonId, but Huly queries accept Ref<Person> for user lookup.
 // Brands erased at runtime; both are plain strings. The REST API treats them interchangeably in queries.
 // eslint-disable-next-line no-restricted-syntax -- Ref<Doc> and PersonId are incompatible branded types, no single-step cast exists
@@ -415,23 +410,30 @@ const addWorkSlotForTodo = (
   Effect.gen(function*() {
     const slotId: Ref<HulyWorkSlot> = generateId()
 
-    // Huly API: WorkSlot requires all calendar event fields even for simple slots.
-    // Empty string casts are used because server will populate calendar/user from auth context.
-    // This matches the pattern used in calendar.ts for Event creation.
+    // Mirror the Huly UI's own work-slot creation (CreateToDoPopup): the
+    // Planner renders slots from the user's personal calendar
+    // (`<accountUuid>_calendar`) filtered by user/participants, so these
+    // fields must be populated client-side — the server does not backfill
+    // them, and empty values make the slot invisible in the UI.
+    const person = yield* client.findOne<SocialIdentity>(
+      contact.class.SocialIdentity,
+      hulyQuery<SocialIdentity>({ _id: toSocialIdentityRef(client.getPrimarySocialId()) })
+    )
+
     const slotData: AttachedData<HulyWorkSlot> = {
       date: params.date,
       dueDate: params.dueDate,
       title: params.title,
       description: params.description,
       allDay: false,
-      participants: [],
+      participants: person === undefined ? [] : [toRef<Person>(person.attachedTo)],
       access: AccessLevel.Owner,
       reminders: [],
       visibility: params.visibility,
-      eventId: "",
-      calendar: serverPopulatedCalendar,
-      user: serverPopulatedPersonId,
-      blockTime: false
+      eventId: generateEventId(),
+      calendar: toRef<HulyCalendar>(`${client.getAccountUuid()}_calendar`),
+      user: client.getPrimarySocialId(),
+      blockTime: true
     }
 
     yield* client.addCollection(

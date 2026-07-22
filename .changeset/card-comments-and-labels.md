@@ -11,3 +11,4 @@ Read-path fixes and card comments:
 - New `read_attachment_content` tool: reads image attachments (≤4MB) and returns them as MCP image content blocks so AI clients can actually see screenshots attached to issues, comments, and cards.
 - `log_time` no longer double-counts: removed the manual `reportedTime`/`reports` update (Huly's server-side trigger already maintains issue aggregates), and the report's `employee` is now resolved from the authenticated account so entries render and can be deleted in the UI.
 - Time units corrected across tool descriptions: Huly stores estimation and time reports in HOURS (0.25 = 15 min, 8 = one work day); descriptions previously said minutes.
+- `schedule_todo` work slots are now visible in the Planner UI: slots are created with the user's personal calendar, primary social id, participants, a real eventId, and blockTime, matching the Huly UI's own creation path (previously empty placeholder values made slots invisible).
