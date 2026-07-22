@@ -20,14 +20,18 @@ import type {
   ListAttachmentsParams,
   PinAttachmentParams,
   PinAttachmentResult,
+  ReadAttachmentContentParams,
+  ReadAttachmentContentResult,
   UpdateAttachmentParams,
   UpdateAttachmentResult
 } from "../../domain/schemas/attachments.js"
-import { UPDATE_ATTACHMENT_FIELDS } from "../../domain/schemas/attachments.js"
+import { READ_ATTACHMENT_CONTENT_MAX_BYTES, UPDATE_ATTACHMENT_FIELDS } from "../../domain/schemas/attachments.js"
 import { AttachmentByteSize, AttachmentFileName } from "../../domain/schemas/domain-values.js"
 import { AttachmentId, MimeType, UrlString } from "../../domain/schemas/shared.js"
 import { HulyClient, type HulyClientError } from "../client.js"
 import type { AttachmentNotFoundError, NoUpdateFieldsError } from "../errors.js"
+import { AttachmentNotImageError, AttachmentTooLargeError, HulyConnectionError } from "../errors.js"
+import type { StorageClientError } from "../storage.js"
 import { HulyStorageClient } from "../storage.js"
 import {
   findAttachmentForScope,
@@ -185,5 +189,68 @@ export const downloadAttachment = (
       name: AttachmentFileName.make(att.name),
       type: MimeType.make(att.type),
       size: AttachmentByteSize.make(att.size)
+    }
+  })
+
+type ReadAttachmentContentError =
+  | HulyClientError
+  | AttachmentNotFoundError
+  | AttachmentNotImageError
+  | AttachmentTooLargeError
+  | StorageClientError
+
+/**
+ * Read an image attachment's binary content.
+ *
+ * The base64 `data` field is projected into an MCP image content block by the
+ * tool layer, letting clients see the image directly; only image types within
+ * READ_ATTACHMENT_CONTENT_MAX_BYTES are served to keep responses within
+ * client payload limits.
+ */
+export const readAttachmentContent = (
+  params: ReadAttachmentContentParams
+): Effect.Effect<ReadAttachmentContentResult, ReadAttachmentContentError, HulyClient | HulyStorageClient> =>
+  Effect.gen(function*() {
+    const client = yield* HulyClient
+    const storageClient = yield* HulyStorageClient
+
+    const att = yield* findAttachmentForScope(client, params.attachmentId, {
+      classRef: attachment.class.Attachment
+    })
+
+    if (!att.type.startsWith("image/")) {
+      return yield* new AttachmentNotImageError({ attachmentId: params.attachmentId, type: att.type })
+    }
+    if (att.size > READ_ATTACHMENT_CONTENT_MAX_BYTES) {
+      return yield* new AttachmentTooLargeError({
+        attachmentId: params.attachmentId,
+        size: att.size,
+        maxSize: READ_ATTACHMENT_CONTENT_MAX_BYTES
+      })
+    }
+
+    const download = storageClient.downloadFile
+    if (download === undefined) {
+      return yield* new HulyConnectionError({
+        message: "Storage download is not available on this server configuration"
+      })
+    }
+    const buffer = yield* download(att.file)
+
+    // The stored size can drift from the actual blob; enforce on real bytes too.
+    if (buffer.length > READ_ATTACHMENT_CONTENT_MAX_BYTES) {
+      return yield* new AttachmentTooLargeError({
+        attachmentId: params.attachmentId,
+        size: buffer.length,
+        maxSize: READ_ATTACHMENT_CONTENT_MAX_BYTES
+      })
+    }
+
+    return {
+      attachmentId: AttachmentId.make(params.attachmentId),
+      name: AttachmentFileName.make(att.name),
+      type: MimeType.make(att.type),
+      size: AttachmentByteSize.make(buffer.length),
+      data: buffer.toString("base64")
     }
   })

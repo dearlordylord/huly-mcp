@@ -48,6 +48,8 @@ import {
   AssociationNotFoundError,
   AssociationSystemClassUnsupportedError,
   AttachmentNotFoundError,
+  AttachmentNotImageError,
+  AttachmentTooLargeError,
   BoardArchivedCardDeleteError,
   BoardCardIdentifierAmbiguousError,
   BoardCardNotFoundError,
@@ -735,6 +737,28 @@ describe("Huly Errors", () => {
       }))
   })
 
+  describe("AttachmentNotImageError", () => {
+    it.effect("generates message from fields", () =>
+      Effect.gen(function*() {
+        const error = new AttachmentNotImageError({ attachmentId: "att-3", type: "application/pdf" })
+        expect(error._tag).toBe("AttachmentNotImageError")
+        expect(error.message).toBe(
+          "Attachment 'att-3' is 'application/pdf', not an image. Use download_attachment for non-image files."
+        )
+      }))
+  })
+
+  describe("AttachmentTooLargeError", () => {
+    it.effect("generates message from fields", () =>
+      Effect.gen(function*() {
+        const error = new AttachmentTooLargeError({ attachmentId: "att-3", size: 5000000, maxSize: 4194304 })
+        expect(error._tag).toBe("AttachmentTooLargeError")
+        expect(error.message).toBe(
+          "Attachment 'att-3' is 5000000 bytes, exceeding the 4194304 byte limit for content reads. Use download_attachment instead."
+        )
+      }))
+  })
+
   describe("ComponentNotFoundError", () => {
     it.effect("creates with identifier and project", () =>
       Effect.gen(function*() {
@@ -1044,6 +1068,10 @@ describe("Huly Errors", () => {
               return `saved:${error.messageId}`
             case "AttachmentNotFoundError":
               return `attachment:${error.attachmentId}`
+            case "AttachmentNotImageError":
+              return `attachment-not-image:${error.attachmentId}:${error.type}`
+            case "AttachmentTooLargeError":
+              return `attachment-too-large:${error.attachmentId}:${error.size}`
             case "SavedAttachmentNotFoundError":
               return `saved-attachment:${error.attachmentId}`
             case "DrawingNotFoundError":
@@ -1759,6 +1787,12 @@ describe("Huly Errors", () => {
         expect(matchError(new ReactionNotFoundError({ messageId: "msg-1", emoji: "heart" }))).toBe("reaction:heart")
         expect(matchError(new SavedMessageNotFoundError({ messageId: "sm-1" }))).toBe("saved:sm-1")
         expect(matchError(new AttachmentNotFoundError({ attachmentId: "att-1" }))).toBe("attachment:att-1")
+        expect(matchError(new AttachmentNotImageError({ attachmentId: "att-1", type: "application/pdf" }))).toBe(
+          "attachment-not-image:att-1:application/pdf"
+        )
+        expect(matchError(new AttachmentTooLargeError({ attachmentId: "att-1", size: 9, maxSize: 4 }))).toBe(
+          "attachment-too-large:att-1:9"
+        )
         expect(matchError(new SavedAttachmentNotFoundError({ attachmentId: "att-1" }))).toBe(
           "saved-attachment:att-1"
         )

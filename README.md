@@ -401,6 +401,7 @@ When resolved tool exposure is `proxy`, clients see the built-in tools plus thes
 | `delete_attachment` | Permanently delete an attachment. This action cannot be undone. |
 | `pin_attachment` | Pin or unpin an attachment. |
 | `download_attachment` | Get download URL for an attachment along with file metadata (name, type, size). |
+| `read_attachment_content` | Read an image attachment's binary content and return it as viewable image content (max 4MB; png/jpeg/gif/webp etc.). Use this to actually SEE screenshots and pictures attached to issues, comments, and cards. For non-image files or larger images, use download_attachment to get the URL instead. |
 | `add_issue_attachment` | Add an attachment to a Huly issue. Convenience method that finds the issue by project and identifier. Provide ONE of: filePath, fileUrl, or data. |
 | `add_document_attachment` | Add an attachment to a Huly document. Convenience method that finds the document by teamspace and title/ID. Provide ONE of: filePath, fileUrl, or data. |
 | `save_attachment` | Save/bookmark an attachment for later reference. Idempotent when already saved. |

@@ -2,29 +2,6 @@ import { Schema } from "effect"
 
 import * as ApprovalRequestErrors from "./errors-approval-requests.js"
 import {
-  BoardArchivedCardDeleteError,
-  BoardCardIdentifierAmbiguousError,
-  BoardCardNotFoundError,
-  BoardIdentifierAmbiguousError,
-  BoardLabelIdentifierAmbiguousError,
-  BoardLabelNotFoundError,
-  BoardMenuPageIdentifierAmbiguousError,
-  BoardMenuPageNotFoundError,
-  BoardModelSequenceMissingError,
-  BoardMutationUnsupportedError,
-  BoardNotFoundError,
-  BoardProjectTypeIdentifierAmbiguousError,
-  BoardProjectTypeNotFoundError,
-  BoardSavedViewIdentifierAmbiguousError,
-  BoardSavedViewNotFoundError,
-  BoardStatusIdentifierAmbiguousError,
-  BoardStatusNotFoundError,
-  BoardTaskTypeIdentifierAmbiguousError,
-  BoardTaskTypeNotFoundError,
-  BoardViewletIdentifierAmbiguousError,
-  BoardViewletNotFoundError
-} from "./errors-boards.js"
-import {
   CalendarNotAccessibleError,
   EventNotFoundError,
   RecurringEventNotFoundError,
@@ -61,6 +38,7 @@ import {
   TeamspaceNotFoundError
 } from "./errors-documents.js"
 import { HulyDomainBaseError } from "./errors-domain-base.js"
+import { BoardDomainError } from "./errors-domain-boards.js"
 import {
   DriveFileCommentNotFoundError,
   DriveFileNotFoundError,
@@ -78,6 +56,8 @@ import {
 } from "./errors-drive.js"
 import {
   AttachmentNotFoundError,
+  AttachmentNotImageError,
+  AttachmentTooLargeError,
   DrawingNotFoundError,
   FileFetchError,
   FileNotFoundError,
@@ -229,27 +209,7 @@ export const HulyDomainError = Schema.Union(
   ApprovalRequestErrors.ApprovalRequestNotActiveError,
   ApprovalRequestErrors.ApprovalRequestApproverNotRequestedError,
   ApprovalRequestErrors.ApprovalRequestCancelUnauthorizedError,
-  BoardNotFoundError,
-  BoardIdentifierAmbiguousError,
-  BoardCardNotFoundError,
-  BoardCardIdentifierAmbiguousError,
-  BoardProjectTypeNotFoundError,
-  BoardProjectTypeIdentifierAmbiguousError,
-  BoardTaskTypeNotFoundError,
-  BoardTaskTypeIdentifierAmbiguousError,
-  BoardStatusNotFoundError,
-  BoardStatusIdentifierAmbiguousError,
-  BoardArchivedCardDeleteError,
-  BoardModelSequenceMissingError,
-  BoardMutationUnsupportedError,
-  BoardLabelNotFoundError,
-  BoardLabelIdentifierAmbiguousError,
-  BoardSavedViewNotFoundError,
-  BoardSavedViewIdentifierAmbiguousError,
-  BoardMenuPageNotFoundError,
-  BoardMenuPageIdentifierAmbiguousError,
-  BoardViewletNotFoundError,
-  BoardViewletIdentifierAmbiguousError,
+  BoardDomainError,
   FilteredViewNotFoundError,
   FilteredViewIdentifierAmbiguousError,
   ViewletNotFoundError,
@@ -302,6 +262,8 @@ export const HulyDomainError = Schema.Union(
   ReactionNotFoundError,
   SavedMessageNotFoundError,
   AttachmentNotFoundError,
+  AttachmentNotImageError,
+  AttachmentTooLargeError,
   SavedAttachmentNotFoundError,
   DrawingNotFoundError,
   CardSpaceNotFoundError,

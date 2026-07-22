@@ -45,9 +45,12 @@ import {
   parseGetAttachmentParams,
   parseListAttachmentsParams,
   parsePinAttachmentParams,
+  parseReadAttachmentContentParams,
   parseUpdateAttachmentParams,
   pinAttachmentParamsJsonSchema,
   PinAttachmentResultSchema,
+  readAttachmentContentParamsJsonSchema,
+  ReadAttachmentContentResultSchema,
   updateAttachmentParamsJsonSchema,
   UpdateAttachmentResultSchema
 } from "../../domain/schemas/attachments.js"
@@ -68,6 +71,7 @@ import {
   getAttachment,
   listAttachments,
   pinAttachment,
+  readAttachmentContent,
   updateAttachment
 } from "../../huly/operations/attachments.js"
 import { defineCombinedTool, defineTool, type RegisteredTool } from "./registry.js"
@@ -151,6 +155,20 @@ export const attachmentTools = [
     },
     parseDownloadAttachmentParams,
     downloadAttachment
+  ),
+  defineCombinedTool(
+    {
+      name: "read_attachment_content",
+      description:
+        "Read an image attachment's binary content and return it as viewable image content (max 4MB; png/jpeg/gif/webp etc.). Use this to actually SEE screenshots and pictures attached to issues, comments, and cards. For non-image files or larger images, use download_attachment to get the URL instead.",
+      category: CATEGORY,
+      inputSchema: readAttachmentContentParamsJsonSchema,
+      resultSchema: ReadAttachmentContentResultSchema,
+      imageContent: (result) =>
+        result.data === undefined ? undefined : { type: "image", data: result.data, mimeType: result.type }
+    },
+    parseReadAttachmentContentParams,
+    readAttachmentContent
   ),
   defineCombinedTool(
     {

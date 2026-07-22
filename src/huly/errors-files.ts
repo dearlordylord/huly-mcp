@@ -86,6 +86,31 @@ export class AttachmentNotFoundError extends Schema.TaggedError<AttachmentNotFou
   }
 }
 
+export class AttachmentNotImageError extends Schema.TaggedError<AttachmentNotImageError>()(
+  "AttachmentNotImageError",
+  {
+    attachmentId: RawAttachmentIdentifier,
+    type: Schema.String
+  }
+) {
+  override get message(): string {
+    return `Attachment '${this.attachmentId}' is '${this.type}', not an image. Use download_attachment for non-image files.`
+  }
+}
+
+export class AttachmentTooLargeError extends Schema.TaggedError<AttachmentTooLargeError>()(
+  "AttachmentTooLargeError",
+  {
+    attachmentId: RawAttachmentIdentifier,
+    size: Schema.Number,
+    maxSize: Schema.Number
+  }
+) {
+  override get message(): string {
+    return `Attachment '${this.attachmentId}' is ${this.size} bytes, exceeding the ${this.maxSize} byte limit for content reads. Use download_attachment instead.`
+  }
+}
+
 export class SavedAttachmentNotFoundError extends Schema.TaggedError<SavedAttachmentNotFoundError>()(
   "SavedAttachmentNotFoundError",
   {

@@ -10,12 +10,14 @@ import { type HulyDomainError, HulyError } from "../../huly/errors.js"
 import { HulyStorageClient } from "../../huly/storage.js"
 import { WorkspaceClient, type WorkspaceClientOperations } from "../../huly/workspace-client.js"
 import {
+  createImageSuccessResponse,
   createInvalidParamsError,
   createSuccessResponse,
   formatParseError,
   mapDomainCauseToMcp,
   mapDomainErrorToMcp,
   mapParseCauseToMcp,
+  type McpImageContent,
   type McpToolResponse
 } from "../error-mapping.js"
 import { createToolOutputSchema, type McpOutputSchema } from "../tool-output-schema.js"
@@ -143,6 +145,7 @@ export type RegisteredTool<Name extends string = string> = ToolDefinition<Name> 
 export interface ToolOperationSuccess {
   readonly result: unknown
   readonly warnings: ReadonlyArray<ToolWarning>
+  readonly image?: McpImageContent
 }
 
 class ToolParseFailure extends Data.TaggedError("ToolParseFailure")<{
@@ -269,6 +272,7 @@ type ResultSchema = Schema.Schema.AnyNoContext
 
 type SchemaResult<S extends ResultSchema> = Schema.Schema.Type<S>
 
+// eslint-disable-next-line functional/no-mixed-types -- tool specs bundle static metadata with an optional per-tool image projection hook.
 interface ToolSpec<Name extends string, S extends ResultSchema> {
   readonly name: Name
   readonly description: string
@@ -276,6 +280,12 @@ interface ToolSpec<Name extends string, S extends ResultSchema> {
   readonly resultSchema: S
   readonly category: string
   readonly annotations?: ToolAnnotations
+  /**
+   * When set, the returned image is delivered to MCP clients as an image
+   * content block and the result's `data` field is omitted from the
+   * structured result so the payload travels only once.
+   */
+  readonly imageContent?: (result: SchemaResult<S>) => McpImageContent | undefined
 }
 
 const stripResultSchema = <Name extends string, S extends ResultSchema>(
@@ -320,12 +330,18 @@ const provideWorkspaceClient: ProvideServices<WorkspaceClient> = (args) => (effe
     ? Either.right(effect.pipe(Effect.provideService(WorkspaceClient, args.workspaceClient)))
     : Either.left(new HulyError({ message: "WorkspaceClient not available" }))
 
+const omitKey = (value: unknown, key: string): unknown =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).filter(([entryKey]) => entryKey !== key))
+    : value
+
 const createOperationExecutor = <P, Svc, R>(
   toolName: string,
   provide: ProvideServices<Svc>,
   parse: (input: unknown) => Effect.Effect<P, ParseResult.ParseError>,
   operation: (params: P) => Effect.Effect<R, HulyDomainError, Svc | Diagnostics>,
-  encode: (result: R) => unknown
+  encode: (result: R) => unknown,
+  imageContent?: (result: R) => McpImageContent | undefined
 ): RegisteredOperation["execute"] =>
 (args, hulyClient, storageClient, workspaceClient) =>
   Effect.gen(function*() {
@@ -360,7 +376,12 @@ const createOperationExecutor = <P, Svc, R>(
       catch: () => new ToolOutputFailure({ toolName, warnings })
     })
 
-    return { result: output, warnings }
+    const image = imageContent?.(operationResult.value)
+    return image === undefined
+      ? { result: output, warnings }
+      // The base64 payload travels only in the image content block; drop the
+      // result's `data` field so the structured result stays metadata-only.
+      : { result: omitKey(output, "data"), warnings, image }
   })
 
 const operationFailureToMcp = (failure: ToolOperationFailure): McpToolResponse => {
@@ -380,7 +401,9 @@ const operationFailureToMcp = (failure: ToolOperationFailure): McpToolResponse =
 }
 
 const operationSuccessToMcp = (success: ToolOperationSuccess): McpToolResponse =>
-  createSuccessResponse(success.result, success.warnings)
+  success.image === undefined
+    ? createSuccessResponse(success.result, success.warnings)
+    : createImageSuccessResponse(success.result, success.image, success.warnings)
 
 const firstFailureMessage = <E extends { readonly message: string }>(
   cause: Cause.Cause<E>
@@ -437,7 +460,8 @@ const defineProvidedTool = <const Name extends string, P, Svc, S extends ResultS
       provide,
       parse,
       operation,
-      (result) => encodeOutput(spec.resultSchema, result)
+      (result) => encodeOutput(spec.resultSchema, result),
+      spec.imageContent
     )
   }
 

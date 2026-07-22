@@ -9,6 +9,7 @@ import * as fs from "node:fs"
 import * as os from "node:os"
 import * as path from "node:path"
 import { expect } from "vitest"
+import { READ_ATTACHMENT_CONTENT_MAX_BYTES } from "../../../src/domain/schemas/attachments.js"
 import { HulyClient, type HulyClientOperations } from "../../../src/huly/client.js"
 import type { AttachmentNotFoundError } from "../../../src/huly/errors.js"
 import { attachment, documentPlugin, tracker } from "../../../src/huly/huly-plugins.js"
@@ -21,6 +22,7 @@ import {
   getAttachment,
   listAttachments,
   pinAttachment,
+  readAttachmentContent,
   updateAttachment
 } from "../../../src/huly/operations/attachments.js"
 import { HulyStorageClient, type HulyStorageOperations } from "../../../src/huly/storage.js"
@@ -150,6 +152,7 @@ interface MockConfig {
   captureRemoveDoc?: { id?: string }
   captureAddCollection?: { attributes?: Record<string, unknown> }
   getFileUrl?: HulyStorageOperations["getFileUrl"]
+  downloadFile?: HulyStorageOperations["downloadFile"]
 }
 
 const createTestLayer = (config: MockConfig) => {
@@ -260,7 +263,8 @@ const createTestLayer = (config: MockConfig) => {
   })
 
   const storageLayer = HulyStorageClient.testLayer({
-    ...(config.getFileUrl === undefined ? {} : { getFileUrl: config.getFileUrl })
+    ...(config.getFileUrl === undefined ? {} : { getFileUrl: config.getFileUrl }),
+    ...(config.downloadFile === undefined ? {} : { downloadFile: config.downloadFile })
   })
 
   return Layer.merge(clientLayer, storageLayer)
@@ -702,6 +706,120 @@ describe("downloadAttachment", () => {
 
       const error = yield* Effect.flip(
         downloadAttachment({ attachmentId: attachmentBrandId("nonexistent") }).pipe(Effect.provide(testLayer))
+      )
+
+      expect(error._tag).toBe("AttachmentNotFoundError")
+    }))
+})
+
+describe("readAttachmentContent", () => {
+  const pngBytes = Buffer.from("fake-png-bytes")
+
+  it.effect("returns image bytes as base64 with metadata", () =>
+    Effect.gen(function*() {
+      const att = makeAttachment({
+        _id: "att-1" as Ref<HulyAttachment>,
+        name: "screenshot.png",
+        type: "image/png",
+        size: pngBytes.length,
+        file: "blob-img" as Ref<Blob>
+      })
+      const requested: Array<string> = []
+      const testLayer = createTestLayer({
+        attachments: [att],
+        downloadFile: (blobId) => {
+          requested.push(blobId)
+          return Effect.succeed(pngBytes)
+        }
+      })
+
+      const result = yield* readAttachmentContent({ attachmentId: attachmentBrandId("att-1") }).pipe(
+        Effect.provide(testLayer)
+      )
+
+      expect(requested).toEqual(["blob-img"])
+      expect(result.name).toBe("screenshot.png")
+      expect(result.type).toBe("image/png")
+      expect(result.size).toBe(pngBytes.length)
+      expect(result.data).toBe(pngBytes.toString("base64"))
+    }))
+
+  it.effect("fails with AttachmentNotImageError for non-image types", () =>
+    Effect.gen(function*() {
+      const att = makeAttachment({
+        _id: "att-1" as Ref<HulyAttachment>,
+        type: "application/pdf"
+      })
+      const testLayer = createTestLayer({ attachments: [att], downloadFile: () => Effect.succeed(pngBytes) })
+
+      const error = yield* Effect.flip(
+        readAttachmentContent({ attachmentId: attachmentBrandId("att-1") }).pipe(Effect.provide(testLayer))
+      )
+
+      expect(error._tag).toBe("AttachmentNotImageError")
+    }))
+
+  it.effect("fails with AttachmentTooLargeError when the stored size exceeds the limit", () =>
+    Effect.gen(function*() {
+      const att = makeAttachment({
+        _id: "att-1" as Ref<HulyAttachment>,
+        type: "image/png",
+        size: READ_ATTACHMENT_CONTENT_MAX_BYTES + 1
+      })
+      const testLayer = createTestLayer({ attachments: [att], downloadFile: () => Effect.succeed(pngBytes) })
+
+      const error = yield* Effect.flip(
+        readAttachmentContent({ attachmentId: attachmentBrandId("att-1") }).pipe(Effect.provide(testLayer))
+      )
+
+      expect(error._tag).toBe("AttachmentTooLargeError")
+    }))
+
+  it.effect("fails with AttachmentTooLargeError when the actual blob exceeds the limit", () =>
+    Effect.gen(function*() {
+      const att = makeAttachment({
+        _id: "att-1" as Ref<HulyAttachment>,
+        type: "image/png",
+        size: 10
+      })
+      const oversized = Buffer.alloc(READ_ATTACHMENT_CONTENT_MAX_BYTES + 1)
+      const testLayer = createTestLayer({ attachments: [att], downloadFile: () => Effect.succeed(oversized) })
+
+      const error = yield* Effect.flip(
+        readAttachmentContent({ attachmentId: attachmentBrandId("att-1") }).pipe(Effect.provide(testLayer))
+      )
+
+      expect(error._tag).toBe("AttachmentTooLargeError")
+    }))
+
+  it.effect("fails with HulyConnectionError when storage download is unavailable", () =>
+    Effect.gen(function*() {
+      const att = makeAttachment({
+        _id: "att-1" as Ref<HulyAttachment>,
+        type: "image/png",
+        size: 10
+      })
+      // testLayer always fills a default downloadFile; provide a storage
+      // service without it (innermost wins) to exercise the unavailable branch.
+      const error = yield* Effect.flip(
+        readAttachmentContent({ attachmentId: attachmentBrandId("att-1") }).pipe(
+          Effect.provideService(HulyStorageClient, {
+            uploadFile: () => Effect.die(new Error("not implemented")),
+            getFileUrl: (blobId) => `https://test.huly.io/files?workspace=test&file=${blobId}`
+          }),
+          Effect.provide(createTestLayer({ attachments: [att] }))
+        )
+      )
+
+      expect(error._tag).toBe("HulyConnectionError")
+    }))
+
+  it.effect("fails with AttachmentNotFoundError when not found", () =>
+    Effect.gen(function*() {
+      const testLayer = createTestLayer({ downloadFile: () => Effect.succeed(pngBytes) })
+
+      const error = yield* Effect.flip(
+        readAttachmentContent({ attachmentId: attachmentBrandId("nonexistent") }).pipe(Effect.provide(testLayer))
       )
 
       expect(error._tag).toBe("AttachmentNotFoundError")

@@ -335,6 +335,107 @@ describe("defineTool", () => {
     }))
 })
 
+describe("defineTool imageContent", () => {
+  const ImageResult = Schema.Struct({
+    name: Schema.String,
+    type: Schema.String,
+    data: Schema.optional(Schema.String)
+  })
+
+  const imageTool = defineTool(
+    {
+      name: "image_tool",
+      description: "image probe tool",
+      inputSchema: toolInputSchema,
+      resultSchema: ImageResult,
+      category: "test",
+      imageContent: (result) =>
+        result.data === undefined ? undefined : { type: "image", data: result.data, mimeType: result.type }
+    },
+    parse,
+    (_params: Params) =>
+      Effect.succeed({ name: "shot.png", type: "image/png", data: "aW1n" }).pipe(
+        Effect.tap(() => HulyClient)
+      )
+  )
+
+  it.effect("delivers image via imageContent and strips data from the structured result", () =>
+    Effect.gen(function*() {
+      const result = yield* Effect.promise(() =>
+        makeToolHandler(imageTool)({ name: "world" }, noopHulyClient, noopStorageClient)
+      )
+
+      expect(result.isError).toBeUndefined()
+      expect(result.structuredContent).toEqual({ result: { name: "shot.png", type: "image/png" } })
+      expect(result.isError !== true && result.imageContent).toEqual({
+        type: "image",
+        data: "aW1n",
+        mimeType: "image/png"
+      })
+      expect(assertAt(result.content, 0).text).not.toContain("aW1n")
+    }))
+
+  it.effect("passes non-object encoded results through unchanged when an image is attached", () =>
+    Effect.gen(function*() {
+      // Exercises the omitKey passthrough branch for non-record outputs.
+      const tool = defineTool(
+        {
+          name: "image_tool_array_result",
+          description: "image probe tool with array result",
+          inputSchema: toolInputSchema,
+          resultSchema: Schema.Array(Schema.String),
+          category: "test",
+          imageContent: () => ({ type: "image", data: "aW1n", mimeType: "image/png" })
+        },
+        parse,
+        (_params: Params) =>
+          Effect.succeed(["a", "b"]).pipe(
+            Effect.tap(() => HulyClient)
+          )
+      )
+
+      const result = yield* Effect.promise(() =>
+        makeToolHandler(tool)({ name: "world" }, noopHulyClient, noopStorageClient)
+      )
+
+      expect(result.isError).toBeUndefined()
+      expect(result.structuredContent).toEqual({ result: ["a", "b"] })
+      expect(result.isError !== true && result.imageContent).toEqual({
+        type: "image",
+        data: "aW1n",
+        mimeType: "image/png"
+      })
+    }))
+
+  it.effect("keeps the normal response path when imageContent returns undefined", () =>
+    Effect.gen(function*() {
+      const tool = defineTool(
+        {
+          name: "image_tool_no_data",
+          description: "image probe tool without data",
+          inputSchema: toolInputSchema,
+          resultSchema: ImageResult,
+          category: "test",
+          imageContent: (result) =>
+            result.data === undefined ? undefined : { type: "image", data: result.data, mimeType: result.type }
+        },
+        parse,
+        (_params: Params) =>
+          Effect.succeed({ name: "shot.png", type: "image/png" }).pipe(
+            Effect.tap(() => HulyClient)
+          )
+      )
+
+      const result = yield* Effect.promise(() =>
+        makeToolHandler(tool)({ name: "world" }, noopHulyClient, noopStorageClient)
+      )
+
+      expect(result.isError).toBeUndefined()
+      expect(result.structuredContent).toEqual({ result: { name: "shot.png", type: "image/png" } })
+      expect(result.isError !== true && result.imageContent).toBeUndefined()
+    }))
+})
+
 describe("defineStorageTool", () => {
   it.effect("provides the storage client", () =>
     Effect.gen(function*() {

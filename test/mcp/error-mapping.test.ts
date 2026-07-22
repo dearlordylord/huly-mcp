@@ -78,6 +78,7 @@ import {
 import { normalizeHulyOrigin } from "../../src/huly/unavailable-diagnostics.js"
 import {
   appendToolWarnings,
+  createImageSuccessResponse,
   createSuccessResponse,
   createUnknownToolError,
   mapClientResolutionErrorToMcp,
@@ -933,7 +934,37 @@ describe("Error Mapping to MCP", () => {
 
         expect(wire).not.toHaveProperty("_meta")
         expect(wire.isError).toBe(true)
-        expect(assertAt(wire.content, 0).text).toBe("Unknown tool: bogus_tool")
+        expect(wire.content[0].text).toBe("Unknown tool: bogus_tool")
+      }))
+
+    it.effect("appends image content at the wire boundary for image success responses", () =>
+      Effect.gen(function*() {
+        const response = createImageSuccessResponse(
+          { name: "screenshot.png", type: "image/png", size: 3 },
+          { type: "image", data: "aWc=", mimeType: "image/png" }
+        )
+
+        // The in-process response keeps text-only content plus the image field.
+        expect(response.content).toHaveLength(1)
+        expect(response.isError).not.toBe(true)
+
+        const wire = toMcpResponse(response)
+        expect(wire.content).toHaveLength(2)
+        expect(assertAt(wire.content, 1)).toEqual({ type: "image", data: "aWc=", mimeType: "image/png" })
+        expect(wire).not.toHaveProperty("imageContent")
+      }))
+
+    it.effect("carries warnings alongside image success responses", () =>
+      Effect.gen(function*() {
+        const response = createImageSuccessResponse(
+          { name: "screenshot.png" },
+          { type: "image", data: "aWc=", mimeType: "image/png" },
+          [{ code: "status_metadata_unresolved", message: "warned" }]
+        )
+
+        expect(response.structuredContent?.warnings).toHaveLength(1)
+        const wire = toMcpResponse(response)
+        expect(wire.content).toHaveLength(3)
       }))
 
     it.effect("strips _meta from content-only success response", () =>

@@ -152,6 +152,11 @@ export const cliCommandCatalog = {
       }
     }
   },
+  read_attachment_content: {
+    path: ["attachments", "read-content"],
+    positional: ["attachmentId"],
+    description: "Read an image attachment's content"
+  },
   add_issue_attachment: {
     path: ["attachments", "add-to-issue"],
     positional: [],

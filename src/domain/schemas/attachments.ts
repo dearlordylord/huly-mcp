@@ -259,6 +259,33 @@ export const parseDownloadAttachmentParams = Schema.decodeUnknown(DownloadAttach
 export const parseAddIssueAttachmentParams = Schema.decodeUnknown(AddIssueAttachmentParamsSchema)
 export const parseAddDocumentAttachmentParams = Schema.decodeUnknown(AddDocumentAttachmentParamsSchema)
 
+export const READ_ATTACHMENT_CONTENT_MAX_BYTES = 4 * 1024 * 1024
+
+export const ReadAttachmentContentParamsSchema = Schema.Struct({
+  attachmentId: AttachmentId.annotations({
+    description: "Attachment ID whose binary content to read"
+  })
+}).annotations({
+  title: "ReadAttachmentContentParams",
+  description: "Parameters for reading an image attachment's content"
+})
+
+export type ReadAttachmentContentParams = Schema.Schema.Type<typeof ReadAttachmentContentParamsSchema>
+
+// `data` (base64) is delivered to MCP clients as an image content block and
+// omitted from the structured result, so it is optional here.
+export const ReadAttachmentContentResultSchema = Schema.Struct({
+  attachmentId: AttachmentId,
+  name: AttachmentFileName,
+  type: MimeType,
+  size: AttachmentByteSize,
+  data: Schema.optional(Schema.String)
+})
+export type ReadAttachmentContentResult = Schema.Schema.Type<typeof ReadAttachmentContentResultSchema>
+
+export const readAttachmentContentParamsJsonSchema = JSONSchema.make(ReadAttachmentContentParamsSchema)
+export const parseReadAttachmentContentParams = Schema.decodeUnknown(ReadAttachmentContentParamsSchema)
+
 export const AttachmentSummaryWireSchema = Schema.Struct({
   id: AttachmentId,
   class: ObjectClassName,
