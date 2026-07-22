@@ -12,3 +12,4 @@ Read-path fixes and card comments:
 - `log_time` no longer double-counts: removed the manual `reportedTime`/`reports` update (Huly's server-side trigger already maintains issue aggregates), and the report's `employee` is now resolved from the authenticated account so entries render and can be deleted in the UI.
 - Time units corrected across tool descriptions: Huly stores estimation and time reports in HOURS (0.25 = 15 min, 8 = one work day); descriptions previously said minutes.
 - `schedule_todo` work slots are now visible in the Planner UI: slots are created with the user's personal calendar, primary social id, participants, a real eventId, and blockTime, matching the Huly UI's own creation path (previously empty placeholder values made slots invisible).
+- `list_notification_providers` / `list_notification_types` no longer fail with a misleading "Connection error": provider and type definitions live in the model space and are now read via the model query path.

@@ -84,7 +84,10 @@ export const listNotificationProviders = (
     const client = yield* HulyClient
     const limit = clampLimit(params.limit)
 
-    const providers = yield* client.findAll<NotificationProvider>(
+    // NotificationProvider docs live in the model space; querying them
+    // through the data backend fails on Huly 0.7 (surfacing as a misleading
+    // connection error). Use the model query path instead.
+    const providers = yield* client.findAllInModel<NotificationProvider>(
       notification.class.NotificationProvider,
       hulyQuery<NotificationProvider>({}),
       { limit, sort: { order: SortingOrder.Ascending } }
@@ -104,7 +107,8 @@ export const listNotificationTypes = (
       ...(params.objectClass === undefined ? {} : { objectClass: toRef<Class<Doc>>(params.objectClass) })
     }
 
-    const types = yield* client.findAll<HulyNotificationType>(
+    // NotificationType is likewise model-declared; see listNotificationProviders.
+    const types = yield* client.findAllInModel<HulyNotificationType>(
       notification.class.NotificationType,
       hulyQuery<HulyNotificationType>(query),
       { limit }

@@ -567,9 +567,13 @@ const testLayer = (config: FixtureConfig = {}) => {
     })
   }) as HulyStorageOperations["uploadFile"]
 
+  // Provider/type listings query the model space; reuse the same fixtures.
+  const findAllInModel: HulyClientOperations["findAllInModel"] = findAll
+
   const baseClientOps: Partial<HulyClientOperations> = {
     getAccountUuid: () => ACCOUNT_UUID,
     findAll,
+    findAllInModel,
     findOne,
     addCollection,
     createDoc,
