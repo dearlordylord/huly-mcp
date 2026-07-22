@@ -1487,6 +1487,57 @@ describe("createMcpProtocolHandlers — proxy mode", () => {
     })
   })
 
+  it("parses JSON-string invoke_tool arguments before dispatching to the target", async () => {
+    const handlers = createMcpProtocolHandlers(
+      buildStubClients(),
+      createTelemetryProbe().telemetry,
+      protocolRegistries(diagnosticProbeRegistry),
+      makeValidContext,
+      liveNowClock,
+      () => Promise.resolve("0.0.0"),
+      proxyExposureOptions()
+    )
+
+    const response = await handlers.callTool({
+      params: {
+        name: "invoke_tool",
+        arguments: {
+          toolName: "diagnostic_probe",
+          arguments: "{\"subject\": \"stringified invoke\"}"
+        }
+      }
+    })
+
+    expect(response.isError).not.toBe(true)
+    expect(response.structuredContent?.result).toMatchObject({
+      toolName: "diagnostic_probe",
+      result: { subject: "stringified invoke", degraded: true }
+    })
+  })
+
+  it("passes non-JSON and malformed string invoke_tool arguments through unchanged", async () => {
+    const handlers = createMcpProtocolHandlers(
+      buildStubClients(),
+      createTelemetryProbe().telemetry,
+      protocolRegistries(diagnosticProbeRegistry),
+      makeValidContext,
+      liveNowClock,
+      () => Promise.resolve("0.0.0"),
+      proxyExposureOptions()
+    )
+
+    const plainString = await handlers.callTool({
+      params: { name: "invoke_tool", arguments: { toolName: "diagnostic_probe", arguments: "not json" } }
+    })
+    const malformedJson = await handlers.callTool({
+      params: { name: "invoke_tool", arguments: { toolName: "diagnostic_probe", arguments: "{\"subject\": " } }
+    })
+
+    // Both reach the target tool unparsed and fail its own params decode.
+    expect(plainString.isError).toBe(true)
+    expect(malformedJson.isError).toBe(true)
+  })
+
   it("passes workspace clients into proxy invocation when available", async () => {
     const handlers = createMcpProtocolHandlers(
       buildStubClientsWithWorkspace(),

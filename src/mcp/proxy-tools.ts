@@ -285,6 +285,18 @@ interface InvokeToolClients {
   readonly workspaceClient?: WorkspaceClientOperations
 }
 
+// Some MCP clients serialize the schema-less `arguments` field as a JSON
+// string instead of an object; parse that shape back before dispatch so the
+// target tool sees the intended value. Non-JSON strings pass through so the
+// target tool's own parse error stays accurate.
+const normalizeToolArguments = (value: unknown): unknown => {
+  if (typeof value !== "string") return value
+  const trimmed = value.trim()
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return value
+  const parsed = Either.try((): unknown => JSON.parse(trimmed))
+  return Either.isRight(parsed) ? parsed.right : value
+}
+
 const invokeTool = async (
   registry: ToolRegistry,
   args: unknown,
@@ -298,7 +310,7 @@ const invokeTool = async (
 
   const response = await registry.handleToolCall(
     params.toolName,
-    params.arguments,
+    normalizeToolArguments(params.arguments),
     clients.hulyClient,
     clients.storageClient,
     clients.workspaceClient
