@@ -31,7 +31,18 @@ export interface AttachedCommentTarget {
   readonly attachedTo: Ref<Doc>
   readonly attachedToClass: Ref<Class<Doc>>
   readonly collection: string
+  /**
+   * When false, list/find queries match any collection instead of filtering by
+   * `collection`. Use for targets whose UI-written comments may live in a
+   * differently named collection (e.g. cards); writes always use `collection`.
+   */
+  readonly filterQueriesByCollection?: boolean
 }
+
+const commentQueryFilter = (target: AttachedCommentTarget) =>
+  target.filterQueriesByCollection === false
+    ? {}
+    : { collection: target.collection }
 
 interface AttachedCommentsPage {
   readonly comments: Array<Comment>
@@ -74,7 +85,7 @@ export const listAttachedCommentsPage = (
       hulyQuery<ChatMessage>({
         attachedTo: target.attachedTo,
         attachedToClass: target.attachedToClass,
-        collection: target.collection
+        ...commentQueryFilter(target)
       }),
       {
         limit: clampLimit(limit),
@@ -124,7 +135,7 @@ const findAttachedComment = <E>(
         _id: toRef<ChatMessage>(commentId),
         attachedTo: target.attachedTo,
         attachedToClass: target.attachedToClass,
-        collection: target.collection
+        ...commentQueryFilter(target)
       })
     )
     if (comment === undefined) return yield* Effect.fail(notFound())

@@ -91,7 +91,9 @@ const chatMessage = (id: string, body: string): ChatMessage =>
     space: SPACE_ID,
     attachedTo: toRef<Doc>("card-1"),
     attachedToClass: CARD_CLASS as unknown as Ref<Class<Doc>>,
-    collection: "comments",
+    // Deliberately NOT "comments": the Huly UI may attach card chat messages
+    // under a different collection; reads must still find them.
+    collection: "messages",
     message: markdownToMarkupString(body, testMarkupUrlConfig),
     modifiedBy: personId,
     modifiedOn: 1,

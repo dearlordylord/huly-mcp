@@ -57,6 +57,10 @@ const resolveCardCommentTarget = (
       attachedTo: card._id,
       attachedToClass: card._class,
       collection: "comments",
+      // Card comments written from the Huly UI may use a different collection
+      // name, so reads match any ChatMessage attached to the card (same
+      // behavior as issue listComments).
+      filterQueriesByCollection: false,
       cardId: CardId.make(card._id)
     }
   })
