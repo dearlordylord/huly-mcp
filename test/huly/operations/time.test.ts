@@ -318,10 +318,12 @@ describe("logTime", () => {
         expect(captureAddCollection.attributes?.description).toBe("Worked on feature")
       }))
 
-    it.effect("updates issue reportedTime and reports count", () =>
+    it.effect("does not touch issue aggregates (server trigger maintains them)", () =>
       Effect.gen(function*() {
+        // Huly's server-side doTimeReportUpdate trigger maintains reportedTime
+        // and remainingTime; a manual update here double-counts every report.
         const project = makeProject({ identifier: "TEST" })
-        const issue = makeIssue({ identifier: "TEST-1", reportedTime: 10, reports: 2 })
+        const issue = makeIssue({ identifier: "TEST-1", reportedTime: 10, reports: 2, remainingTime: 60 })
 
         const captureUpdateDoc: MockConfig["captureUpdateDoc"] = {}
 
@@ -337,80 +339,7 @@ describe("logTime", () => {
           value: 15
         }).pipe(Effect.provide(testLayer))
 
-        expect(captureUpdateDoc.operations?.$inc).toEqual({
-          reportedTime: 15,
-          reports: 1
-        })
-      }))
-
-    it.effect("reduces remainingTime when time is logged", () =>
-      Effect.gen(function*() {
-        const project = makeProject({ identifier: "TEST" })
-        const issue = makeIssue({ identifier: "TEST-1", remainingTime: 60 })
-
-        const captureUpdateDoc: MockConfig["captureUpdateDoc"] = {}
-
-        const testLayer = createTestLayerWithMocks({
-          projects: [project],
-          issues: [issue],
-          captureUpdateDoc
-        })
-
-        yield* logTime({
-          project: projectIdentifier("TEST"),
-          identifier: issueIdentifier("TEST-1"),
-          value: 25
-        }).pipe(Effect.provide(testLayer))
-
-        expect(captureUpdateDoc.operations?.remainingTime).toBe(35)
-      }))
-
-    it.effect("does not reduce remainingTime below zero", () =>
-      Effect.gen(function*() {
-        const project = makeProject({ identifier: "TEST" })
-        const issue = makeIssue({ identifier: "TEST-1", remainingTime: 10 })
-
-        const captureUpdateDoc: MockConfig["captureUpdateDoc"] = {}
-
-        const testLayer = createTestLayerWithMocks({
-          projects: [project],
-          issues: [issue],
-          captureUpdateDoc
-        })
-
-        yield* logTime({
-          project: projectIdentifier("TEST"),
-          identifier: issueIdentifier("TEST-1"),
-          value: 50
-        }).pipe(Effect.provide(testLayer))
-
-        expect(captureUpdateDoc.operations?.remainingTime).toBe(0)
-      }))
-
-    it.effect("does not set remainingTime when it is zero", () =>
-      Effect.gen(function*() {
-        const project = makeProject({ identifier: "TEST" })
-        const issue = makeIssue({ identifier: "TEST-1", remainingTime: 0 })
-
-        const captureUpdateDoc: MockConfig["captureUpdateDoc"] = {}
-
-        const testLayer = createTestLayerWithMocks({
-          projects: [project],
-          issues: [issue],
-          captureUpdateDoc
-        })
-
-        yield* logTime({
-          project: projectIdentifier("TEST"),
-          identifier: issueIdentifier("TEST-1"),
-          value: 10
-        }).pipe(Effect.provide(testLayer))
-
-        expect(captureUpdateDoc.operations?.remainingTime).toBeUndefined()
-        expect(captureUpdateDoc.operations?.$inc).toEqual({
-          reportedTime: 10,
-          reports: 1
-        })
+        expect(captureUpdateDoc.operations).toBeUndefined()
       }))
 
     it.effect("uses empty description when not provided", () =>

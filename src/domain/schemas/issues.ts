@@ -263,7 +263,7 @@ export const CreateIssueParamsSchema = Schema.Struct({
     })
   ),
   estimation: Schema.optional(PositiveNumber.annotations({
-    description: "Time estimation in minutes"
+    description: "Time estimation in HOURS (Huly native unit): 0.5 = 30 minutes, 8 = one work day"
   }))
 }).annotations({
   title: "CreateIssueParams",
@@ -320,7 +320,8 @@ export const UpdateIssueParamsSchema = Schema.Struct({
   ),
   estimation: Schema.optional(
     Schema.NullOr(PositiveNumber).annotations({
-      description: "Time estimation in minutes, or null to clear"
+      description:
+        "Time estimation in HOURS (Huly native unit): 0.5 = 30 minutes, 8 = one work day. Pass null to clear."
     })
   )
 }).pipe(

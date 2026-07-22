@@ -39,7 +39,7 @@ export const timeTools = [
     {
       name: "log_time",
       description:
-        "Log time spent on a Huly issue. Records a time entry with optional description. Time value is in minutes.",
+        "Log time spent on a Huly issue. Records a time entry with optional description. Time value is in HOURS (Huly native unit): 0.25 = 15 minutes, 8 = one work day.",
       category: CATEGORY,
       inputSchema: logTimeParamsJsonSchema,
       resultSchema: LogTimeResultSchema

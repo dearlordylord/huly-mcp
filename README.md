@@ -506,7 +506,7 @@ When resolved tool exposure is `proxy`, clients see the built-in tools plus thes
 
 | Tool | Description |
 |------|-------------|
-| `log_time` | Log time spent on a Huly issue. Records a time entry with optional description. Time value is in minutes. |
+| `log_time` | Log time spent on a Huly issue. Records a time entry with optional description. Time value is in HOURS (Huly native unit): 0.25 = 15 minutes, 8 = one work day. |
 | `get_time_report` | Get time tracking report for a specific Huly issue. Shows total time, estimation, remaining time, and all time entries. |
 | `list_time_spend_reports` | List all time entries across issues. Supports filtering by project and date range. Returns entries sorted by date (newest first). |
 | `get_detailed_time_report` | Get detailed time breakdown for a project. Shows total time grouped by issue and by employee. Supports date range filtering. |

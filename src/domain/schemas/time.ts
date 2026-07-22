@@ -39,7 +39,7 @@ export const LogTimeParamsSchema = Schema.Struct({
   value: Schema.Number.pipe(
     Schema.positive()
   ).annotations({
-    description: "Time spent in minutes"
+    description: "Time spent in HOURS (Huly native unit): 0.25 = 15 minutes, 0.5 = 30 minutes, 8 = one work day"
   }),
   description: Schema.optional(Schema.String.annotations({
     description: "Description of work done"

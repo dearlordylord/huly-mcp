@@ -1,10 +1,9 @@
 import { AccessLevel, type Calendar as HulyCalendar } from "@hcengineering/calendar"
-import type { Channel, Person } from "@hcengineering/contact"
+import type { Channel, Employee as HulyEmployee, Person, SocialIdentity } from "@hcengineering/contact"
 import {
   type AttachedData,
   type Doc,
   type DocumentQuery,
-  type DocumentUpdate,
   generateId,
   type PersonId as CorePersonId,
   type Ref,
@@ -48,8 +47,8 @@ import { HulyClient, type HulyClientError } from "../client.js"
 import type { IssueNotFoundError } from "../errors.js"
 import { ProjectNotFoundError } from "../errors.js"
 import { findProject, findProjectAndIssue, zeroAsUnset } from "./issues-shared.js"
-import { clampLimit, withLookup } from "./query-helpers.js"
-import { toRef } from "./sdk-boundary.js"
+import { clampLimit, hulyQuery, withLookup } from "./query-helpers.js"
+import { toRef, toSocialIdentityRef } from "./sdk-boundary.js"
 
 import { contact, time, tracker } from "../huly-plugins.js"
 
@@ -104,10 +103,19 @@ export const logTime = (
 
     const reportId: Ref<HulyTimeSpendReport> = generateId()
 
-    // Huly API expects employee as null for anonymous reports (will be set to current user by server)
+    // The server does not backfill employee on TimeSpendReport; resolve the
+    // authenticated account's employee so the report renders (and is
+    // deletable) in the Huly UI. Best-effort: fall back to null when the
+    // account has no employee record.
+    const socialIdentity = yield* client.findOne<SocialIdentity>(
+      contact.class.SocialIdentity,
+      hulyQuery<SocialIdentity>({ _id: toSocialIdentityRef(client.getPrimarySocialId()) })
+    )
+    const employee = socialIdentity === undefined ? null : toRef<HulyEmployee>(socialIdentity.attachedTo)
+
     const now = yield* Clock.currentTimeMillis
     const reportData: AttachedData<HulyTimeSpendReport> = {
-      employee: null,
+      employee,
       date: now,
       value: params.value,
       description: params.description ?? ""
@@ -123,20 +131,10 @@ export const logTime = (
       reportId
     )
 
-    // Huly API: must manually update issue aggregates when adding time reports
-    const updateOps: DocumentUpdate<HulyIssue> = {
-      $inc: { reportedTime: params.value, reports: 1 }
-    }
-    if (issue.remainingTime > 0) {
-      const newRemaining = Math.max(0, issue.remainingTime - params.value)
-      updateOps.remainingTime = newRemaining
-    }
-    yield* client.updateDoc(
-      tracker.class.Issue,
-      project._id,
-      issue._id,
-      updateOps
-    )
+    // Do NOT update issue aggregates here: the Huly server's tracker trigger
+    // (doTimeReportUpdate via OnIssueUpdate) already maintains reportedTime
+    // and remainingTime, and the collection tx maintains the reports count.
+    // Manually incrementing them double-counts every report.
 
     return { reportId: TimeSpendReportId.make(reportId), identifier: IssueIdentifier.make(issue.identifier) }
   })
