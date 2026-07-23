@@ -6,7 +6,7 @@ export const LocalFilePath = Schema.String.pipe(Schema.brand("LocalFilePath")).a
   identifier: "LocalFilePath",
   title: "LocalFilePath",
   description:
-    "Host-local file path used only as an upload transport input. It is not a Huly domain identifier and may be OS-specific."
+    "File path on the MCP server host (not the MCP client machine) used only as an upload transport input. It is not a Huly domain identifier and may be OS-specific."
 })
 export type LocalFilePath = Schema.Schema.Type<typeof LocalFilePath>
 

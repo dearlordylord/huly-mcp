@@ -241,13 +241,14 @@ export type CreateDriveFolderParams = Schema.Schema.Type<typeof CreateDriveFolde
 
 const UploadSourceFields = {
   filePath: Schema.optional(Schema.String.annotations({
-    description: "Local filesystem path to upload. Preferred for large files."
+    description:
+      "Filesystem path resolved ON THE MCP SERVER HOST (inside its container when Dockerized) — NOT on the client machine. For files local to the MCP client, use data or fileUrl instead."
   })),
   fileUrl: Schema.optional(Schema.String.annotations({
-    description: "Remote URL to fetch server-side."
+    description: "URL fetched by the MCP server (must be reachable from the server's network)."
   })),
   data: Schema.optional(Schema.String.annotations({
-    description: "Base64-encoded file content. Use only for small files."
+    description: "Base64-encoded file content (data: URLs accepted). Preferred for files on the MCP client machine."
   }))
 } as const
 

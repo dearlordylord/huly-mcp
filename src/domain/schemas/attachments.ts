@@ -1,5 +1,6 @@
 import { JSONSchema, Schema } from "effect"
 
+import { MAX_FILE_SIZE_MB } from "../../huly/errors-files.js"
 import {
   AttachmentByteSize,
   AttachmentDescription,
@@ -82,13 +83,15 @@ const FileSourceFields = {
     description: "MIME type of the file (e.g., 'image/png', 'application/pdf')"
   }),
   filePath: Schema.optional(LocalFilePath.annotations({
-    description: "Local file path to upload (preferred - avoids context flooding)"
+    description:
+      "Filesystem path resolved ON THE MCP SERVER HOST (inside its container when Dockerized) — NOT on the client machine. For files local to the MCP client, use data or fileUrl instead."
   })),
   fileUrl: Schema.optional(UrlString.annotations({
-    description: "URL to fetch file from (for remote files)"
+    description: "URL fetched by the MCP server (must be reachable from the server's network)"
   })),
   data: Schema.optional(Base64FileData.annotations({
-    description: "Base64-encoded file data (fallback for small files <10KB)"
+    description:
+      `Base64-encoded file content (data: URLs accepted). Preferred for files on the MCP client machine; supports files up to the ${MAX_FILE_SIZE_MB}MB upload limit`
   })),
   description: Schema.optional(AttachmentDescription.annotations({
     description: "Attachment description"

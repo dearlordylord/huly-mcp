@@ -1,5 +1,6 @@
 import { JSONSchema, Schema } from "effect"
 
+import { MAX_FILE_SIZE_MB } from "../../huly/errors-files.js"
 import { BlobId, MimeType, NonEmptyString } from "./shared.js"
 
 const UploadFileParamsBase = Schema.Struct({
@@ -10,13 +11,15 @@ const UploadFileParamsBase = Schema.Struct({
     description: "MIME type of the file (e.g., 'image/png', 'application/pdf')"
   }),
   filePath: Schema.optional(Schema.String.annotations({
-    description: "Local file path to upload (preferred - avoids context flooding)"
+    description:
+      "Filesystem path resolved ON THE MCP SERVER HOST (inside its container when Dockerized) — NOT on the client machine. For files local to the MCP client, use data or fileUrl instead."
   })),
   fileUrl: Schema.optional(Schema.String.annotations({
-    description: "URL to fetch file from (for remote files)"
+    description: "URL fetched by the MCP server (must be reachable from the server's network)"
   })),
   data: Schema.optional(Schema.String.annotations({
-    description: "Base64-encoded file data (fallback for small files <10KB)"
+    description:
+      `Base64-encoded file content (data: URLs accepted). Preferred for files on the MCP client machine; supports files up to the ${MAX_FILE_SIZE_MB}MB upload limit`
   }))
 })
 
@@ -28,7 +31,7 @@ export const UploadFileParamsSchema = UploadFileParamsBase.pipe(
 ).annotations({
   title: "UploadFileParams",
   description:
-    "Parameters for uploading a file. Provide ONE of: filePath (local file), fileUrl (remote URL), or data (base64, for small files only)"
+    "Parameters for uploading a file. Provide ONE of: filePath (server-side path), fileUrl (URL fetched by the server), or data (base64 — use this for files on the client machine)"
 })
 
 export type UploadFileParams = Schema.Schema.Type<typeof UploadFileParamsSchema>

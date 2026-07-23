@@ -69,13 +69,15 @@ const ChatMessageAttachmentFileFields = {
     description: "MIME type of the file, such as image/png or application/pdf."
   }),
   filePath: Schema.optional(LocalFilePath.annotations({
-    description: "Local file path to upload. Mutually exclusive with fileUrl and data."
+    description:
+      "Server-side filesystem path (resolved on the MCP server host, not the client). Mutually exclusive with fileUrl and data."
   })),
   fileUrl: Schema.optional(UrlString.annotations({
-    description: "Remote URL to fetch and upload. Mutually exclusive with filePath and data."
+    description: "Remote URL fetched by the MCP server. Mutually exclusive with filePath and data."
   })),
   data: Schema.optional(Base64FileData.annotations({
-    description: "Base64-encoded file data. Mutually exclusive with filePath and fileUrl."
+    description:
+      "Base64-encoded file data — use for files on the MCP client machine. Mutually exclusive with filePath and fileUrl."
   })),
   description: Schema.optional(AttachmentDescription.annotations({
     description: "Optional attachment description."
@@ -191,9 +193,11 @@ const CHAT_MESSAGE_ATTACHMENT_FIELD_DESCRIPTIONS = {
   attachmentId: "Attachment ID. Must belong directly to the resolved chat message target.",
   filename: "Name of the file to attach to the chat message or thread reply.",
   contentType: "MIME type of the file, such as image/png or application/pdf.",
-  filePath: "Local file path to upload. Mutually exclusive with fileUrl and data.",
-  fileUrl: "Remote URL to fetch and upload. Mutually exclusive with filePath and data.",
-  data: "Base64-encoded file data. Mutually exclusive with filePath and fileUrl.",
+  filePath:
+    "Server-side filesystem path (resolved on the MCP server host, not the client). Mutually exclusive with fileUrl and data.",
+  fileUrl: "Remote URL fetched by the MCP server. Mutually exclusive with filePath and data.",
+  data:
+    "Base64-encoded file data — use for files on the MCP client machine. Mutually exclusive with filePath and fileUrl.",
   description: "Optional attachment description. Use null on update to clear it.",
   pinned: "Whether the attachment should be pinned."
 } satisfies Readonly<Record<ChatMessageAttachmentDescriptionField, string>>

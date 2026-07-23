@@ -19,9 +19,11 @@ const INVENTORY_MEDIA_FIELD_DESCRIPTIONS: Readonly<Partial<Record<string, string
   photoId: "Product photo ID. Must belong directly to the resolved inventory product.",
   filename: "Name of the file to attach to the inventory product.",
   contentType: "MIME type of the file, such as image/png or application/pdf.",
-  filePath: "Local file path to upload. Mutually exclusive with fileUrl and data.",
-  fileUrl: "Remote URL to fetch and upload. Mutually exclusive with filePath and data.",
-  data: "Base64-encoded file data for small files. Mutually exclusive with filePath and fileUrl.",
+  filePath:
+    "Server-side filesystem path (resolved on the MCP server host, not the client). Mutually exclusive with fileUrl and data.",
+  fileUrl: "Remote URL fetched by the MCP server. Mutually exclusive with filePath and data.",
+  data:
+    "Base64-encoded file data — use for files on the MCP client machine. Mutually exclusive with filePath and fileUrl.",
   description: "Optional media description. Use null on update to clear it.",
   pinned: "Whether the media item should be pinned.",
   commentId: "Product comment ID. Must belong directly to the resolved inventory product.",

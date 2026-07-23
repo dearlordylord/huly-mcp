@@ -41,13 +41,15 @@ const MediaFileFields = {
     description: "MIME type of the file, such as image/png or application/pdf."
   }),
   filePath: Schema.optional(LocalFilePath.annotations({
-    description: "Local file path to upload. Mutually exclusive with fileUrl and data."
+    description:
+      "Server-side filesystem path (resolved on the MCP server host, not the client). Mutually exclusive with fileUrl and data."
   })),
   fileUrl: Schema.optional(UrlString.annotations({
-    description: "Remote URL to fetch and upload. Mutually exclusive with filePath and data."
+    description: "Remote URL fetched by the MCP server. Mutually exclusive with filePath and data."
   })),
   data: Schema.optional(Base64FileData.annotations({
-    description: "Base64-encoded file data for small files. Mutually exclusive with filePath and fileUrl."
+    description:
+      "Base64-encoded file data — use for files on the MCP client machine. Mutually exclusive with filePath and fileUrl."
   })),
   description: Schema.optional(AttachmentDescription.annotations({
     description: "Optional media description."
