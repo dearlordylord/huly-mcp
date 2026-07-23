@@ -186,7 +186,8 @@ export const listIssues = (
     }
 
     if (params.isTopLevel === true) {
-      query.attachedToClass = tracker.class.Project
+      // Top-level issues carry the NoParent sentinel (the Huly UI convention).
+      query.attachedTo = tracker.ids.NoParent
     }
 
     const limit = clampLimit(params.limit)

@@ -149,9 +149,12 @@ export const createIssue = (
         }
       })
       : {
-        attachedTo: project._id,
-        attachedToClass: tracker.class.Project,
-        collection: "issues",
+        // Top-level issues attach to the NoParent sentinel exactly like the
+        // Huly UI does. Attaching to the project doc instead makes the UI
+        // render a phantom parent and drops the issue from parent-only filters.
+        attachedTo: tracker.ids.NoParent,
+        attachedToClass: tracker.class.Issue,
+        collection: "subIssues",
         parents: []
       }
 

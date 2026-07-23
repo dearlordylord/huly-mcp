@@ -277,7 +277,7 @@ describe("listIssues filters", () => {
   })
 
   describe("isTopLevel", () => {
-    it.effect("true sets attachedToClass to Project", () =>
+    it.effect("true filters attachedTo to the NoParent sentinel", () =>
       Effect.gen(function*() {
         const captureQuery: MockConfig["captureIssueQuery"] = {}
         const testLayer = createTestLayer({
@@ -292,7 +292,7 @@ describe("listIssues filters", () => {
           withDiagnostics
         )
 
-        expect(captureQuery.query?.attachedToClass).toBe(tracker.class.Project)
+        expect(captureQuery.query?.attachedTo).toBe(tracker.ids.NoParent)
       }))
 
     it.effect("false does not set attachedToClass", () =>

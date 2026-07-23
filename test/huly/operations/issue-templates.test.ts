@@ -1914,15 +1914,15 @@ describe("createIssueFromTemplate with children", () => {
 
       // Parent issue
       expect(assertAt(captureAll, 0).attributes.title).toBe("Parent Template")
-      expect(assertAt(captureAll, 0).collection).toBe("issues")
+      expect(assertAt(captureAll, 0).collection).toBe("subIssues")
 
-      // Child issues initially created as top-level (attached to project)
+      // Child issues initially created as top-level (attached to NoParent)
       expect(assertAt(captureAll, 1).attributes.title).toBe("Sub-task A")
-      expect(assertAt(captureAll, 1).collection).toBe("issues")
+      expect(assertAt(captureAll, 1).collection).toBe("subIssues")
       expect((assertAt(captureAll, 1).attributes as { priority: number }).priority).toBe(IssuePriority.High)
 
       expect(assertAt(captureAll, 2).attributes.title).toBe("Sub-task B")
-      expect(assertAt(captureAll, 2).collection).toBe("issues")
+      expect(assertAt(captureAll, 2).collection).toBe("subIssues")
 
       // Then reparented via updateDoc
       const reparentUpdates = captureUpdateAll.filter(

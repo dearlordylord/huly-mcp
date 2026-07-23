@@ -70,7 +70,10 @@ export const moveIssue = (
   Effect.gen(function*() {
     const { client, issue, project } = yield* findProjectAndIssue(params)
 
+    // Top-level issues also carry attachedToClass Issue (pointing at the
+    // NoParent sentinel), so a real parent requires a non-sentinel ref.
     const oldParentIsIssue = issue.attachedToClass === tracker.class.Issue
+      && issue.attachedTo !== tracker.ids.NoParent
 
     type MoveParentData = {
       newAttachedTo: Ref<Doc>
@@ -101,15 +104,17 @@ export const moveIssue = (
           }
         })
         : {
-          newAttachedTo: project._id,
-          newAttachedToClass: tracker.class.Project,
-          newCollection: "issues",
+          // Top-level issues attach to the NoParent sentinel, matching the
+          // Huly UI convention (see createIssue).
+          newAttachedTo: tracker.ids.NoParent,
+          newAttachedToClass: tracker.class.Issue,
+          newCollection: "subIssues",
           newParents: [],
           newParentIdentifier: undefined
         }
 
-    // attachedTo is typed as Ref<Issue> in DocumentUpdate<HulyIssue>, but for top-level issues
-    // it points to the project (Ref<Project>). Both are branded strings at runtime.
+    // attachedTo is typed as Ref<Issue> in DocumentUpdate<HulyIssue>; newAttachedTo
+    // is Ref<Doc> here. Both are branded strings at runtime.
     const updateOps: DocumentUpdate<HulyIssue> = {
       attachedTo: toRef<HulyIssue>(newAttachedTo),
       attachedToClass: newAttachedToClass,

@@ -161,7 +161,7 @@ describe("moveIssue — to a new parent", () => {
 })
 
 describe("moveIssue — to top-level", () => {
-  it.effect("detaches a sub-issue to the project and decrements the old parent", () =>
+  it.effect("detaches a sub-issue to NoParent and decrements the old parent", () =>
     Effect.gen(function*() {
       const updates: Array<UpdateCall> = []
       const issue = makeIssue("issue-1", "TEST-1", {
@@ -182,9 +182,9 @@ describe("moveIssue — to top-level", () => {
       expect(result).toEqual({ identifier: "TEST-1", moved: true })
       expect(result).not.toHaveProperty("newParent")
       expect(assertAt(updates, 0).ops).toEqual({
-        attachedTo: PROJECT_ID,
-        attachedToClass: tracker.class.Project,
-        collection: "issues",
+        attachedTo: tracker.ids.NoParent,
+        attachedToClass: tracker.class.Issue,
+        collection: "subIssues",
         parents: []
       })
       // decrement the old issue parent; no increment because it is now top-level
@@ -193,6 +193,26 @@ describe("moveIssue — to top-level", () => {
     }))
 
   it.effect("is a single update when the issue was already top-level", () =>
+    Effect.gen(function*() {
+      const updates: Array<UpdateCall> = []
+      const issue = makeIssue("issue-1", "TEST-1", {
+        attachedTo: tracker.ids.NoParent,
+        attachedToClass: tracker.class.Issue,
+        subIssues: 0
+      })
+
+      yield* moveIssue({
+        project: PROJECT,
+        identifier: issueIdentifier("TEST-1"),
+        newParent: null
+      }).pipe(Effect.provide(buildLayer({ issues: [issue], updates })))
+
+      // old parent is the NoParent sentinel (not a real issue) -> no decrement;
+      // top-level -> no increment; no descendants
+      expect(updates).toHaveLength(1)
+    }))
+
+  it.effect("repairs a legacy project-attached issue to NoParent without decrementing", () =>
     Effect.gen(function*() {
       const updates: Array<UpdateCall> = []
       const issue = makeIssue("issue-1", "TEST-1", {
@@ -207,7 +227,13 @@ describe("moveIssue — to top-level", () => {
         newParent: null
       }).pipe(Effect.provide(buildLayer({ issues: [issue], updates })))
 
-      // old parent is the project (not an issue) -> no decrement; top-level -> no increment; no descendants
+      // old parent is the project doc (legacy wrong convention) -> no decrement
+      expect(assertAt(updates, 0).ops).toEqual({
+        attachedTo: tracker.ids.NoParent,
+        attachedToClass: tracker.class.Issue,
+        collection: "subIssues",
+        parents: []
+      })
       expect(updates).toHaveLength(1)
     }))
 })
