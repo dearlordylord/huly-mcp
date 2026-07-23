@@ -125,43 +125,46 @@ export const findStatusDocs = (
   Effect.gen(function*() {
     const diagnostics = yield* Diagnostics
 
-    const remoteResult = yield* Effect.either(
-      client.findAll<Status>(
+    // Workflow statuses are model-space documents on Huly 0.7 servers, where a
+    // data-backend Status query fails outright. Resolve from the local model
+    // first and only ask the server for refs the model does not carry.
+    const modelResult = yield* Effect.either(
+      client.findAllInModel<Status>(
         core.class.Status,
         hulyQuery<Status>({ _id: { $in: [...statusRefs] } })
       )
     )
 
-    const remoteDocs = remoteResult._tag === "Right" ? uniqueStatusDocs(remoteResult.right) : []
-    const unresolvedRefs = missingStatusRefs(statusRefs, remoteDocs)
+    const modelDocs = modelResult._tag === "Right" ? uniqueStatusDocs(modelResult.right) : []
+    const unresolvedRefs = missingStatusRefs(statusRefs, modelDocs)
     if (unresolvedRefs.length === 0) {
-      return remoteDocs
+      return modelDocs
     }
 
-    const modelResult = yield* Effect.either(
-      client.findAllInModel<Status>(
+    const remoteResult = yield* Effect.either(
+      client.findAll<Status>(
         core.class.Status,
         hulyQuery<Status>({ _id: { $in: unresolvedRefs } })
       )
     )
 
-    const modelDocs = modelResult._tag === "Right" ? uniqueStatusDocs(modelResult.right) : []
-    const combinedDocs = uniqueStatusDocs([...remoteDocs, ...modelDocs])
+    const remoteDocs = remoteResult._tag === "Right" ? uniqueStatusDocs(remoteResult.right) : []
+    const combinedDocs = uniqueStatusDocs([...modelDocs, ...remoteDocs])
     const stillUnresolvedRefs = missingStatusRefs(statusRefs, combinedDocs)
 
     if (stillUnresolvedRefs.length > 0) {
-      const remoteError = remoteResult._tag === "Left" ? ` Remote error: ${remoteResult.left.message}` : ""
       const modelError = modelResult._tag === "Left" ? ` Model error: ${modelResult.left.message}` : ""
+      const remoteError = remoteResult._tag === "Left" ? ` Remote error: ${remoteResult.left.message}` : ""
       yield* diagnostics.warnAgent({
         code: StatusMetadataUnresolvedWarningCode,
         message: `Huly did not return metadata for ${stillUnresolvedRefs.length} workflow status ref(s). `
           + `The tool result uses ref-derived status names and category "${UnknownStatusCategoryValue}" for those statuses; `
-          + `do not infer completion or cancellation semantics from those fallback names.${remoteError}${modelError}`
+          + `do not infer completion or cancellation semantics from those fallback names.${modelError}${remoteError}`
       })
-    } else if (remoteResult._tag === "Left") {
+    } else if (modelResult._tag === "Left") {
       yield* diagnostics.trail(
-        `Server status metadata lookup failed, but the local Huly model resolved all requested workflow statuses. `
-          + `Remote error: ${remoteResult.left.message}`
+        `Model status metadata lookup failed, but the Huly server resolved all requested workflow statuses. `
+          + `Model error: ${modelResult.left.message}`
       )
     }
 

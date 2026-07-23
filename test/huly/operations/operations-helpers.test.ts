@@ -174,6 +174,7 @@ interface MockConfig {
   socialIdentities?: Array<SocialIdentity>
   statusQueryFails?: boolean
   modelStatuses?: Array<Status>
+  modelStatusQueryFails?: boolean
 }
 
 const createTestLayerWithMocks = (config: MockConfig) => {
@@ -223,6 +224,9 @@ const createTestLayerWithMocks = (config: MockConfig) => {
 
   const findAllInModelImpl: HulyClientOperations["findAllInModel"] = ((_class: unknown, query: unknown) => {
     if (String(_class) === String(core.class.Status)) {
+      if (config.modelStatusQueryFails) {
+        return Effect.fail({ _tag: "HulyConnectionError", message: "Model status query failed" } as never)
+      }
       const q = query as Record<string, unknown>
       const inQuery = q._id as { $in?: Array<Ref<Status>> } | undefined
       if (inQuery?.$in) {
@@ -713,6 +717,62 @@ describe("operations helpers", () => {
         expect(result.statuses).toEqual([
           { _id: statusId, name: "Open", category: "Active" }
         ])
+      }))
+
+    it.effect("falls back to the server when the model status lookup fails", () =>
+      Effect.gen(function*() {
+        const statusId = "status-open" as Ref<Status>
+        const project = makeProject({ identifier: "TEST", defaultIssueStatus: statusId })
+        const status = makeStatus({
+          _id: statusId,
+          name: "Open",
+          category: task.statusCategory.Active
+        })
+
+        const testLayer = createTestLayerWithMocks({
+          projects: [project],
+          statuses: [status],
+          modelStatusQueryFails: true
+        })
+
+        const diagnostics = yield* makeDiagnosticsScope
+        const result = yield* findProjectWithStatuses("TEST").pipe(
+          Effect.provide(testLayer),
+          Effect.provideService(Diagnostics, diagnostics.service)
+        )
+        const warnings = yield* diagnostics.drainWarnings
+
+        expect(result.statuses).toEqual([
+          { _id: statusId, name: "Open", category: "Active" }
+        ])
+        expect(warnings).toHaveLength(0)
+      }))
+
+    it.effect("warns with both errors when model and server status lookups fail", () =>
+      Effect.gen(function*() {
+        const project = makeProject({ identifier: "TEST" })
+        const status = makeStatus({ _id: "tracker:status:done-task" as Ref<Status>, name: "Done" })
+
+        const testLayer = createTestLayerWithMocks({
+          projects: [project],
+          statuses: [status],
+          statusQueryFails: true,
+          modelStatusQueryFails: true
+        })
+
+        const diagnostics = yield* makeDiagnosticsScope
+        const result = yield* findProjectWithStatuses("TEST").pipe(
+          Effect.provide(testLayer),
+          Effect.provideService(Diagnostics, diagnostics.service)
+        )
+        const warnings = yield* diagnostics.drainWarnings
+
+        expect(result.statuses).toHaveLength(1)
+        expect(assertAt(result.statuses, 0).category).toBe("unknown")
+        expect(warnings).toHaveLength(1)
+        expect(assertAt(warnings, 0).code).toBe("status_metadata_unresolved")
+        expect(assertAt(warnings, 0).message).toContain("Model error: Model status query failed")
+        expect(assertAt(warnings, 0).message).toContain("Remote error: Status query failed")
       }))
 
     it.effect("returns empty statuses when project type has no statuses", () =>
