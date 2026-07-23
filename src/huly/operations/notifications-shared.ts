@@ -118,5 +118,6 @@ export const findUnreadActiveNotifications = (
   client.findAll<HulyInboxNotification>(
     notification.class.InboxNotification,
     hulyQuery<HulyInboxNotification>({ isViewed: false, archived: false }),
-    { limit }
+    // total must be requested explicitly; without it Huly reports total as -1.
+    { limit, total: true }
   )

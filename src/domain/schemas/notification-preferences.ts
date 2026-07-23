@@ -13,13 +13,16 @@ import {
   NotificationTypeSettingId,
   ObjectClassName
 } from "./shared.js"
+// defaultEnabled/canDisable/order are optional because REST-connected servers
+// do not ship the static plugin model; the builtin provider fallback can then
+// only report provider ids and derived labels.
 export const NotificationProviderSchema = Schema.Struct({
   id: NotificationProviderId,
   label: Schema.optional(DisplayText),
   description: Schema.optional(DisplayText),
-  defaultEnabled: Schema.Boolean,
-  canDisable: Schema.Boolean,
-  order: NotificationProviderOrder,
+  defaultEnabled: Schema.optional(Schema.Boolean),
+  canDisable: Schema.optional(Schema.Boolean),
+  order: Schema.optional(NotificationProviderOrder),
   depends: Schema.optional(NotificationProviderId)
 })
 export type NotificationProvider = Schema.Schema.Type<typeof NotificationProviderSchema>

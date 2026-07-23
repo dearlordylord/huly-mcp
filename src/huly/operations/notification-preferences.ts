@@ -77,6 +77,19 @@ const toNotificationTypeSummary = (type: HulyNotificationType): NotificationType
   allowedForAuthor: type.allowedForAuthor
 })
 
+// REST-connected clients only receive the workspace-persisted model
+// transactions, not the static plugin model that declares the notification
+// providers. The plugin package still carries the authoritative provider ids,
+// so fall back to those (with labels derived from the id) when the model has
+// no provider documents; metadata like defaultEnabled/order stays unset.
+const builtinNotificationProviders = (): Array<NotificationProviderSummary> =>
+  Object.values(notification.providers).map((providerId) => ({
+    id: NotificationProviderId.make(String(providerId)),
+    label: intlStringToDisplayText(
+      String(providerId).split(":").at(-1)?.replace(/NotificationProvider$/, "")
+    )
+  }))
+
 export const listNotificationProviders = (
   params: ListNotificationProvidersParams
 ): Effect.Effect<Array<NotificationProviderSummary>, HulyClientError, HulyClient> =>
@@ -92,6 +105,10 @@ export const listNotificationProviders = (
       hulyQuery<NotificationProvider>({}),
       { limit, sort: { order: SortingOrder.Ascending } }
     )
+
+    if (providers.length === 0) {
+      return builtinNotificationProviders().slice(0, limit)
+    }
 
     return providers.map(toNotificationProviderSummary)
   })
@@ -122,19 +139,33 @@ export const updateNotificationTypeSetting = (
 ): Effect.Effect<UpdateNotificationTypeSettingResult, UpdateNotificationTypeSettingError, HulyClient> =>
   Effect.gen(function*() {
     const client = yield* HulyClient
-    const type = yield* client.findOne<HulyNotificationType>(
+    // NotificationType is model-declared; the data backend cannot serve it
+    // (see listNotificationProviders). Validate against the model when it
+    // carries type documents; a REST-connected model has none, so there the
+    // caller-supplied id is used as-is rather than rejecting every update.
+    const matchedTypes = yield* client.findAllInModel<HulyNotificationType>(
       notification.class.NotificationType,
-      hulyQuery<HulyNotificationType>({ _id: toRef<HulyNotificationType>(params.typeId) })
+      hulyQuery<HulyNotificationType>({ _id: toRef<HulyNotificationType>(params.typeId) }),
+      { limit: 1 }
     )
-    if (type === undefined) {
-      return yield* new NotificationTypeNotFoundError({ typeId: params.typeId })
+    const typeDoc = matchedTypes.at(0)
+    if (typeDoc === undefined) {
+      const anyModelTypes = yield* client.findAllInModel<HulyNotificationType>(
+        notification.class.NotificationType,
+        hulyQuery<HulyNotificationType>({}),
+        { limit: 1 }
+      )
+      if (anyModelTypes.length > 0) {
+        return yield* new NotificationTypeNotFoundError({ typeId: params.typeId })
+      }
     }
+    const typeRef = typeDoc?._id ?? toRef<HulyNotificationType>(params.typeId)
 
     const existingSetting = yield* client.findOne<HulyNotificationTypeSetting>(
       notification.class.NotificationTypeSetting,
       hulyQuery<HulyNotificationTypeSetting>({
         attachedTo: toRef<NotificationProvider>(params.providerId),
-        type: type._id
+        type: typeRef
       })
     )
 
@@ -184,7 +215,7 @@ export const updateNotificationTypeSetting = (
       providerSetting.space,
       {
         attachedTo: toRef<NotificationProvider>(params.providerId),
-        type: type._id,
+        type: typeRef,
         enabled: params.enabled
       }
     )

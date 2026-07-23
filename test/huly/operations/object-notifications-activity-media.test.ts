@@ -1083,12 +1083,13 @@ describe("notification preference operations", () => {
       expect(missingProvider._tag).toBe("NotificationProviderNotConfigurableError")
       expect(missingProvider.message).toContain("provider-1")
 
+      // The model carries type documents here, so an unknown id is rejected.
       const missingType = yield* Effect.flip(
         updateNotificationTypeSetting({
           providerId: notificationProviderId("provider-1"),
           typeId: notificationTypeId("missing-type"),
           enabled: true
-        }).pipe(Effect.provide(testLayer()))
+        }).pipe(Effect.provide(testLayer({ notificationTypes: [makeType()] })))
       )
       expect(missingType._tag).toBe("NotificationTypeNotFoundError")
       expect(missingType.message).toContain("missing-type")
@@ -1148,6 +1149,38 @@ describe("notification preference operations", () => {
         }).pipe(Effect.provide(testLayer()))
       )
       expect(missingTarget._tag).toBe("HulyError")
+    }))
+
+  it.effect("falls back to builtin provider ids when the model has no provider documents", () =>
+    Effect.gen(function*() {
+      const providers = yield* listNotificationProviders({}).pipe(Effect.provide(testLayer()))
+
+      expect(providers.map((provider) => provider.id)).toEqual(Object.values(notification.providers))
+      expect(assertAt(providers, 0).label).toBe("Inbox")
+      expect(assertAt(providers, 0).defaultEnabled).toBeUndefined()
+      expect(assertAt(providers, 0).order).toBeUndefined()
+
+      const limited = yield* listNotificationProviders({ limit: 1 }).pipe(Effect.provide(testLayer()))
+      expect(limited).toHaveLength(1)
+    }))
+
+  it.effect("trusts the caller's type id when the model carries no type documents", () =>
+    Effect.gen(function*() {
+      const capture = makeCapture()
+      const layer = testLayer({
+        capture,
+        providerSettings: [makeProviderSetting()]
+      })
+
+      const created = yield* updateNotificationTypeSetting({
+        providerId: notificationProviderId("provider-1"),
+        typeId: notificationTypeId("rest-only-type"),
+        enabled: true
+      }).pipe(Effect.provide(layer))
+
+      expect(created.created).toBe(true)
+      const attributes = assertAt(capture.createDocs, 0).attributes as { readonly type: unknown }
+      expect(attributes.type).toBe("rest-only-type")
     }))
 
   it.effect("maps optional notification provider and type fields", () =>
