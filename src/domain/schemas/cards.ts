@@ -119,6 +119,10 @@ export const ListCardsResultSchema = Schema.Struct({
   total: ListTotal
 })
 export type ListCardsResult = Schema.Schema.Type<typeof ListCardsResultSchema>
+// Huly core versioning (VersionableDoc): card types with versioning enabled
+// carry these fields. `baseId` links every version of the same document, and
+// `version`/`isLatest` drive the UI's version badge and "New version" action.
+// They are absent on cards whose type does not enable versioning.
 export const CardDetailSchema = Schema.Struct({
   id: CardId,
   title: Schema.String,
@@ -127,10 +131,51 @@ export const CardDetailSchema = Schema.Struct({
   parent: Schema.optional(Schema.String),
   children: Schema.optional(Count),
   cardSpace: Schema.String,
+  version: Schema.optional(Schema.Number),
+  baseId: Schema.optional(CardId),
+  isLatest: Schema.optional(Schema.Boolean),
+  readonly: Schema.optional(Schema.Boolean),
   modifiedOn: Schema.optional(Schema.Number),
   createdOn: Schema.optional(Schema.Number)
 })
 export type CardDetail = Schema.Schema.Type<typeof CardDetailSchema>
+
+export const CardVersionSummarySchema = Schema.Struct({
+  id: CardId,
+  title: Schema.String,
+  version: Schema.optional(Schema.Number),
+  isLatest: Schema.optional(Schema.Boolean),
+  readonly: Schema.optional(Schema.Boolean),
+  modifiedOn: Schema.optional(Schema.Number),
+  createdOn: Schema.optional(Schema.Number)
+})
+export type CardVersionSummary = Schema.Schema.Type<typeof CardVersionSummarySchema>
+
+export const ListCardVersionsParamsSchema = Schema.Struct({
+  cardSpace: CardSpaceIdentifier.annotations({
+    description: "Card space name or ID"
+  }),
+  card: CardIdentifier.annotations({
+    description: "Any version of the card (title or ID). All versions sharing its baseId are returned."
+  }),
+  limit: Schema.optional(
+    LimitParam.annotations({
+      description: `Maximum number of versions to return (default: ${DEFAULT_LIMIT})`
+    })
+  )
+}).annotations({
+  title: "ListCardVersionsParams",
+  description:
+    "Parameters for listing the version history of a Huly card. Version history exists only for cards whose type (master tag) has versioning enabled."
+})
+export type ListCardVersionsParams = Schema.Schema.Type<typeof ListCardVersionsParamsSchema>
+
+export const ListCardVersionsResultSchema = Schema.Struct({
+  baseId: CardId,
+  versions: Schema.Array(CardVersionSummarySchema),
+  total: ListTotal
+})
+export type ListCardVersionsResult = Schema.Schema.Type<typeof ListCardVersionsResultSchema>
 
 export const GetCardParamsSchema = Schema.Struct({
   cardSpace: CardSpaceIdentifier.annotations({
@@ -212,6 +257,7 @@ export const listCardSpacesParamsJsonSchema = JSONSchema.make(ListCardSpacesPara
 export const listMasterTagsParamsJsonSchema = JSONSchema.make(ListMasterTagsParamsSchema)
 export const listCardsParamsJsonSchema = JSONSchema.make(ListCardsParamsSchema)
 export const getCardParamsJsonSchema = JSONSchema.make(GetCardParamsSchema)
+export const listCardVersionsParamsJsonSchema = JSONSchema.make(ListCardVersionsParamsSchema)
 export const createCardParamsJsonSchema = JSONSchema.make(CreateCardParamsSchema)
 export const updateCardParamsJsonSchema = withAtLeastOneRequired(
   JSONSchema.make(UpdateCardParamsSchema),
@@ -223,6 +269,7 @@ export const parseListCardSpacesParams = Schema.decodeUnknown(ListCardSpacesPara
 export const parseListMasterTagsParams = Schema.decodeUnknown(ListMasterTagsParamsSchema)
 export const parseListCardsParams = Schema.decodeUnknown(ListCardsParamsSchema)
 export const parseGetCardParams = Schema.decodeUnknown(GetCardParamsSchema)
+export const parseListCardVersionsParams = Schema.decodeUnknown(ListCardVersionsParamsSchema)
 export const parseCreateCardParams = Schema.decodeUnknown(CreateCardParamsSchema)
 export const parseUpdateCardParams = Schema.decodeUnknown(UpdateCardParamsSchema)
 export const parseDeleteCardParams = Schema.decodeUnknown(DeleteCardParamsSchema)

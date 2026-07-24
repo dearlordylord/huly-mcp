@@ -5,12 +5,14 @@ import {
   HULY_NATIVE_REFERENCE_MARKDOWN_INPUT,
   listCardSpacesParamsJsonSchema,
   listCardsParamsJsonSchema,
+  listCardVersionsParamsJsonSchema,
   listMasterTagsParamsJsonSchema,
   parseCreateCardParams,
   parseDeleteCardParams,
   parseGetCardParams,
   parseListCardSpacesParams,
   parseListCardsParams,
+  parseListCardVersionsParams,
   parseListMasterTagsParams,
   parseUpdateCardParams,
   updateCardParamsJsonSchema
@@ -21,6 +23,7 @@ import {
   GetCardResultSchema,
   ListCardSpacesResultSchema,
   ListCardsResultSchema,
+  ListCardVersionsResultSchema,
   ListMasterTagsResultSchema,
   UpdateCardResultSchema
 } from "../../domain/schemas/cards.js"
@@ -30,6 +33,7 @@ import {
   getCard,
   listCards,
   listCardSpaces,
+  listCardVersions,
   listMasterTags,
   updateCard
 } from "../../huly/operations/cards.js"
@@ -85,6 +89,18 @@ export const cardTools = [
     },
     parseGetCardParams,
     getCard
+  ),
+  defineTool(
+    {
+      name: "list_card_versions",
+      description:
+        "List the version history of a Huly card. Given any version (title or ID), returns every version sharing its baseId, sorted by version number, each with version, isLatest, and readonly flags. Version history exists only for cards whose type (master tag) has versioning enabled; other cards resolve to a single entry.",
+      category: CATEGORY,
+      inputSchema: listCardVersionsParamsJsonSchema,
+      resultSchema: ListCardVersionsResultSchema
+    },
+    parseListCardVersionsParams,
+    listCardVersions
   ),
   defineTool(
     {

@@ -15,6 +15,7 @@ import {
   getCard,
   listCards,
   listCardSpaces,
+  listCardVersions,
   listMasterTags,
   updateCard
 } from "../../../src/huly/operations/cards.js"
@@ -67,6 +68,18 @@ const makeCard = (overrides?: Partial<HulyCard>): HulyCard =>
     createdOn: 150,
     ...overrides
   }) as unknown as HulyCard
+
+// Huly core versioning fields (VersionableDoc) are not on the Card SDK type, so
+// they are attached to fixtures through the SDK boundary cast.
+const makeVersionedCard = (
+  overrides: Partial<HulyCard>,
+  versionFields: {
+    readonly version?: number
+    readonly baseId?: string
+    readonly isLatest?: boolean
+    readonly readonly?: boolean
+  }
+): HulyCard => ({ ...makeCard(overrides), ...versionFields }) as unknown as HulyCard
 
 const idMatches = (actual: unknown, query: unknown): boolean => {
   if (query === undefined) return true
@@ -482,10 +495,128 @@ describe("getCard", () => {
       expect(result.parent).toBeUndefined()
     }))
 
+  it.effect("returns version metadata for a versioned card", () =>
+    Effect.gen(function*() {
+      const result = yield* getCard({ cardSpace: SPACE, card: CardIdentifier.make("Roadmap") }).pipe(
+        Effect.provide(buildLayer({
+          spaces: [makeSpace()],
+          cards: [makeVersionedCard({}, { version: 2, baseId: "card-base", isLatest: true, readonly: false })]
+        }))
+      )
+      expect(result.version).toBe(2)
+      expect(result.baseId).toBe("card-base")
+      expect(result.isLatest).toBe(true)
+      expect(result.readonly).toBe(false)
+    }))
+
+  it.effect("omits version metadata for a non-versioned card", () =>
+    Effect.gen(function*() {
+      const result = yield* getCard({ cardSpace: SPACE, card: CardIdentifier.make("Roadmap") }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [makeCard()] }))
+      )
+      expect(result.version).toBeUndefined()
+      expect(result.baseId).toBeUndefined()
+      expect(result.isLatest).toBeUndefined()
+      expect(result.readonly).toBeUndefined()
+    }))
+
   it.effect("fails when the card is not found", () =>
     Effect.gen(function*() {
       const err = yield* Effect.flip(
         getCard({ cardSpace: SPACE, card: CardIdentifier.make("Ghost") }).pipe(
+          Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [] }))
+        )
+      )
+      expect(err._tag).toBe("CardNotFoundError")
+    }))
+})
+
+describe("listCardVersions", () => {
+  const base = makeVersionedCard(
+    { _id: "card-base" as Ref<HulyCard>, title: "Doc", modifiedOn: 100, createdOn: 100 },
+    { version: 1, isLatest: false, readonly: true }
+  )
+  const v2 = makeVersionedCard(
+    { _id: "card-v2" as Ref<HulyCard>, title: "Doc", modifiedOn: 200, createdOn: 200 },
+    { version: 2, baseId: "card-base", isLatest: true, readonly: false }
+  )
+
+  it.effect("lists all versions sharing a baseId, sorted by version", () =>
+    Effect.gen(function*() {
+      const result = yield* listCardVersions({ cardSpace: SPACE, card: CardIdentifier.make("card-v2") }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [base, v2] }))
+      )
+      expect(result.baseId).toBe("card-base")
+      expect(result.total).toBe(2)
+      expect(result.versions.map((version) => version.id)).toEqual(["card-base", "card-v2"])
+      expect(assertAt(result.versions, 0)).toMatchObject({ version: 1, isLatest: false, readonly: true })
+      expect(assertAt(result.versions, 1)).toMatchObject({ version: 2, isLatest: true, readonly: false })
+    }))
+
+  it.effect("resolves the chain from the base version (baseId undefined)", () =>
+    Effect.gen(function*() {
+      const result = yield* listCardVersions({ cardSpace: SPACE, card: CardIdentifier.make("card-base") }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [base, v2] }))
+      )
+      expect(result.baseId).toBe("card-base")
+      expect(result.versions.map((version) => version.id)).toEqual(["card-base", "card-v2"])
+    }))
+
+  it.effect("omits the base when it no longer exists", () =>
+    Effect.gen(function*() {
+      const orphan = makeVersionedCard(
+        { _id: "card-v2" as Ref<HulyCard>, title: "Doc" },
+        { version: 2, baseId: "card-gone", isLatest: true }
+      )
+      const result = yield* listCardVersions({ cardSpace: SPACE, card: CardIdentifier.make("card-v2") }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [orphan] }))
+      )
+      expect(result.baseId).toBe("card-gone")
+      expect(result.versions.map((version) => version.id)).toEqual(["card-v2"])
+    }))
+
+  it.effect("treats versions missing a version number as version 0 when sorting", () =>
+    Effect.gen(function*() {
+      const a = makeVersionedCard(
+        { _id: "card-a" as Ref<HulyCard>, title: "Doc" },
+        { baseId: "card-base", isLatest: false }
+      )
+      const b = makeVersionedCard(
+        { _id: "card-b" as Ref<HulyCard>, title: "Doc" },
+        { baseId: "card-base", isLatest: false }
+      )
+      const result = yield* listCardVersions({ cardSpace: SPACE, card: CardIdentifier.make("card-a") }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [a, b] }))
+      )
+      expect(result.total).toBe(2)
+      expect(result.versions.every((version) => version.version === undefined)).toBe(true)
+    }))
+
+  it.effect("returns a single entry for a non-versioned card", () =>
+    Effect.gen(function*() {
+      const result = yield* listCardVersions({ cardSpace: SPACE, card: CardIdentifier.make("Roadmap") }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [makeCard()] }))
+      )
+      expect(result.baseId).toBe("card-1")
+      expect(result.total).toBe(1)
+      expect(result.versions.map((version) => version.id)).toEqual(["card-1"])
+      expect(assertAt(result.versions, 0).version).toBeUndefined()
+    }))
+
+  it.effect("fails when the card space is not found", () =>
+    Effect.gen(function*() {
+      const err = yield* Effect.flip(
+        listCardVersions({ cardSpace: SPACE, card: CardIdentifier.make("Roadmap") }).pipe(
+          Effect.provide(buildLayer({ spaces: [] }))
+        )
+      )
+      expect(err._tag).toBe("CardSpaceNotFoundError")
+    }))
+
+  it.effect("fails when the card is not found", () =>
+    Effect.gen(function*() {
+      const err = yield* Effect.flip(
+        listCardVersions({ cardSpace: SPACE, card: CardIdentifier.make("Ghost") }).pipe(
           Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [] }))
         )
       )

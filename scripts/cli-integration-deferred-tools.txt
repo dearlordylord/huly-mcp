@@ -181,6 +181,7 @@ list_board_menu_pages
 list_board_saved_views
 list_board_viewlets
 list_card_comments
+list_card_versions
 list_cards
 list_channel_members
 list_channel_messages

@@ -1,6 +1,7 @@
 import type { Card as HulyCard, CardSpace as HulyCardSpace, MasterTag as HulyMasterTag } from "@hcengineering/card"
 import {
   type Data,
+  type Doc,
   type DocumentQuery,
   type DocumentUpdate,
   generateId,
@@ -23,6 +24,8 @@ import type {
   ListCardSpacesResult,
   ListCardsParams,
   ListCardsResult,
+  ListCardVersionsParams,
+  ListCardVersionsResult,
   ListMasterTagsParams,
   ListMasterTagsResult,
   MasterTagSummary,
@@ -36,11 +39,18 @@ import { CardNotFoundError, CardSpaceNotFoundError } from "../errors.js"
 import type { MasterTagNotFoundError, NoUpdateFieldsError } from "../errors.js"
 import { cardPlugin } from "../huly-plugins.js"
 import { fetchMasterTagsForSpace, findMasterTag, masterTagDisplayName } from "./card-master-tags.js"
+import {
+  cardBaseId,
+  cardVersionFields,
+  cardVersionNumber,
+  toCardVersionSummary,
+  type VersionableCardDoc
+} from "./cards-versions.js"
 import { clearTextAsEmptyString } from "./clear-field-updates.js"
 import { listTotal, optionalCount } from "./counts.js"
 import { renderMarkdownPreservingNativeReferences } from "./native-reference-markup.js"
-import { clampLimit, escapeLikeWildcards, findByNameOrId } from "./query-helpers.js"
-import { toRef } from "./sdk-boundary.js"
+import { clampLimit, escapeLikeWildcards, findByNameOrId, hulyQuery } from "./query-helpers.js"
+import { toClassRef, toRef } from "./sdk-boundary.js"
 import { type DirectUpdateEntry, mergeUpdateEntries, requireUpdateFields } from "./update-guards.js"
 
 type ListCardSpacesError = HulyClientError
@@ -72,6 +82,11 @@ type UpdateCardError =
   | CardNotFoundError
 
 type DeleteCardError =
+  | HulyClientError
+  | CardSpaceNotFoundError
+  | CardNotFoundError
+
+type ListCardVersionsError =
   | HulyClientError
   | CardSpaceNotFoundError
   | CardNotFoundError
@@ -259,6 +274,8 @@ export const getCard = (
       )
       : undefined
 
+    const baseId = cardBaseId(card)
+
     return {
       id: CardId.make(card._id),
       title: card.title,
@@ -267,8 +284,58 @@ export const getCard = (
       parent: card.parent ? String(card.parent) : undefined,
       children: optionalCount(card.children),
       cardSpace: cardSpace.name,
+      ...cardVersionFields(card),
+      ...(baseId === undefined ? {} : { baseId: CardId.make(baseId) }),
       modifiedOn: card.modifiedOn,
       createdOn: card.createdOn
+    }
+  })
+
+/**
+ * List the version history of a card.
+ *
+ * Huly core versioning stores each version as a separate card sharing a common
+ * `baseId`. Given any version, this resolves the base and returns all versions
+ * (the referencing copies plus the base document) sorted by version number.
+ * Cards whose type does not enable versioning resolve to a single entry.
+ */
+export const listCardVersions = (
+  params: ListCardVersionsParams
+): Effect.Effect<ListCardVersionsResult, ListCardVersionsError, HulyClient> =>
+  Effect.gen(function*() {
+    const { card, cardSpace, client } = yield* findCardSpaceAndCard({
+      card: params.card,
+      cardSpace: params.cardSpace
+    })
+
+    const effectiveBaseId = cardBaseId(card) ?? String(card._id)
+    const limit = clampLimit(params.limit)
+
+    const referencing = yield* client.findAll<VersionableCardDoc>(
+      toClassRef<VersionableCardDoc>(cardPlugin.class.Card),
+      hulyQuery<VersionableCardDoc>({
+        space: cardSpace._id,
+        baseId: toRef<Doc>(effectiveBaseId)
+      }),
+      { limit }
+    )
+
+    // The base document may store baseId=undefined rather than pointing at
+    // itself, so fetch it directly to guarantee it is included in the chain.
+    const base = yield* client.findOne<HulyCard>(
+      cardPlugin.class.Card,
+      hulyQuery<HulyCard>({ _id: toRef<HulyCard>(effectiveBaseId), space: cardSpace._id })
+    )
+
+    const merged = base === undefined ? [...referencing] : [...referencing, base]
+    const versions = [...new Map(merged.map((doc) => [String(doc._id), doc] as const)).values()]
+      .sort((left, right) => (cardVersionNumber(left) ?? 0) - (cardVersionNumber(right) ?? 0))
+      .map(toCardVersionSummary)
+
+    return {
+      baseId: CardId.make(effectiveBaseId),
+      versions,
+      total: listTotal(versions.length)
     }
   })
 
