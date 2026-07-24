@@ -711,6 +711,10 @@ export {
   createCardParamsJsonSchema,
   CreateCardParamsSchema,
   type CreateCardResult,
+  type CreateCardVersionParams,
+  createCardVersionParamsJsonSchema,
+  CreateCardVersionParamsSchema,
+  type CreateCardVersionResult,
   type DeleteCardParams,
   deleteCardParamsJsonSchema,
   DeleteCardParamsSchema,
@@ -736,13 +740,19 @@ export {
   type ListMasterTagsResult,
   type MasterTagSummary,
   parseCreateCardParams,
+  parseCreateCardVersionParams,
   parseDeleteCardParams,
   parseGetCardParams,
   parseListCardSpacesParams,
   parseListCardsParams,
   parseListCardVersionsParams,
   parseListMasterTagsParams,
+  parseRestoreCardVersionParams,
   parseUpdateCardParams,
+  type RestoreCardVersionParams,
+  restoreCardVersionParamsJsonSchema,
+  RestoreCardVersionParamsSchema,
+  type RestoreCardVersionResult,
   type UpdateCardParams,
   updateCardParamsJsonSchema,
   UpdateCardParamsSchema,
@@ -2808,7 +2818,13 @@ export {
   UploadDriveFileVersionResultSchema
 } from "./drive.js"
 
-export { CardVersionSummarySchema, GetCardResultSchema, ListCardVersionsResultSchema } from "./cards.js"
+export {
+  CardVersionSummarySchema,
+  CreateCardVersionResultSchema,
+  GetCardResultSchema,
+  ListCardVersionsResultSchema,
+  RestoreCardVersionResultSchema
+} from "./cards.js"
 
 export {
   AddChannelMembersResultSchema,

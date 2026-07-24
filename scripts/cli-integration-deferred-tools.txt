@@ -33,6 +33,7 @@ create_board
 create_board_card
 create_board_label
 create_card
+create_card_version
 create_channel
 create_component
 create_direct_message
@@ -293,6 +294,7 @@ remove_template_child
 remove_test_plan_item
 rename_drive_item
 reopen_todo
+restore_card_version
 restore_drive_file_version
 run_test_plan
 save_attachment

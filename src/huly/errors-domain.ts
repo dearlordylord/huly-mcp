@@ -11,6 +11,8 @@ import {
   CardCommentNotFoundError,
   CardNotFoundError,
   CardSpaceNotFoundError,
+  CardVersioningNotEnabledError,
+  CardVersionNotFoundError,
   MasterTagNotFoundError
 } from "./errors-cards.js"
 import {
@@ -269,6 +271,8 @@ export const HulyDomainError = Schema.Union(
   CardSpaceNotFoundError,
   CardNotFoundError,
   CardCommentNotFoundError,
+  CardVersioningNotEnabledError,
+  CardVersionNotFoundError,
   MasterTagNotFoundError,
   TagNotFoundError,
   TagCategoryNotFoundError,

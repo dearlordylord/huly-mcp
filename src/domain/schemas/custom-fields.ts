@@ -59,7 +59,7 @@ export const SetCustomFieldParamsSchema = Schema.Struct({
   }),
   value: Schema.String.annotations({
     description:
-      "Value to set. Strings are passed as-is. For numbers, pass a numeric string (e.g. '42'). For booleans, pass 'true' or 'false'. For enums, pass the enum value string."
+      "Value to set. Strings are passed as-is. For numbers, pass a numeric string (e.g. '42'). For dates, pass an epoch-millisecond string (e.g. '1719792000000') or an ISO date (e.g. '2026-07-24'); both are stored as a Unix-millisecond number. For booleans, pass 'true' or 'false'. For enums, pass the enum value string."
   })
 }).annotations({
   title: "SetCustomFieldParams",

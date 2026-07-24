@@ -205,6 +205,8 @@ const INVALID_PARAMS_TAGS: ReadonlySet<HulyDomainError["_tag"]> = new Set<HulyDo
   "DriveFileCommentNotFoundError",
   "DriveFileVersionNotFoundError",
   "CardCommentNotFoundError",
+  "CardVersioningNotEnabledError",
+  "CardVersionNotFoundError",
   "DrivePathConflictError",
   "DriveInvalidMoveError",
   "DriveInvalidItemOperationError",

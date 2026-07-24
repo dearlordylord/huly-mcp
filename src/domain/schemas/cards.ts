@@ -177,6 +177,54 @@ export const ListCardVersionsResultSchema = Schema.Struct({
 })
 export type ListCardVersionsResult = Schema.Schema.Type<typeof ListCardVersionsResultSchema>
 
+export const CreateCardVersionParamsSchema = Schema.Struct({
+  cardSpace: CardSpaceIdentifier.annotations({
+    description: "Card space name or ID"
+  }),
+  card: CardIdentifier.annotations({
+    description: "Any version of the card (title or ID) to snapshot a new version from."
+  })
+}).annotations({
+  title: "CreateCardVersionParams",
+  description:
+    "Parameters for creating a new version of a Huly card. Snapshots the current latest version's content into a new version (matching the Huly UI's New version action). The card's type must have versioning enabled."
+})
+export type CreateCardVersionParams = Schema.Schema.Type<typeof CreateCardVersionParamsSchema>
+
+export const RestoreCardVersionParamsSchema = Schema.Struct({
+  cardSpace: CardSpaceIdentifier.annotations({
+    description: "Card space name or ID"
+  }),
+  card: CardIdentifier.annotations({
+    description: "Any version of the card (title or ID) whose history is restored from."
+  }),
+  version: Count.annotations({
+    description: "The version number to restore. Its content becomes a new latest version; earlier versions are kept."
+  })
+}).annotations({
+  title: "RestoreCardVersionParams",
+  description:
+    "Parameters for restoring an earlier version of a Huly card. Non-destructive: the chosen version's content is snapshotted into a new latest version rather than deleting later versions."
+})
+export type RestoreCardVersionParams = Schema.Schema.Type<typeof RestoreCardVersionParamsSchema>
+
+export const CreateCardVersionResultSchema = Schema.Struct({
+  id: CardId,
+  baseId: CardId,
+  version: Schema.Number,
+  previousVersionId: CardId
+})
+export type CreateCardVersionResult = Schema.Schema.Type<typeof CreateCardVersionResultSchema>
+
+export const RestoreCardVersionResultSchema = Schema.Struct({
+  id: CardId,
+  baseId: CardId,
+  version: Schema.Number,
+  previousVersionId: CardId,
+  restoredFromVersion: Schema.Number
+})
+export type RestoreCardVersionResult = Schema.Schema.Type<typeof RestoreCardVersionResultSchema>
+
 export const GetCardParamsSchema = Schema.Struct({
   cardSpace: CardSpaceIdentifier.annotations({
     description: "Card space name or ID"
@@ -258,6 +306,8 @@ export const listMasterTagsParamsJsonSchema = JSONSchema.make(ListMasterTagsPara
 export const listCardsParamsJsonSchema = JSONSchema.make(ListCardsParamsSchema)
 export const getCardParamsJsonSchema = JSONSchema.make(GetCardParamsSchema)
 export const listCardVersionsParamsJsonSchema = JSONSchema.make(ListCardVersionsParamsSchema)
+export const createCardVersionParamsJsonSchema = JSONSchema.make(CreateCardVersionParamsSchema)
+export const restoreCardVersionParamsJsonSchema = JSONSchema.make(RestoreCardVersionParamsSchema)
 export const createCardParamsJsonSchema = JSONSchema.make(CreateCardParamsSchema)
 export const updateCardParamsJsonSchema = withAtLeastOneRequired(
   JSONSchema.make(UpdateCardParamsSchema),
@@ -270,6 +320,8 @@ export const parseListMasterTagsParams = Schema.decodeUnknown(ListMasterTagsPara
 export const parseListCardsParams = Schema.decodeUnknown(ListCardsParamsSchema)
 export const parseGetCardParams = Schema.decodeUnknown(GetCardParamsSchema)
 export const parseListCardVersionsParams = Schema.decodeUnknown(ListCardVersionsParamsSchema)
+export const parseCreateCardVersionParams = Schema.decodeUnknown(CreateCardVersionParamsSchema)
+export const parseRestoreCardVersionParams = Schema.decodeUnknown(RestoreCardVersionParamsSchema)
 export const parseCreateCardParams = Schema.decodeUnknown(CreateCardParamsSchema)
 export const parseUpdateCardParams = Schema.decodeUnknown(UpdateCardParamsSchema)
 export const parseDeleteCardParams = Schema.decodeUnknown(DeleteCardParamsSchema)

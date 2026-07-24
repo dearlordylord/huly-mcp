@@ -6,9 +6,10 @@ import { ClassifierKind, type Doc, type Ref, toFindResult } from "@hcengineering
 import { Effect } from "effect"
 import { expect } from "vitest"
 
-import { CardIdentifier, CardSpaceIdentifier, MasterTagIdentifier } from "../../../src/domain/schemas/shared.js"
+import { CardIdentifier, CardSpaceIdentifier, Count, MasterTagIdentifier } from "../../../src/domain/schemas/shared.js"
 import { HulyClient, type HulyClientOperations } from "../../../src/huly/client.js"
 import { cardPlugin, core } from "../../../src/huly/huly-plugins.js"
+import { createCardVersion, restoreCardVersion } from "../../../src/huly/operations/cards-version-write.js"
 import {
   createCard,
   deleteCard,
@@ -878,6 +879,105 @@ describe("updateCard", () => {
         )
       )
       expect(err._tag).toBe("CardNotFoundError")
+    }))
+})
+
+describe("createCardVersion", () => {
+  it.effect("snapshots the latest version into a new version and demotes the old latest", () =>
+    Effect.gen(function*() {
+      const latest = makeVersionedCard(
+        { _id: "card-base" as Ref<HulyCard>, title: "Doc", content: "blob" as never },
+        { version: 1, baseId: "card-base", isLatest: true }
+      )
+      const captures: Captures = { createDoc: {}, updateDoc: {}, uploadMarkup: {} }
+      const result = yield* createCardVersion({ cardSpace: SPACE, card: CardIdentifier.make("card-base") }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [latest], captures, fetchMarkupResult: "# Doc" }))
+      )
+
+      expect(result.baseId).toBe("card-base")
+      expect(result.version).toBe(2)
+      expect(result.previousVersionId).toBe("card-base")
+      expect(typeof result.id).toBe("string")
+      expect(captures.createDoc?.attributes?.version).toBe(2)
+      expect(captures.createDoc?.attributes?.baseId).toBe("card-base")
+      expect(captures.createDoc?.attributes?.isLatest).toBe(true)
+      expect(captures.createDoc?.attributes?.title).toBe("Doc")
+      expect(captures.createDoc?.attributes?.content).toBe("markup-ref")
+      expect(captures.updateDoc?.operations).toEqual({ isLatest: false, readonly: true })
+    }))
+
+  it.effect("snapshots an empty-content latest with no explicit isLatest flag", () =>
+    Effect.gen(function*() {
+      const latest = makeVersionedCard(
+        { _id: "card-base" as Ref<HulyCard>, title: "Doc", content: "" as never },
+        { version: 1, baseId: "card-base" }
+      )
+      const captures: Captures = { createDoc: {}, uploadMarkup: {} }
+      const result = yield* createCardVersion({ cardSpace: SPACE, card: CardIdentifier.make("card-base") }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [latest], captures }))
+      )
+      expect(result.version).toBe(2)
+      expect(captures.createDoc?.attributes?.content).toBe("markup-ref")
+    }))
+
+  it.effect("fails when the card type has no versioning", () =>
+    Effect.gen(function*() {
+      const err = yield* Effect.flip(
+        createCardVersion({ cardSpace: SPACE, card: CardIdentifier.make("Roadmap") }).pipe(
+          Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [makeCard()] }))
+        )
+      )
+      expect(err._tag).toBe("CardVersioningNotEnabledError")
+    }))
+})
+
+describe("restoreCardVersion", () => {
+  const v1 = makeVersionedCard(
+    { _id: "card-base" as Ref<HulyCard>, title: "Doc", content: "b1" as never },
+    { version: 1, baseId: "card-base", isLatest: false, readonly: true }
+  )
+  const v2 = makeVersionedCard(
+    { _id: "card-v2" as Ref<HulyCard>, title: "Doc", content: "b2" as never },
+    { version: 2, baseId: "card-base", isLatest: true }
+  )
+
+  it.effect("snapshots an earlier version into a new latest version, demoting the current latest", () =>
+    Effect.gen(function*() {
+      const captures: Captures = { createDoc: {}, updateDoc: {}, uploadMarkup: {} }
+      const result = yield* restoreCardVersion({
+        cardSpace: SPACE,
+        card: CardIdentifier.make("card-v2"),
+        version: Count.make(1)
+      }).pipe(
+        Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [v1, v2], captures, fetchMarkupResult: "# v1" }))
+      )
+
+      expect(result.version).toBe(3)
+      expect(result.restoredFromVersion).toBe(1)
+      expect(result.previousVersionId).toBe("card-v2")
+      expect(captures.createDoc?.attributes?.version).toBe(3)
+      expect(captures.createDoc?.attributes?.isLatest).toBe(true)
+      expect(captures.updateDoc?.operations).toEqual({ isLatest: false, readonly: true })
+    }))
+
+  it.effect("fails when the requested version does not exist", () =>
+    Effect.gen(function*() {
+      const err = yield* Effect.flip(
+        restoreCardVersion({ cardSpace: SPACE, card: CardIdentifier.make("card-v2"), version: Count.make(9) }).pipe(
+          Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [v1, v2] }))
+        )
+      )
+      expect(err._tag).toBe("CardVersionNotFoundError")
+    }))
+
+  it.effect("fails when the card type has no versioning", () =>
+    Effect.gen(function*() {
+      const err = yield* Effect.flip(
+        restoreCardVersion({ cardSpace: SPACE, card: CardIdentifier.make("Roadmap"), version: Count.make(1) }).pipe(
+          Effect.provide(buildLayer({ spaces: [makeSpace()], cards: [makeCard()] }))
+        )
+      )
+      expect(err._tag).toBe("CardVersioningNotEnabledError")
     }))
 })
 

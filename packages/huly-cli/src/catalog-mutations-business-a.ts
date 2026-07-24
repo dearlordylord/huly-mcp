@@ -67,6 +67,16 @@ export const businessMutationCliCommandCatalogA = {
       fileInput: { fields: ["content"] }
     }
   },
+  create_card_version: {
+    path: ["cards", "versions", "create"],
+    positional: ["cardSpace", "card"],
+    description: "Create Card Version"
+  },
+  restore_card_version: {
+    path: ["cards", "versions", "restore"],
+    positional: ["cardSpace", "card", "version"],
+    description: "Restore Card Version"
+  },
   create_drive: {
     path: ["drive", "create"],
     positional: ["name"],

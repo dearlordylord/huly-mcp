@@ -427,4 +427,25 @@ describe("custom-fields branch coverage", () => {
       }).pipe(Effect.provide(createTestLayer(baseConfig)))
       expect(fallback.value).toBe("not-a-number")
     }))
+
+  it.effect("parses epoch, ISO, and unparseable values for a date field", () =>
+    Effect.gen(function*() {
+      const attr = makeAttribute({ _id: "attr-date", name: "targetDate", type: { _class: "core:class:TypeDate" } })
+      const baseConfig = {
+        attributes: [attr],
+        doc: makeDoc({ _id: "issue-1", space: "space-1" as Ref<Space> }),
+        classDocs: []
+      }
+      const setDate = (value: string) =>
+        setCustomField({
+          objectId: docId("issue-1"),
+          objectClass: objectClassName("tracker:class:Issue"),
+          fieldId: customFieldId("attr-date"),
+          value
+        }).pipe(Effect.provide(createTestLayer(baseConfig)))
+
+      expect((yield* setDate("1719792000000")).value).toBe(1719792000000)
+      expect((yield* setDate("2026-07-24")).value).toBe(Date.parse("2026-07-24"))
+      expect((yield* setDate("not-a-date")).value).toBe("not-a-date")
+    }))
 })

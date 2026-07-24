@@ -1,5 +1,6 @@
 import {
   createCardParamsJsonSchema,
+  createCardVersionParamsJsonSchema,
   deleteCardParamsJsonSchema,
   getCardParamsJsonSchema,
   HULY_NATIVE_REFERENCE_MARKDOWN_INPUT,
@@ -8,25 +9,31 @@ import {
   listCardVersionsParamsJsonSchema,
   listMasterTagsParamsJsonSchema,
   parseCreateCardParams,
+  parseCreateCardVersionParams,
   parseDeleteCardParams,
   parseGetCardParams,
   parseListCardSpacesParams,
   parseListCardsParams,
   parseListCardVersionsParams,
   parseListMasterTagsParams,
+  parseRestoreCardVersionParams,
   parseUpdateCardParams,
+  restoreCardVersionParamsJsonSchema,
   updateCardParamsJsonSchema
 } from "../../domain/schemas.js"
 import {
   CreateCardResultSchema,
+  CreateCardVersionResultSchema,
   DeleteCardResultSchema,
   GetCardResultSchema,
   ListCardSpacesResultSchema,
   ListCardsResultSchema,
   ListCardVersionsResultSchema,
   ListMasterTagsResultSchema,
+  RestoreCardVersionResultSchema,
   UpdateCardResultSchema
 } from "../../domain/schemas/cards.js"
+import { createCardVersion, restoreCardVersion } from "../../huly/operations/cards-version-write.js"
 import {
   createCard,
   deleteCard,
@@ -101,6 +108,42 @@ export const cardTools = [
     },
     parseListCardVersionsParams,
     listCardVersions
+  ),
+  defineTool(
+    {
+      name: "create_card_version",
+      description:
+        "Create a new version of a Huly card, snapshotting the current latest version's content into a new version (the Huly UI's New version action): the new card shares the card's baseId, increments the version number, becomes the latest, and the previous latest is marked readonly. Requires the card's type (master tag) to have versioning enabled.",
+      category: CATEGORY,
+      inputSchema: createCardVersionParamsJsonSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false
+      },
+      resultSchema: CreateCardVersionResultSchema
+    },
+    parseCreateCardVersionParams,
+    createCardVersion
+  ),
+  defineTool(
+    {
+      name: "restore_card_version",
+      description:
+        "Restore an earlier version of a Huly card. Non-destructive: the chosen version's content is snapshotted into a new latest version (earlier versions are kept), and the previous latest is marked readonly. Use list_card_versions to discover version numbers.",
+      category: CATEGORY,
+      inputSchema: restoreCardVersionParamsJsonSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false
+      },
+      resultSchema: RestoreCardVersionResultSchema
+    },
+    parseRestoreCardVersionParams,
+    restoreCardVersion
   ),
   defineTool(
     {

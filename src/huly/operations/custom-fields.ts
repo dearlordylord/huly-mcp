@@ -155,12 +155,25 @@ const batchResolveClassLabels = (
     return labels
   })
 
+// Huly stores date custom fields as a Unix-millisecond number. Accept either an
+// epoch-millisecond string or an ISO/date string (e.g. "2026-07-24"); fall back
+// to the raw string only when neither parses, so unparseable input is visible
+// rather than silently written as NaN.
+const parseDateValue = (value: string): number | string => {
+  const numeric = Number(value)
+  if (!Number.isNaN(numeric)) return numeric
+  const parsed = Date.parse(value)
+  return Number.isNaN(parsed) ? value : parsed
+}
+
 const parseValueForType = (value: string, typeName: CustomFieldTypeName): unknown => {
   switch (typeName) {
     case "number": {
       const num = Number(value)
       return Number.isNaN(num) ? value : num
     }
+    case "date":
+      return parseDateValue(value)
     case "boolean":
       return value.toLowerCase() === "true"
     default:

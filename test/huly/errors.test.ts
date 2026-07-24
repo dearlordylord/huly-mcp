@@ -77,6 +77,8 @@ import {
   CardCommentNotFoundError,
   CardNotFoundError,
   CardSpaceNotFoundError,
+  CardVersioningNotEnabledError,
+  CardVersionNotFoundError,
   ChannelArchivedError,
   ChannelLastMemberRemovalError,
   ChannelLastOwnerRemovalError,
@@ -1082,6 +1084,10 @@ describe("Huly Errors", () => {
               return `card:${error.identifier}`
             case "CardCommentNotFoundError":
               return `card-comment:${error.commentId}:${error.card}`
+            case "CardVersioningNotEnabledError":
+              return `card-versioning-disabled:${error.identifier}`
+            case "CardVersionNotFoundError":
+              return `card-version:${error.version}:${error.card}`
             case "MasterTagNotFoundError":
               return `mastertag:${error.identifier}`
             case "TagNotFoundError":
@@ -1802,6 +1808,12 @@ describe("Huly Errors", () => {
         expect(matchError(new CardCommentNotFoundError({ commentId: "c-1", card: "card-1", cardSpace: "cs-1" }))).toBe(
           "card-comment:c-1:card-1"
         )
+        expect(
+          matchError(new CardVersioningNotEnabledError({ identifier: "card-1", cardSpace: "cs-1" }))
+        ).toBe("card-versioning-disabled:card-1")
+        expect(
+          matchError(new CardVersionNotFoundError({ version: 2, card: "card-1", cardSpace: "cs-1" }))
+        ).toBe("card-version:2:card-1")
         expect(
           matchError(new MasterTagNotFoundError({ identifier: "mt-1", cardSpace: "cs-1" }))
         ).toBe("mastertag:mt-1")
