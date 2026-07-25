@@ -1823,6 +1823,38 @@ describe("2026 dispatcher null-id and routing branches", () => {
     expect(shouldDispatchMcp2026Request(req)).toBe(false)
   })
 
+  it("does not hijack a legacy client that sends an Mcp-Method header with a legacy protocol version", () => {
+    const req = createMockRequest(
+      { jsonrpc: "2.0", method: "tools/list", id: 1 },
+      {
+        accept: "application/json, text/event-stream",
+        "mcp-method": "tools/list",
+        "mcp-protocol-version": "2025-11-25"
+      }
+    )
+    expect(shouldDispatchMcp2026Request(req)).toBe(false)
+  })
+
+  it("still dispatches a server/discover probe regardless of protocol version (2026-only method)", () => {
+    const req = createMockRequest(
+      { jsonrpc: "2.0", method: "server/discover", id: 1 },
+      { accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-11-25" }
+    )
+    expect(shouldDispatchMcp2026Request(req)).toBe(true)
+  })
+
+  it("still dispatches a 2026 request that declares the 2026 protocol version", () => {
+    const req = createMockRequest(
+      { jsonrpc: "2.0", method: "tools/list", id: 1 },
+      {
+        accept: "application/json, text/event-stream",
+        "mcp-method": "tools/list",
+        "mcp-protocol-version": "2026-07-28"
+      }
+    )
+    expect(shouldDispatchMcp2026Request(req)).toBe(true)
+  })
+
   it("does not dispatch a request whose body method is not a string", () => {
     const req = createMockRequest({ jsonrpc: "2.0", method: 123 }, { accept: "application/json, text/event-stream" })
     expect(shouldDispatchMcp2026Request(req)).toBe(false)

@@ -194,8 +194,21 @@ const bodyMethod = (body: unknown): string | undefined => {
 // MCP-Protocol-Version alone because the SDK client sends that header with its own
 // negotiated version, so routing on it would hijack legacy clients once the SDK
 // advertises 2026-07-28. The header is still required once dispatched.
+//
+// The Mcp-Method header is not a reliable 2026-only signal: newer SDK Streamable
+// HTTP clients send it on legacy requests too. When such a request also announces a
+// non-2026 MCP-Protocol-Version, it is a legacy client that must reach the SDK
+// transport — dispatching it to the 2026 boundary would strict-reject it with
+// "Unsupported protocol version". The 2026 params._meta signal and the server/discover
+// bootstrap remain reliable 2026 indicators, so they still dispatch (and the boundary's
+// own protocol-version check rejects them if the declared version is wrong).
+const declaresLegacyProtocolVersion = (req: Request): boolean => {
+  const protocolHeader = firstHeader(req.headers["mcp-protocol-version"])
+  return protocolHeader !== undefined && protocolHeader !== MCP_2026_PROTOCOL_VERSION
+}
+
 export const shouldDispatchMcp2026Request = (req: Request): boolean =>
-  firstHeader(req.headers["mcp-method"]) !== undefined
+  (firstHeader(req.headers["mcp-method"]) !== undefined && !declaresLegacyProtocolVersion(req))
   || metaProtocolVersion(req.body) === MCP_2026_PROTOCOL_VERSION
   || bodyMethod(req.body) === "server/discover"
 
