@@ -836,70 +836,70 @@ describe("HTTP Transport", () => {
       expect(transport.calls.handleRequest).toHaveLength(0)
     })
 
-    it("returns 401 for GET and DELETE before existing 405 behavior when MCP auth is invalid", () => {
+    it("returns 401 for GET and DELETE when MCP auth is invalid", async () => {
       const handlers = createMcpHandlers(createMockMcpServer, undefined, "server-secret")
       const getRes = createMockResponse()
       const deleteRes = createMockResponse()
 
-      handlers.get(createMockRequest(undefined, { authorization: "Bearer wrong-secret" }), getRes)
-      handlers.delete(createMockRequest(), deleteRes)
+      await handlers.get(createMockRequest(undefined, { authorization: "Bearer wrong-secret" }), getRes)
+      await handlers.delete(createMockRequest(), deleteRes)
 
       expectUnauthorizedResponse(getRes)
       expectUnauthorizedResponse(deleteRes)
     })
 
-    it("keeps existing GET and DELETE 405 behavior when MCP auth succeeds", () => {
-      const handlers = createMcpHandlers(createMockMcpServer, undefined, "server-secret")
-      const getRes = createMockResponse()
-      const deleteRes = createMockResponse()
+    it("routes authorized GET and DELETE through the SDK transport", async () => {
+      const transport = createMockTransportDependencies()
+      const handlers = createMcpHandlers(createMockMcpServer, transport.dependencies, "server-secret")
+      const getReq = createMockRequest(undefined, { authorization: "Bearer server-secret" })
+      const deleteReq = createMockRequest(undefined, { authorization: "Bearer server-secret" })
 
-      handlers.get(createMockRequest(undefined, { authorization: "Bearer server-secret" }), getRes)
-      handlers.delete(createMockRequest(undefined, { authorization: "Bearer server-secret" }), deleteRes)
+      await handlers.get(getReq, createMockResponse())
+      await handlers.delete(deleteReq, createMockResponse())
 
-      expect(getResponseCalls(getRes).status).toEqual([[405]])
-      expect(getResponseCalls(deleteRes).status).toEqual([[405]])
+      expect(transport.calls.handleRequest).toHaveLength(2)
     })
 
-    it("should reject GET requests in stateless mode", async () => {
-      const mockServer = createMockMcpServer()
-      const handlers = createMcpHandlers(() => mockServer)
+    it("serves GET requests through the SDK transport (standalone SSE stream)", async () => {
+      const transport = createMockTransportDependencies()
+      const handlers = createMcpHandlers(createMockMcpServer, transport.dependencies)
 
       const req = createMockRequest()
       const res = createMockResponse()
 
       await handlers.get(req, res)
 
-      const calls = getResponseCalls(res)
-      expect(calls.status).toContainEqual([405])
-      expect(calls.json).toContainEqual([
-        expect.objectContaining({
-          jsonrpc: "2.0",
-          error: expect.objectContaining({
-            code: -32000,
-            message: expect.stringContaining("Method not allowed")
-          })
-        })
-      ])
+      expect(transport.calls.handleRequest).toEqual([[req, res, req.body]])
     })
 
-    it("should reject DELETE requests in stateless mode", async () => {
-      const mockServer = createMockMcpServer()
-      const handlers = createMcpHandlers(() => mockServer)
+    it("serves DELETE requests through the SDK transport", async () => {
+      const transport = createMockTransportDependencies()
+      const handlers = createMcpHandlers(createMockMcpServer, transport.dependencies)
 
       const req = createMockRequest()
       const res = createMockResponse()
 
       await handlers.delete(req, res)
 
+      expect(transport.calls.handleRequest).toEqual([[req, res, req.body]])
+    })
+
+    it("returns a 500 when the SDK transport throws on a GET request", async () => {
+      const handlers = createMcpHandlers(createMockMcpServer, {
+        createTransport: () => {
+          throw new Error("get boom")
+        },
+        writeError: () => {}
+      })
+      const res = createMockResponse()
+
+      await handlers.get(createMockRequest(), res)
+
       const calls = getResponseCalls(res)
-      expect(calls.status).toContainEqual([405])
+      expect(calls.status).toContainEqual([500])
       expect(calls.json).toContainEqual([
         expect.objectContaining({
-          jsonrpc: "2.0",
-          error: expect.objectContaining({
-            code: -32000,
-            message: expect.stringContaining("Method not allowed")
-          })
+          error: expect.objectContaining({ code: -32603, message: expect.stringContaining("get boom") })
         })
       ])
     })
@@ -1007,10 +1007,11 @@ describe("HTTP Transport", () => {
         listen: () => Effect.succeed(mockHttp)
       }
 
+      const transport = createMockTransportDependencies()
       const program = startHttpTransport(
         { port: 3000, host: "127.0.0.1", authToken: "server-secret" },
         createMockMcpServer,
-        { writeError: () => {} }
+        { ...transport.dependencies, writeError: () => {} }
       ).pipe(
         Effect.scoped,
         Effect.timeout(10),
@@ -1028,13 +1029,16 @@ describe("HTTP Transport", () => {
       const unauthorizedRes = createMockResponse()
       await getMcpRoute(createMockRequest(), unauthorizedRes)
       expectUnauthorizedResponse(unauthorizedRes)
+      // The unauthorized request is blocked before reaching the transport.
+      expect(transport.calls.handleRequest).toHaveLength(0)
 
       const authorizedRes = createMockResponse()
       await getMcpRoute(
         createMockRequest(undefined, { authorization: "Bearer server-secret" }),
         authorizedRes
       )
-      expect(getResponseCalls(authorizedRes).status).toEqual([[405]])
+      // The authorized request proceeds past auth into the SDK transport.
+      expect(transport.calls.handleRequest).toHaveLength(1)
     })
 
     it("should close server when scope closes", async () => {

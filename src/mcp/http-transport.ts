@@ -21,7 +21,6 @@ import { dispatchMcp2026Request, shouldDispatchMcp2026Request } from "./http-202
 import type { McpProtocolHandlers } from "./protocol-handlers.js"
 
 export const DEFAULT_HTTP_PORT = 3000
-const HTTP_METHOD_NOT_ALLOWED = 405
 const HTTP_UNAUTHORIZED = 401
 const HTTP_INTERNAL_SERVER_ERROR = 500
 const writeStderr = (message: string): void => {
@@ -145,17 +144,6 @@ const writeUnauthorized = (res: Response): void => {
   })
 }
 
-const writeMethodNotAllowed = (res: Response, message: string): void => {
-  res.status(HTTP_METHOD_NOT_ALLOWED).json({
-    jsonrpc: "2.0",
-    error: {
-      code: -32000,
-      message
-    },
-    id: null
-  })
-}
-
 /**
  * Service tag for HTTP server factory - allows DI for testing.
  */
@@ -182,72 +170,70 @@ export const createMcpHandlers = (
   createProtocolHandlers?: HttpProtocolHandlerFactory
 ): {
   post: (req: Request, res: Response) => Promise<void>
-  get: (req: Request, res: Response) => void
-  delete: (req: Request, res: Response) => void
+  get: (req: Request, res: Response) => Promise<void>
+  delete: (req: Request, res: Response) => Promise<void>
 } => {
-  const post = async (req: Request, res: Response): Promise<void> => {
-    try {
-      if (!isAuthorizedMcpRequest(req, authToken)) {
-        writeUnauthorized(res)
-        return
-      }
+  // Run a request through a fresh SDK transport (stateless mode: one transport per
+  // request). The SDK dispatches by HTTP method: POST handles JSON-RPC, GET serves a
+  // spec-compliant standalone SSE stream, DELETE ends the session.
+  const runThroughSdkTransport = async (req: Request, res: Response): Promise<void> => {
+    const server = createServer(req)
+    const transport = dependencies.createTransport()
 
-      if (createProtocolHandlers !== undefined && shouldDispatchMcp2026Request(req)) {
-        await dispatchMcp2026Request(req, res, createProtocolHandlers(req))
-        return
-      }
+    // SDK's StreamableHTTPServerTransport declares `implements Transport` but its
+    // property types (onmessage, send options) don't satisfy Transport under
+    // exactOptionalPropertyTypes. SDK bug — safe because the class genuinely
+    // implements the interface at runtime.
+    // eslint-disable-next-line no-restricted-syntax -- see above
+    await server.connect(transport as Transport)
+    await transport.handleRequest(req, res, req.body)
 
-      const server = createServer(req)
-      // Stateless mode: no session ID generator, each request is independent
-      const transport = dependencies.createTransport()
-
-      // SDK's StreamableHTTPServerTransport declares `implements Transport` but its
-      // property types (onmessage, send options) don't satisfy Transport under
-      // exactOptionalPropertyTypes. SDK bug — safe because the class genuinely
-      // implements the interface at runtime.
-      // eslint-disable-next-line no-restricted-syntax -- see above
-      await server.connect(transport as Transport)
-      await transport.handleRequest(req, res, req.body)
-
-      req.on("close", () => {
-        transport.close().catch((err) => {
-          dependencies.writeError(`Transport cleanup error: ${String(err)}\n`)
-        })
-        server.close().catch((err) => {
-          dependencies.writeError(`Server cleanup error: ${String(err)}\n`)
-        })
+    req.on("close", () => {
+      transport.close().catch((err) => {
+        dependencies.writeError(`Transport cleanup error: ${String(err)}\n`)
       })
-    } catch (error) {
-      if (!res.headersSent) {
-        res.status(HTTP_INTERNAL_SERVER_ERROR).json({
-          jsonrpc: "2.0",
-          error: {
-            code: -32603,
-            message: `Internal server error: ${String(error)}`
-          },
-          id: null
-        })
+      server.close().catch((err) => {
+        dependencies.writeError(`Server cleanup error: ${String(err)}\n`)
+      })
+    })
+  }
+
+  const withMcpBoundary =
+    (handle: (req: Request, res: Response) => Promise<void>) => async (req: Request, res: Response): Promise<void> => {
+      try {
+        if (!isAuthorizedMcpRequest(req, authToken)) {
+          writeUnauthorized(res)
+          return
+        }
+        await handle(req, res)
+      } catch (error) {
+        if (!res.headersSent) {
+          res.status(HTTP_INTERNAL_SERVER_ERROR).json({
+            jsonrpc: "2.0",
+            error: {
+              code: -32603,
+              message: `Internal server error: ${String(error)}`
+            },
+            id: null
+          })
+        }
       }
     }
-  }
 
-  const get = (req: Request, res: Response): void => {
-    if (!isAuthorizedMcpRequest(req, authToken)) {
-      writeUnauthorized(res)
+  const post = withMcpBoundary(async (req, res) => {
+    if (createProtocolHandlers !== undefined && shouldDispatchMcp2026Request(req)) {
+      await dispatchMcp2026Request(req, res, createProtocolHandlers(req))
       return
     }
+    await runThroughSdkTransport(req, res)
+  })
 
-    writeMethodNotAllowed(res, "Method not allowed (stateless mode - no SSE streams)")
-  }
-
-  const del = (req: Request, res: Response): void => {
-    if (!isAuthorizedMcpRequest(req, authToken)) {
-      writeUnauthorized(res)
-      return
-    }
-
-    writeMethodNotAllowed(res, "Method not allowed (stateless mode - no sessions)")
-  }
+  // GET (standalone SSE stream) and DELETE (session end) are delegated to the SDK
+  // transport rather than answered with a blanket 405: the SDK serves a valid SSE
+  // stream on GET even in stateless mode, and clients that require that stream reject
+  // a 405 and fail to connect.
+  const get = withMcpBoundary(runThroughSdkTransport)
+  const del = withMcpBoundary(runThroughSdkTransport)
 
   return { post, get, delete: del }
 }
