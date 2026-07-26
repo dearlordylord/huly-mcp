@@ -21,11 +21,52 @@ import { dispatchMcp2026Request, shouldDispatchMcp2026Request } from "./http-202
 import type { McpProtocolHandlers } from "./protocol-handlers.js"
 
 export const DEFAULT_HTTP_PORT = 3000
+const HTTP_OK = 200
 const HTTP_METHOD_NOT_ALLOWED = 405
 const HTTP_UNAUTHORIZED = 401
 const HTTP_INTERNAL_SERVER_ERROR = 500
+const SSE_HEARTBEAT_INTERVAL_MS = 15_000
+// Padding comment large enough to blow past intermediary buffer thresholds so the
+// stream's 200 + headers reach the client immediately. Streaming proxies
+// (Cloudflare, nginx) withhold a body-less streaming response until the first
+// bytes arrive, which hangs clients that open this stream during their handshake.
+const SSE_STREAM_PREAMBLE = `:${" ".repeat(2048)}\n\n`
 const writeStderr = (message: string): void => {
   process.stderr.write(message)
+}
+
+/**
+ * Open the standalone GET SSE stream.
+ *
+ * Clients open GET /mcp to receive server-initiated messages and treat a 405
+ * there as a fatal connection error, so the endpoint must return a live SSE
+ * stream even though this stateless server never pushes session-scoped messages.
+ * We flush a padded comment immediately (defeating proxy response buffering) and
+ * heartbeat periodically to keep the connection from being reaped while idle.
+ */
+const openStandaloneSseStream = (req: Request, res: Response): void => {
+  res.writeHead(HTTP_OK, {
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache, no-transform",
+    Connection: "keep-alive",
+    // identity encoding stops a compression middleware from gzip-buffering the stream.
+    "Content-Encoding": "identity",
+    // Disable proxy response buffering (honored by nginx and compatibles).
+    "X-Accel-Buffering": "no"
+  })
+  // Put the headers on the wire immediately; writeHead alone can be lazy in Node.
+  res.flushHeaders()
+  res.write(SSE_STREAM_PREAMBLE)
+
+  const heartbeat = setInterval(() => {
+    res.write(": ping\n\n")
+  }, SSE_HEARTBEAT_INTERVAL_MS)
+
+  const stop = (): void => {
+    clearInterval(heartbeat)
+  }
+  req.on("close", stop)
+  res.on("close", stop)
 }
 
 /**
@@ -237,7 +278,7 @@ export const createMcpHandlers = (
       return
     }
 
-    writeMethodNotAllowed(res, "Method not allowed (stateless mode - no SSE streams)")
+    openStandaloneSseStream(req, res)
   }
 
   const del = (req: Request, res: Response): void => {

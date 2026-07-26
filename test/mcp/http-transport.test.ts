@@ -13,7 +13,7 @@ import type { Server } from "@modelcontextprotocol/sdk/server/index.js"
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js"
 import { Effect, Exit, Layer } from "effect"
 import type { Express, Request, Response } from "express"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import { HOSTED_HULY_MIGRATION_INSTRUCTIONS } from "../../src/huly/unavailable-diagnostics.js"
 import { shouldDispatchMcp2026Request } from "../../src/mcp/http-2026-dispatcher.js"
@@ -133,6 +133,8 @@ const createMockResponse = () => {
   const statusCalls: Array<[number]> = []
   const jsonCalls: Array<[unknown]> = []
   const setHeaderCalls: Array<[string, string]> = []
+  const writeHeadCalls: Array<[number, Record<string, string> | undefined]> = []
+  const writeCalls: Array<[string]> = []
   const on = createVoidProbe<[string, (...args: Array<unknown>) => void]>()
   const response = mock<Response>({
     status(code: number) {
@@ -147,9 +149,27 @@ const createMockResponse = () => {
       setHeaderCalls.push([name, value])
       return this
     },
+    writeHead(code: number, headers?: Record<string, string>) {
+      writeHeadCalls.push([code, headers])
+      return this
+    },
+    flushHeaders() {
+      return undefined
+    },
+    write(chunk: string) {
+      writeCalls.push([chunk])
+      return true
+    },
     headersSent: false,
     on: on.fn,
-    __calls: { status: statusCalls, json: jsonCalls, setHeader: setHeaderCalls, on: on.calls }
+    __calls: {
+      status: statusCalls,
+      json: jsonCalls,
+      setHeader: setHeaderCalls,
+      writeHead: writeHeadCalls,
+      write: writeCalls,
+      on: on.calls
+    }
   })
   return response
 }
@@ -158,6 +178,8 @@ const getResponseCalls = (response: Response): {
   status: Array<[number]>
   json: Array<[unknown]>
   setHeader: Array<[string, string]>
+  writeHead: Array<[number, Record<string, string> | undefined]>
+  write: Array<[string]>
   on: Array<[string, (...args: Array<unknown>) => void]>
 } =>
   // eslint-disable-next-line no-restricted-syntax -- test probe metadata is attached to a structural fake
@@ -166,6 +188,8 @@ const getResponseCalls = (response: Response): {
       status: Array<[number]>
       json: Array<[unknown]>
       setHeader: Array<[string, string]>
+      writeHead: Array<[number, Record<string, string> | undefined]>
+      write: Array<[string]>
       on: Array<[string, (...args: Array<unknown>) => void]>
     }
   }).__calls
@@ -848,7 +872,7 @@ describe("HTTP Transport", () => {
       expectUnauthorizedResponse(deleteRes)
     })
 
-    it("keeps existing GET and DELETE 405 behavior when MCP auth succeeds", () => {
+    it("opens the SSE stream on authorized GET and keeps DELETE 405 when MCP auth succeeds", () => {
       const handlers = createMcpHandlers(createMockMcpServer, undefined, "server-secret")
       const getRes = createMockResponse()
       const deleteRes = createMockResponse()
@@ -856,30 +880,65 @@ describe("HTTP Transport", () => {
       handlers.get(createMockRequest(undefined, { authorization: "Bearer server-secret" }), getRes)
       handlers.delete(createMockRequest(undefined, { authorization: "Bearer server-secret" }), deleteRes)
 
-      expect(getResponseCalls(getRes).status).toEqual([[405]])
+      expect(getResponseCalls(getRes).writeHead).toContainEqual([
+        200,
+        expect.objectContaining({ "Content-Type": "text/event-stream" })
+      ])
       expect(getResponseCalls(deleteRes).status).toEqual([[405]])
     })
 
-    it("should reject GET requests in stateless mode", async () => {
+    it("serves GET by opening a standalone SSE stream with an immediate flush byte", () => {
       const mockServer = createMockMcpServer()
       const handlers = createMcpHandlers(() => mockServer)
 
       const req = createMockRequest()
       const res = createMockResponse()
 
-      await handlers.get(req, res)
+      handlers.get(req, res)
 
       const calls = getResponseCalls(res)
-      expect(calls.status).toContainEqual([405])
-      expect(calls.json).toContainEqual([
+      // 405 would be treated as fatal by the client; we open a live stream instead.
+      expect(calls.status).not.toContainEqual([405])
+      expect(calls.writeHead).toContainEqual([
+        200,
         expect.objectContaining({
-          jsonrpc: "2.0",
-          error: expect.objectContaining({
-            code: -32000,
-            message: expect.stringContaining("Method not allowed")
-          })
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache, no-transform",
+          "X-Accel-Buffering": "no"
         })
       ])
+      // Immediate padded comment flushes headers past proxy buffering.
+      const preamble = assertAt(assertExists(calls.write[0], "expected an SSE preamble write"), 0)
+      expect(preamble.startsWith(":")).toBe(true)
+      expect(preamble.length).toBeGreaterThan(2000)
+      // Registers cleanup so the heartbeat is cleared on disconnect.
+      expect(calls.on.map(([event]) => event)).toContain("close")
+    })
+
+    it("heartbeats the SSE stream and clears the interval when the request closes", () => {
+      vi.useFakeTimers()
+      try {
+        const handlers = createMcpHandlers(createMockMcpServer)
+        const req = createMockRequest()
+        const res = createMockResponse()
+
+        handlers.get(req, res)
+
+        vi.advanceTimersByTime(15_000)
+        expect(getResponseCalls(res).write).toContainEqual([": ping\n\n"])
+
+        const closeHandler = assertExists(
+          getResponseCalls(res).on.find(([event]) => event === "close")?.[1],
+          "close handler registered"
+        )
+        closeHandler()
+        const pingsBefore = getResponseCalls(res).write.filter(([chunk]) => chunk === ": ping\n\n").length
+        vi.advanceTimersByTime(60_000)
+        const pingsAfter = getResponseCalls(res).write.filter(([chunk]) => chunk === ": ping\n\n").length
+        expect(pingsAfter).toBe(pingsBefore)
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it("should reject DELETE requests in stateless mode", async () => {
@@ -1034,7 +1093,10 @@ describe("HTTP Transport", () => {
         createMockRequest(undefined, { authorization: "Bearer server-secret" }),
         authorizedRes
       )
-      expect(getResponseCalls(authorizedRes).status).toEqual([[405]])
+      expect(getResponseCalls(authorizedRes).writeHead).toContainEqual([
+        200,
+        expect.objectContaining({ "Content-Type": "text/event-stream" })
+      ])
     })
 
     it("should close server when scope closes", async () => {

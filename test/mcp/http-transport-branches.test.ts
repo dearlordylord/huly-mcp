@@ -90,6 +90,8 @@ const createMockMcpServer = (): Server => {
 const createMockResponse = () => {
   const statusCalls: Array<[number]> = []
   const jsonCalls: Array<[unknown]> = []
+  const writeHeadCalls: Array<[number, Record<string, string> | undefined]> = []
+  const writeCalls: Array<[string]> = []
   const response = mock<Response>({
     status(code: number) {
       statusCalls.push([code])
@@ -99,9 +101,20 @@ const createMockResponse = () => {
       jsonCalls.push([body])
       return this
     },
+    writeHead(code: number, headers?: Record<string, string>) {
+      writeHeadCalls.push([code, headers])
+      return this
+    },
+    flushHeaders() {
+      return undefined
+    },
+    write(chunk: string) {
+      writeCalls.push([chunk])
+      return true
+    },
     headersSent: false,
     on: createVoidProbe<[string, (...args: Array<unknown>) => void]>().fn,
-    __calls: { status: statusCalls, json: jsonCalls }
+    __calls: { status: statusCalls, json: jsonCalls, writeHead: writeHeadCalls, write: writeCalls }
   })
   return response
 }
@@ -109,9 +122,18 @@ const createMockResponse = () => {
 const getResponseCalls = (response: Response): {
   status: Array<[number]>
   json: Array<[unknown]>
+  writeHead: Array<[number, Record<string, string> | undefined]>
+  write: Array<[string]>
 } =>
   // eslint-disable-next-line no-restricted-syntax -- test probe metadata is attached to a structural fake
-  (response as unknown as { __calls: { status: Array<[number]>; json: Array<[unknown]> } }).__calls
+  (response as unknown as {
+    __calls: {
+      status: Array<[number]>
+      json: Array<[unknown]>
+      writeHead: Array<[number, Record<string, string> | undefined]>
+      write: Array<[string]>
+    }
+  }).__calls
 
 const createMockRequest = (body: unknown = {}): Request =>
   mock<Request>({
@@ -184,8 +206,8 @@ describe("HTTP Transport - Branch Coverage", () => {
     })
   })
 
-  describe("GET and DELETE handlers return method not allowed (lines 148-168)", () => {
-    it("GET returns 405 with method not allowed error", () => {
+  describe("GET opens an SSE stream; DELETE returns method not allowed", () => {
+    it("GET opens a standalone SSE stream with an immediate flush byte", () => {
       const handlers = createMcpHandlers(createMockMcpServer)
       const req = createMockRequest()
       const res = createMockResponse()
@@ -193,12 +215,12 @@ describe("HTTP Transport - Branch Coverage", () => {
       handlers.get(req, res)
 
       const calls = getResponseCalls(res)
-      expect(calls.status).toContainEqual([405])
-      expect(calls.json).toContainEqual([
-        expect.objectContaining({
-          error: expect.objectContaining({ message: expect.stringContaining("Method not allowed") })
-        })
+      expect(calls.status).not.toContainEqual([405])
+      expect(calls.writeHead).toContainEqual([
+        200,
+        expect.objectContaining({ "Content-Type": "text/event-stream" })
       ])
+      expect(calls.write.length).toBeGreaterThan(0)
     })
 
     it("DELETE returns 405 with method not allowed error", () => {
