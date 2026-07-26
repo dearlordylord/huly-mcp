@@ -293,6 +293,59 @@ export const createMcpHandlers = (
   return { post, get, delete: del }
 }
 
+const LOGGED_REQUEST_HEADERS = [
+  "mcp-method",
+  "mcp-protocol-version",
+  "mcp-session-id",
+  "accept",
+  "content-type",
+  "authorization",
+  "user-agent"
+] as const
+
+const describeHeaderValue = (name: string, value: unknown): string => {
+  // Never log credential material — record only that the header was present.
+  if (name === "authorization") return "<present>"
+  return Array.isArray(value) ? value.join(",") : String(value)
+}
+
+const describeRequestHeaders = (req: Request): string =>
+  LOGGED_REQUEST_HEADERS
+    .filter((name) => req.headers[name] !== undefined)
+    .map((name) => `${name}=${describeHeaderValue(name, req.headers[name])}`)
+    .join(" ")
+
+const describeRequestBody = (body: unknown): string => {
+  if (typeof body !== "object" || body === null) return ""
+  const method = Reflect.get(body, "method")
+  return typeof method === "string" ? ` jsonrpc-method=${method}` : ""
+}
+
+/**
+ * Express middleware that logs one line per request to stderr.
+ *
+ * Enabled by setting MCP_LOG_REQUESTS=1. Self-hosted deployments otherwise have
+ * no way to tell whether a client's requests are reaching the server at all, or
+ * what protocol version and headers it negotiates with — which makes connection
+ * failures behind a proxy impossible to diagnose from the server side.
+ */
+export const createRequestLogger = (
+  write: (message: string) => void
+): (req: Request, res: Response, next: () => void) => void =>
+(req, res, next) => {
+  const path = req.originalUrl
+  write(`--> ${req.method} ${path} ${describeRequestHeaders(req)}${describeRequestBody(req.body)}\n`)
+  res.on("finish", () => {
+    write(`<-- ${req.method} ${path} ${res.statusCode}\n`)
+  })
+  next()
+}
+
+const requestLoggingEnabled = (): boolean => {
+  const flag = process.env["MCP_LOG_REQUESTS"]?.trim()
+  return flag !== undefined && flag !== "" && flag !== "0" && flag.toLowerCase() !== "false"
+}
+
 /**
  * Close an HTTP server with proper error handling.
  */
@@ -343,6 +396,11 @@ export const startHttpTransport = (
       config.authToken,
       createProtocolHandlers
     )
+    if (requestLoggingEnabled()) {
+      app.use(createRequestLogger(writeError))
+      writeError("MCP request logging enabled (MCP_LOG_REQUESTS)\n")
+    }
+
     app.post("/mcp", handlers.post)
     app.get("/mcp", handlers.get)
     app.delete("/mcp", handlers.delete)

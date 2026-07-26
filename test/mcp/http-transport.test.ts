@@ -19,6 +19,7 @@ import { HOSTED_HULY_MIGRATION_INSTRUCTIONS } from "../../src/huly/unavailable-d
 import { shouldDispatchMcp2026Request } from "../../src/mcp/http-2026-dispatcher.js"
 import {
   createMcpHandlers,
+  createRequestLogger,
   type HttpServerFactory,
   HttpServerFactoryService,
   type HttpTransportDependencies,
@@ -102,14 +103,17 @@ const createMockExpressApp = () => {
     routes.delete[path] = handler
   })
 
+  const use = createProbe<[(req: Request, res: Response, next: () => void) => void], void>(() => undefined)
+
   const app = mock<Express>({
     get: get.fn,
     post: post.fn,
     delete: del.fn,
+    use: use.fn,
     listen: createVoidProbe<[number, string, (error?: Error) => void]>().fn
   })
 
-  return { app, routes, calls: { get: get.calls, post: post.calls, delete: del.calls } }
+  return { app, routes, calls: { get: get.calls, post: post.calls, delete: del.calls, use: use.calls } }
 }
 
 // Mock MCP Server for testing
@@ -1486,6 +1490,137 @@ describe("HTTP Transport", () => {
       expect(error.message).toBe("HTTP transport failed")
       expect(error.cause).toBe(cause)
       expect(error._tag).toBe("HttpTransportError")
+    })
+  })
+
+  describe("request logging toggle", () => {
+    const startWithLogFlag = async (flag: string | undefined): Promise<{
+      use: Array<[(req: Request, res: Response, next: () => void) => void]>
+      logs: Array<string>
+    }> => {
+      const previous = process.env["MCP_LOG_REQUESTS"]
+      if (flag === undefined) delete process.env["MCP_LOG_REQUESTS"]
+      else process.env["MCP_LOG_REQUESTS"] = flag
+
+      const { app, calls } = createMockExpressApp()
+      const logs: Array<string> = []
+      const mockFactory: HttpServerFactory = {
+        createApp: () => app,
+        listen: () => Effect.succeed(mock<http.Server>({ close: (cb?: () => void) => cb?.() })),
+        writeError: (message) => logs.push(message)
+      }
+
+      try {
+        await Effect.runPromise(
+          startHttpTransport({ port: 3000, host: "127.0.0.1" }, createMockMcpServer).pipe(
+            Effect.scoped,
+            Effect.timeout(10),
+            Effect.ignore,
+            Effect.provide(Layer.succeed(HttpServerFactoryService, mockFactory))
+          )
+        )
+      } finally {
+        if (previous === undefined) delete process.env["MCP_LOG_REQUESTS"]
+        else process.env["MCP_LOG_REQUESTS"] = previous
+      }
+
+      return { use: calls.use, logs }
+    }
+
+    it("registers the logging middleware when MCP_LOG_REQUESTS is set", async () => {
+      const { logs, use } = await startWithLogFlag("1")
+
+      expect(use).toHaveLength(1)
+      expect(logs.some((line) => line.includes("request logging enabled"))).toBe(true)
+    })
+
+    it.each([undefined, "", "0", "false"])(
+      "does not register the middleware when MCP_LOG_REQUESTS is %o",
+      async (flag) => {
+        const { use } = await startWithLogFlag(flag)
+
+        expect(use).toHaveLength(0)
+      }
+    )
+  })
+
+  describe("createRequestLogger", () => {
+    const runLogger = (req: Request, res: Response, method = "POST"): Array<string> => {
+      Object.defineProperty(req, "method", { value: method })
+      Object.defineProperty(req, "originalUrl", { value: "/mcp" })
+      const written: Array<string> = []
+      const next = createVoidProbe<[]>()
+      createRequestLogger((message) => written.push(message))(req, res, next.fn)
+      return written
+    }
+
+    it("logs method, path, MCP headers and the JSON-RPC method, then the response status", () => {
+      const req = createMockRequest(
+        { jsonrpc: "2.0", method: "tools/list", id: 1 },
+        {
+          "mcp-protocol-version": "2025-06-18",
+          "mcp-method": "tools/list",
+          accept: "application/json, text/event-stream",
+          "user-agent": "test-client/1.0"
+        }
+      )
+      const res = createMockResponse()
+      Object.defineProperty(res, "statusCode", { value: 200 })
+
+      const written = runLogger(req, res)
+
+      const requestLine = assertAt(written, 0)
+      expect(requestLine).toContain("--> POST")
+      expect(requestLine).toContain("mcp-protocol-version=2025-06-18")
+      expect(requestLine).toContain("mcp-method=tools/list")
+      expect(requestLine).toContain("user-agent=test-client/1.0")
+      expect(requestLine).toContain("jsonrpc-method=tools/list")
+
+      // The response line is emitted from the "finish" handler.
+      const finishHandler = assertExists(
+        getResponseCalls(res).on.find(([event]) => event === "finish")?.[1],
+        "finish handler registered"
+      )
+      finishHandler()
+      expect(assertAt(written, 1)).toContain("<-- POST")
+      expect(assertAt(written, 1)).toContain("200")
+    })
+
+    it("records that an Authorization header was present without logging the credential", () => {
+      const req = createMockRequest(undefined, { authorization: "Bearer super-secret-value" })
+
+      const written = runLogger(req, createMockResponse())
+
+      const requestLine = assertAt(written, 0)
+      expect(requestLine).toContain("authorization=<present>")
+      expect(requestLine).not.toContain("super-secret-value")
+    })
+
+    it.each([
+      ["a non-object body", "raw-text"],
+      ["a null body", null]
+    ])("omits the JSON-RPC method for %s", (_label, body) => {
+      const requestLine = assertAt(runLogger(createMockRequest(body), createMockResponse(), "GET"), 0)
+
+      expect(requestLine).toContain("--> GET")
+      expect(requestLine).not.toContain("jsonrpc-method")
+    })
+
+    it("joins repeated header values and omits the JSON-RPC method when the body has none", () => {
+      const req = createMockRequest(undefined, { "mcp-method": ["a", "b"] })
+
+      const requestLine = assertAt(runLogger(req, createMockResponse()), 0)
+
+      expect(requestLine).toContain("mcp-method=a,b")
+      expect(requestLine).not.toContain("jsonrpc-method")
+    })
+
+    it("calls next so the request continues to its handler", () => {
+      const next = createVoidProbe<[]>()
+
+      createRequestLogger(() => {})(createMockRequest(), createMockResponse(), next.fn)
+
+      expect(next.calls).toHaveLength(1)
     })
   })
 })
