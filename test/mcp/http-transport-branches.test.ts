@@ -15,7 +15,6 @@ import { assertAt } from "../../src/utils/assertions.js"
 import type http from "node:http"
 
 import type { Server } from "@modelcontextprotocol/sdk/server/index.js"
-import type { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js"
 import { Effect, Layer } from "effect"
 import type { Express, Request, Response } from "express"
 import { describe, expect, it } from "vitest"
@@ -185,45 +184,37 @@ describe("HTTP Transport - Branch Coverage", () => {
     })
   })
 
-  describe("GET and DELETE handlers delegate to the SDK transport", () => {
-    const createTransportProbe = () => {
-      const handleRequest = createProbe<[Request, Response, unknown], Promise<void>>(() => Promise.resolve())
-      const close = createProbe<[], Promise<void>>(() => Promise.resolve())
-      const transport = mock<StreamableHTTPServerTransport>({
-        handleRequest: handleRequest.fn,
-        close: close.fn
-      })
-      return { handleRequest, transport }
-    }
-
-    it("GET routes through the SDK transport instead of returning 405", async () => {
-      const { handleRequest, transport } = createTransportProbe()
-      const handlers = createMcpHandlers(createMockMcpServer, {
-        createTransport: () => transport,
-        writeError: () => undefined
-      })
+  describe("GET and DELETE handlers return method not allowed (lines 148-168)", () => {
+    it("GET returns 405 with method not allowed error", () => {
+      const handlers = createMcpHandlers(createMockMcpServer)
       const req = createMockRequest()
       const res = createMockResponse()
 
-      await handlers.get(req, res)
+      handlers.get(req, res)
 
-      expect(handleRequest.calls).toHaveLength(1)
-      expect(getResponseCalls(res).status).not.toContainEqual([405])
+      const calls = getResponseCalls(res)
+      expect(calls.status).toContainEqual([405])
+      expect(calls.json).toContainEqual([
+        expect.objectContaining({
+          error: expect.objectContaining({ message: expect.stringContaining("Method not allowed") })
+        })
+      ])
     })
 
-    it("DELETE routes through the SDK transport instead of returning 405", async () => {
-      const { handleRequest, transport } = createTransportProbe()
-      const handlers = createMcpHandlers(createMockMcpServer, {
-        createTransport: () => transport,
-        writeError: () => undefined
-      })
+    it("DELETE returns 405 with method not allowed error", () => {
+      const handlers = createMcpHandlers(createMockMcpServer)
       const req = createMockRequest()
       const res = createMockResponse()
 
-      await handlers.delete(req, res)
+      handlers.delete(req, res)
 
-      expect(handleRequest.calls).toHaveLength(1)
-      expect(getResponseCalls(res).status).not.toContainEqual([405])
+      const calls = getResponseCalls(res)
+      expect(calls.status).toContainEqual([405])
+      expect(calls.json).toContainEqual([
+        expect.objectContaining({
+          error: expect.objectContaining({ message: expect.stringContaining("Method not allowed") })
+        })
+      ])
     })
   })
 })
