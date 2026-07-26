@@ -187,29 +187,21 @@ const bodyMethod = (body: unknown): string | undefined => {
   return typeof requestMethod === "string" ? requestMethod : undefined
 }
 
-// A request is handled by the 2026 stateless dispatcher when it carries a signal the
-// legacy SDK Streamable HTTP transport never emits: the Mcp-Method routing header
-// (mandatory in the 2026 transport), a 2026 protocol version inside params._meta, or
-// the server/discover bootstrap call. We deliberately do NOT trigger on
-// MCP-Protocol-Version alone because the SDK client sends that header with its own
-// negotiated version, so routing on it would hijack legacy clients once the SDK
-// advertises 2026-07-28. The header is still required once dispatched.
+// A request is handled by the 2026 stateless dispatcher only when its *body* carries a
+// signal unique to that transport: a 2026 protocol version inside params._meta (which
+// the 2026 transport requires on every request), or the server/discover bootstrap call.
 //
-// The Mcp-Method header is not a reliable 2026-only signal: newer SDK Streamable
-// HTTP clients send it on legacy requests too. When such a request also announces a
-// non-2026 MCP-Protocol-Version, it is a legacy client that must reach the SDK
-// transport — dispatching it to the 2026 boundary would strict-reject it with
-// "Unsupported protocol version". The 2026 params._meta signal and the server/discover
-// bootstrap remain reliable 2026 indicators, so they still dispatch (and the boundary's
-// own protocol-version check rejects them if the declared version is wrong).
-const declaresLegacyProtocolVersion = (req: Request): boolean => {
-  const protocolHeader = firstHeader(req.headers["mcp-protocol-version"])
-  return protocolHeader !== undefined && protocolHeader !== MCP_2026_PROTOCOL_VERSION
-}
-
+// Header-based routing is deliberately avoided. Neither header is 2026-only:
+//   - Mcp-Method is sent by legacy clients too — Claude's connector sends
+//     `Mcp-Method: initialize` on an ordinary Streamable HTTP initialize, with no
+//     MCP-Protocol-Version header at all. Routing on it strand-rejected those clients
+//     at the boundary's mandatory-header check, breaking the connection entirely.
+//   - MCP-Protocol-Version carries the *negotiated protocol* version, which says nothing
+//     about which transport the client speaks, so a legacy-transport client that
+//     negotiated 2026-07-28 must still reach the SDK transport.
+// Both headers remain mandatory once a request has been dispatched here.
 export const shouldDispatchMcp2026Request = (req: Request): boolean =>
-  (firstHeader(req.headers["mcp-method"]) !== undefined && !declaresLegacyProtocolVersion(req))
-  || metaProtocolVersion(req.body) === MCP_2026_PROTOCOL_VERSION
+  metaProtocolVersion(req.body) === MCP_2026_PROTOCOL_VERSION
   || bodyMethod(req.body) === "server/discover"
 
 const jsonRpcError = (

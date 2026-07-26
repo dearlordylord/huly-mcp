@@ -16,6 +16,7 @@ import type { Express, Request, Response } from "express"
 import { describe, expect, it, vi } from "vitest"
 
 import { HOSTED_HULY_MIGRATION_INSTRUCTIONS } from "../../src/huly/unavailable-diagnostics.js"
+import { parseHeaderValidatedRequest } from "../../src/mcp/http-2026-boundary.js"
 import { shouldDispatchMcp2026Request } from "../../src/mcp/http-2026-dispatcher.js"
 import {
   createMcpHandlers,
@@ -511,8 +512,8 @@ describe("HTTP Transport", () => {
 
       await handlers.post(
         createMockRequest(
-          { jsonrpc: "2.0", method: "tools/list", id: 9, params: {} },
-          modernHeaders("tools/list")
+          { jsonrpc: "2.0", method: "server/discover", id: 9, params: {} },
+          modernHeaders("server/discover")
         ),
         missingMeta
       )
@@ -538,8 +539,8 @@ describe("HTTP Transport", () => {
       )
       await handlers.post(
         createMockRequest(
-          [{ jsonrpc: "2.0", method: "tools/list", id: 11 }],
-          modernHeaders("tools/list")
+          { jsonrpc: "2.0", method: "server/discover", id: 11, params: { _meta: modernMeta }, extra: [] },
+          { ...modernHeaders("server/discover"), accept: "text/plain" }
         ),
         invalidBody
       )
@@ -555,7 +556,7 @@ describe("HTTP Transport", () => {
       expect(getResponseCalls(unsupported).json[0]?.[0]).toMatchObject({
         error: { code: -32004, data: { supported: ["2026-07-28"], requested: "1900-01-01" } }
       })
-      expect(getResponseCalls(invalidBody).json[0]?.[0]).toMatchObject({ error: { code: -32600 } })
+      expect(getResponseCalls(invalidBody).json[0]?.[0]).toMatchObject({ error: { code: -32001 } })
       expect(getResponseCalls(unknownMethod).status).toEqual([[404]])
       expect(getResponseCalls(unknownMethod).json[0]?.[0]).toMatchObject({ error: { code: -32601 } })
     })
@@ -1654,18 +1655,6 @@ describe("2026 dispatcher validation errors", () => {
     message: string
   }> = [
     {
-      name: "rejects batch requests",
-      body: [validBody("tools/list")],
-      headers: modernHeaders("tools/list"),
-      message: "Batch JSON-RPC"
-    },
-    {
-      name: "rejects a non-object body",
-      body: "not-an-object",
-      headers: modernHeaders("tools/list"),
-      message: "single JSON-RPC object"
-    },
-    {
       name: "rejects a wrong jsonrpc version",
       body: { ...validBody("tools/list"), jsonrpc: "1.0" },
       headers: modernHeaders("tools/list"),
@@ -1714,20 +1703,22 @@ describe("2026 dispatcher validation errors", () => {
       message: "does not match body value"
     },
     {
+      // server/discover is the bootstrap call, so it dispatches on the body method
+      // alone — which is how a request with no usable _meta still reaches the boundary.
       name: "rejects a missing _meta",
-      body: { jsonrpc: "2.0", method: "tools/list", id: 1, params: {} },
-      headers: modernHeaders("tools/list"),
+      body: { jsonrpc: "2.0", method: "server/discover", id: 1, params: {} },
+      headers: modernHeaders("server/discover"),
       message: "params._meta is required"
     },
     {
       name: "rejects a wrong _meta protocol version",
       body: {
         jsonrpc: "2.0",
-        method: "tools/list",
+        method: "server/discover",
         id: 1,
         params: { _meta: { ...meta, "io.modelcontextprotocol/protocolVersion": "2025-01-01" } }
       },
-      headers: modernHeaders("tools/list"),
+      headers: modernHeaders("server/discover"),
       message: "protocol version must be 2026-07-28"
     },
     {
@@ -1885,8 +1876,8 @@ describe("2026 dispatcher validation errors", () => {
 
   it("treats a non-object params as empty (still requires _meta)", async () => {
     const result = await post(
-      { jsonrpc: "2.0", method: "tools/list", id: 1 },
-      modernHeaders("tools/list")
+      { jsonrpc: "2.0", method: "server/discover", id: 1 },
+      modernHeaders("server/discover")
     )
     expect(result.error?.message).toContain("params._meta is required")
   })
@@ -2040,8 +2031,38 @@ describe("2026 dispatcher null-id and routing branches", () => {
     expect(shouldDispatchMcp2026Request(req)).toBe(true)
   })
 
-  it("still dispatches a 2026 request that declares the 2026 protocol version", () => {
+  it("rejects batch and non-object bodies at the boundary", () => {
+    // These no longer dispatch over HTTP (a batch/scalar body carries no 2026 signal),
+    // so the boundary's own guards are exercised directly.
+    const batch = parseHeaderValidatedRequest(
+      createMockRequest([{ jsonrpc: "2.0", method: "tools/list", id: 1 }], modernHeaders("tools/list"))
+    )
+    const scalar = parseHeaderValidatedRequest(
+      createMockRequest("not-an-object", modernHeaders("tools/list"))
+    )
+
+    expect(batch).toMatchObject({ error: { code: -32600, message: expect.stringContaining("Batch JSON-RPC") } })
+    expect(scalar).toMatchObject({
+      error: { code: -32600, message: expect.stringContaining("single JSON-RPC object") }
+    })
+  })
+
+  it("dispatches a 2026 request on its params._meta protocol version", () => {
     const req = createMockRequest(
+      { jsonrpc: "2.0", method: "tools/list", id: 1, params: { _meta: modernMeta } },
+      modernHeaders("tools/list")
+    )
+    expect(shouldDispatchMcp2026Request(req)).toBe(true)
+  })
+
+  it("does not dispatch on headers alone, even when they declare the 2026 protocol version", () => {
+    // Claude's connector sends Mcp-Method on an ordinary Streamable HTTP initialize;
+    // routing on headers strand-rejected it at the boundary's mandatory-header check.
+    const headerOnly = createMockRequest(
+      { jsonrpc: "2.0", method: "initialize", id: 1 },
+      { accept: "application/json, text/event-stream", "mcp-method": "initialize" }
+    )
+    const declaring2026 = createMockRequest(
       { jsonrpc: "2.0", method: "tools/list", id: 1 },
       {
         accept: "application/json, text/event-stream",
@@ -2049,7 +2070,9 @@ describe("2026 dispatcher null-id and routing branches", () => {
         "mcp-protocol-version": "2026-07-28"
       }
     )
-    expect(shouldDispatchMcp2026Request(req)).toBe(true)
+
+    expect(shouldDispatchMcp2026Request(headerOnly)).toBe(false)
+    expect(shouldDispatchMcp2026Request(declaring2026)).toBe(false)
   })
 
   it("does not dispatch a request whose body method is not a string", () => {
