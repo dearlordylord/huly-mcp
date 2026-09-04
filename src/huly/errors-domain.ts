@@ -126,7 +126,7 @@ import {
   InventoryVariantNotFoundError
 } from "./errors-inventory.js"
 import { LabelDomainError } from "./errors-labels.js"
-import { FunnelNotFoundError, LeadNotFoundError } from "./errors-leads.js"
+import { FunnelDomainError, LeadNotFoundError } from "./errors-leads.js"
 import { FloorNotFoundError, MeetingMinutesNotFoundError, RoomNotFoundError } from "./errors-love.js"
 import { AdministrationDomainError } from "./errors-administration-domain.js"
 import {
@@ -325,7 +325,7 @@ export const HulyDomainError = Schema.Union([
   NotificationTypeNotFoundError,
   NotificationProviderNotConfigurableError,
   InvalidPersonUuidError,
-  FunnelNotFoundError,
+  FunnelDomainError,
   LeadNotFoundError,
   FloorNotFoundError,
   RoomNotFoundError,

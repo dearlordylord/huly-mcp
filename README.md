@@ -801,6 +801,11 @@ When resolved tool exposure is `proxy`, clients see the built-in tools plus thes
 | Tool | Description |
 |------|-------------|
 | `list_funnels` | List all Huly sales funnels (lead pipelines). Returns each funnel's stable ID and display name, sorted by name. Supports filtering by archived status. |
+| `get_funnel` | Get a funnel by stable ID or exact unambiguous name, including its full description, native Project fields, validated workflow, impact counts, and unsupported-field classification. |
+| `create_funnel` | Create a native Funnel project after validating the selected Funnel project type, Lead task types, workflow statuses, members, and owners. |
+| `update_funnel` | Update mutable Funnel fields with exact lookup, workflow validation, explicit null-to-clear semantics, and native-reference-preserving Markdown. |
+| `archive_funnel` | Archive a funnel without deleting its content and return lead, comment, and attachment impact. |
+| `delete_funnel` | Permanently delete an archived funnel only when its lead, comment, and attachment impact is empty. |
 | `list_leads` | Query Huly leads in a funnel with optional filters. Pass the funnel ID returned by list_funnels, or a funnel name for convenience lookup. Returns leads sorted by modification date (newest first). Supports filtering by status, assignee, and title search. |
 | `get_lead` | Retrieve full details for a Huly lead including markdown description, customer name, funnel ID and funnel name, and status. Lead identifiers follow the upstream Huly format like 'LEAD-1'. |
 | `create_lead` | Create one native Huly lead in an active funnel for an existing person or organization. Resolve the funnel by ID or exact name; identify the customer explicitly as person or organization; optionally choose an employee assignee, Lead-compatible task type, exact workflow status, and Markdown description. Automatically applies the Customer mixin when needed, preserves native Huly references, and returns both leadId and LEAD-<number>. This tool never creates a person or organization inline. |

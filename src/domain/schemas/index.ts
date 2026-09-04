@@ -2793,6 +2793,8 @@ export {
   parseListLeadsParams
 } from "./leads.js"
 
+export * from "./funnels.js"
+
 export * from "./recruiting-extended.js"
 export * from "./recruiting-media.js"
 export * from "./recruiting.js"
