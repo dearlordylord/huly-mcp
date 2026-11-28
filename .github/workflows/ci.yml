@@ -55,6 +55,10 @@ jobs:
           restore-keys: |
             vitest-${{ runner.os }}-${{ runner.arch }}-${{ matrix.node-version }}-${{ hashFiles('pnpm-lock.yaml', 'vitest.config.ts') }}-
 
+      - name: Verify request client lease model
+        if: matrix.node-version == '22.22.2'
+        run: pnpm verify:request-client-model
+
       - name: Verify Effect dependency cohort
         run: pnpm verify:effect-cohort
 

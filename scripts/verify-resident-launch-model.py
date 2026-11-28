@@ -17,29 +17,32 @@ CLEANUP_SECONDS = 5
 
 def run_owned_command(command, cwd, deadline=COMMAND_SECONDS):
     """Own one fresh POSIX session; join it after bounded forced cleanup."""
-    process = subprocess.Popen(command, cwd=cwd, text=True, stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, start_new_session=True)
     reason = None
     signal_failure = None
     joined = False
-    output = ""
-    try:
-        output, _ = process.communicate(timeout=deadline)
-        joined = True
-    except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
-        reason = "timeout" if isinstance(error, subprocess.TimeoutExpired) else "interrupted"
+    # Quint prints model traces before the observation totals. A file preserves
+    # the tail when the Node CLI exits before a buffered pipe write completes.
+    with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as log:
+        process = subprocess.Popen(command, cwd=cwd, stdout=log,
+            stderr=subprocess.STDOUT, start_new_session=True)
         try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        except OSError as cleanup_error:
-            signal_failure = type(cleanup_error).__name__
-        try:
-            output, _ = process.communicate(timeout=CLEANUP_SECONDS)
+            process.wait(timeout=deadline)
             joined = True
-        except subprocess.TimeoutExpired as cleanup_error:
-            partial = cleanup_error.output or b""
-            output = partial.decode(errors="replace") if isinstance(partial, bytes) else partial
+        except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
+            reason = "timeout" if isinstance(error, subprocess.TimeoutExpired) else "interrupted"
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError as cleanup_error:
+                signal_failure = type(cleanup_error).__name__
+            try:
+                process.wait(timeout=CLEANUP_SECONDS)
+                joined = True
+            except subprocess.TimeoutExpired:
+                pass
+        log.seek(0)
+        output = log.read()
     return {
         "exit": process.returncode if reason is None else (124 if reason == "timeout" else 130),
         "reason": reason,
@@ -63,7 +66,7 @@ def main():
     hashes = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     model = "quint-specs/resident-launch.qnt"
     scenarios = "quint-specs/resident-launch_test.qnt"
-    witnesses = re.findall(r'  val (\w+) = seen.contains\(', (root / model).read_text())
+    witnesses = re.findall(r'  observation (\w+) = seen\.contains\(', (root / model).read_text())
     report = {"inputs": hashes, "cases": [], "witnesses": {name: 0 for name in witnesses}, "complete": False}
 
     def save():
@@ -101,8 +104,8 @@ def main():
     for name, path, initial, step in schedules:
         output = run(name, ["run", path, "--init=" + initial, "--step=" + step,
             "--backend=rust", "--n-threads=1", "--seed=324", "--max-samples=100", "--max-steps=64",
-            "--verbosity=1", "--invariant=safety", "--witnesses", *witnesses])
-        counts = {name: int(count) for name, count in re.findall(r'(\w+) was witnessed in (\d+) trace', output)}
+            "--verbosity=2", "--invariant=safety"])
+        counts = {name: int(count) for name, count in re.findall(r'(\w+) was observed in (\d+) trace', output)}
         if counts.keys() != report["witnesses"].keys():
             raise SystemExit("Missing witness results; retained evidence: " + str(out))
         report["cases"][-1]["witnesses"] = counts

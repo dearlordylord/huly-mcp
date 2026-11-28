@@ -36,6 +36,34 @@ describe("request-scoped Huly client lifecycle", () => {
     expect(releases).toBe(1)
   })
 
+  it("shares an acquisition with a synchronous reentrant resolve", async () => {
+    const nestedResolutions: Array<Promise<symbol>> = []
+    let acquisitions = 0
+    const lifecycle = createRequestClientLifecycle(async () => {
+      acquisitions++
+      if (acquisitions === 1) nestedResolutions.push(lifecycle.resolve())
+      return { bundle: placeholderBundle, close: () => {} }
+    })
+
+    expect(await lifecycle.resolve()).toBe(placeholderBundle)
+    expect(await Promise.all(nestedResolutions)).toEqual([placeholderBundle])
+    expect(acquisitions).toBe(1)
+    await lifecycle.close()
+  })
+
+  it("keeps a synchronous acquisition failure in the same single flight", async () => {
+    let acquisitions = 0
+    const lifecycle = createRequestClientLifecycle(() => {
+      acquisitions++
+      throw new Error("acquisition failed synchronously")
+    })
+
+    await expect(lifecycle.resolve()).rejects.toThrow("acquisition failed synchronously")
+    await expect(lifecycle.resolve()).rejects.toThrow("acquisition failed synchronously")
+    expect(acquisitions).toBe(1)
+    await lifecycle.close()
+  })
+
   it("aborts an in-flight acquisition when the request closes", async () => {
     let acquisitionSignal: AbortSignal | undefined
     const lifecycle = createRequestClientLifecycle<symbol>((signal) => {
