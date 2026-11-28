@@ -31,7 +31,7 @@ Wave 1 gives close a single discriminated state and publishes both owned promise
 | --- | --- | --- |
 | Publish the pending acquisition before invoking the adapter. | Running the original owner directly on Node reproduced zero releases when acquisition called close synchronously. | The property suite covers this callback order and the unit suite covers reentrant resolve and a synchronous throw. A synchronous adapter throw now shares one failed acquisition, matching promise rejection. Previously another resolve could retry a synchronous throw within the same request. |
 | Publish close completion before dispatching abort. | Running the original owner directly on Node reproduced two releases and two completion promises. | Reentrant abort listeners share the close promise and the valid lease is released once. |
-| Check the two publication windows with TLC. | `bash scripts/verify-request-client-model.sh` checks a pinned TLC jar and a digest of the modeled source. | Fixed: 21 generated states, 19 distinct. BuggyAcquire: 21 states before `OneOwnerPerAcquiredLease` failed. BuggyClose: 11 states before `CloseSingleFlight` failed. A scratch source edit failed the digest check. |
+| Check the two publication windows in Quint. | `pnpm verify:request-client-model` checks the source digest and traverses the lease model to a fixed point. | Both invariants hold for all reachable fixed-model states. Each old ordering reaches a state that violates its expected invariant. |
 | Keep the formal claim to bounded safety. | The model represents one successful lease and one nested abort callback. Retention, failures, and promise execution are covered by implementation tests. | No eventual-drain proof or Lean theorem is claimed. The older Quint HTTP model references a removed attachment API and was not used as evidence. |
 | Preserve synchronous invocation of the acquisition adapter. | The supported Node baseline provides `Promise.withResolvers`, and TypeScript needs its explicit library declaration. | The compiler adds `ES2024.Promise` while keeping the existing JS target. |
 
@@ -43,7 +43,7 @@ The source-digest check requires a reviewed model-header update on any owner edi
 
 - Inspect tracker workflow publication in `workflow-status-writes.ts`, approval request transitions in `approval-request-writes.ts`, notification state in `notifications-state.ts`, and employee mutations in `employee-lifecycle.ts` and `employee-deactivation.ts`. These are source-search leads. Establish the SDK transaction conditions and all callers before consolidating writers.
 - Keep real-time process deadlines distinct from unit-test waits. The timer search includes process-termination fixtures and resident lease-expiry coverage, where converting to an in-process fake clock would change what the test exercises.
-- Risk and rollout: this wave adds a GitHub-hosted Java/TLC step and changes the ordering of internal lifecycle publication. It needs no data migration or deployment ordering. Review the hosted ARM job before merging.
+- Risk and rollout: this wave adds a Quint check to one GitHub Actions matrix job and changes the ordering of internal lifecycle publication. It needs no data migration or deployment ordering. Review the hosted ARM job before merging.
 
 ### Local verification
 
