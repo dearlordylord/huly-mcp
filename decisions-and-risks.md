@@ -80,3 +80,35 @@ The source-digest check requires a reviewed model-header update on any owner edi
 - Effect 4.1.7 needs a separate migration of the patched MCP and RPC behavior.
   The current code produces 484 unstable API warnings under effect-tsgo 0.74.1.
 - Live Huly movement fixtures are reserved for the coordinated qualification run.
+
+## Effect 4.1.7 migration
+
+### Confirmed fixes
+
+- Reuse native HTTP termination for resident session release with an identity
+  check. An HTTP probe covers rejected adoption, ping before release, repeated
+  release, 404 after retirement, and native DELETE followed by owner release.
+- Retain the existing HTTP parse status and typed missing-resource response.
+  The updated boundary tests exercise both wire contracts.
+- Use the same protocol selection for legacy single messages and batches.
+  A direct HTTP probe exercises a batch-capable 2025-03-26 adapter. The
+  application keeps 2025-06-18 and its existing batch policy.
+
+### Structural changes
+
+- Update Effect, Effect Vitest and Effect Platform Node to 4.1.7. The Huly SDK
+  and Effect tsgo version pins stay in place.
+- Keep resident adoption, legacy sessionless requests, request-local resource
+  listing, tool exposure and fallback, and stdio draining. Drop the old HTTP
+  interruption hunks because upstream now cancels unfinished requests on
+  scope exit.
+- Regenerate the 605-tool catalog with upstream JSON Schema generation. The
+  generated schema reflects safe-integer bounds, flattened unions and direct
+  references whose local descriptions upstream omitted.
+
+### Deferred items
+
+- The stdout drain still inherits the stalled-sink and failed-write retry
+  behavior from the old patch. The application retains its hard stdio
+  process-exit deadline.
+- Live Huly movement fixtures remain in the coordinated qualification run.

@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 
 import { Schema } from "effect"
 
-const EFFECT_COHORT_VERSION = "4.0.1"
+const EFFECT_COHORT_VERSION = "4.1.7"
 const TSGO_VERSION = "0.36.4"
 
 const requiredVersions = new Map([

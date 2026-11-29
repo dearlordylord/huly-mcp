@@ -8,22 +8,22 @@ reviewed refs.
 
 | Purpose | Local path | Upstream ref | Commit |
 | --- | --- | --- | --- |
-| Active Effect 4 target source | `.reference/effect-v4.0.1/` | `effect@4.0.1` | `460272d30457f4697d8b8c52cad41caccbcace08` |
+| Active Effect 4 target source | `.reference/effect-v4.1.7/` | `effect@4.1.7` | `a941c311b27b97c58ab30cfa0eb8774f2da1baa8` |
 | Official agent workflows | `.reference/effect-skills/` | `Effect-TS/skills` `main`, reviewed pin | `28822c9e19998876a6b0e0d97877442012ed4391` |
 
 The installed target cohort is:
 
-- `effect@4.0.1`
-- `@effect/platform-node@4.0.1` and its pinned `@effect/platform-node-shared@4.0.1`
-- `@effect/vitest@4.0.1`
+- `effect@4.1.7`
+- `@effect/platform-node@4.1.7` and its pinned `@effect/platform-node-shared@4.1.7`
+- `@effect/vitest@4.1.7`
 - `@effect/tsgo@0.36.4`
 - `vitest@5.1.2`
 - `@vitest/coverage-v8@5.1.2`
 
 The installed `effect` package includes the tracked
-`patches/effect@4.0.1.patch` extension. The pnpm lockfile records patch
-hash `474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee`.
-The extension keeps the native 4.0.1 transports and protocol codecs while
+`patches/effect@4.1.7.patch` extension. The pnpm lockfile records patch
+hash `ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce`.
+The extension keeps the native 4.1.7 transports and protocol codecs while
 adding the application hooks required to preserve this server's established
 MCP behavior:
 
@@ -40,13 +40,10 @@ MCP behavior:
 - an optional unknown-tool fallback invoked only when no tool registration
   exists; registered but non-callable tools still fail through native policy,
   and the upstream invalid-params behavior remains the default;
-- request-specific interruption sent when the native HTTP response wait is
-  interrupted; the application retention barrier then waits for target
-  operation cleanup before physically closing the request-scoped client lease;
 - graceful RPC transport finishing with a joined output queue writer so stdio
   responses admitted before EOF are flushed before the transport closes.
 
-These hooks are a local extension contract, not an upstream 4.0.1 API. Review
+Upstream HTTP request scopes now interrupt unfinished requests on disconnect. Review
 or remove the patch when adopting a later Effect release that provides
 equivalent public capabilities.
 
@@ -73,11 +70,11 @@ Exact installed package declarations and the tracked patch override the
 unmodified source snapshot, generic guidance, and globally installed skills.
 The installed `AGENTS.md` is generated consumer guidance; the pinned source's
 `.agents/AGENTS.md` contains instructions for contributors to Effect itself and
-does not replace this project's instructions. This matters for `4.0.1`:
+does not replace this project's instructions. This matters for `4.1.7`:
 the installed guide and declarations use `Schema.TaggedError`, even when
 generic guidance describes a different name.
 
-The installed 4.0.1 declarations also confirm the current surfaces used by
+The installed 4.1.7 declarations also confirm the current surfaces used by
 this project: class-style `Context.Service<Self, Shape>()`,
 `Schema.toJsonSchemaDocument` with `JsonSchema.toDocumentDraft07`,
 `Effect.runPromiseExit`, the flat `Cause.reasons` representation, and the
