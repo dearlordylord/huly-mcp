@@ -14,6 +14,7 @@ on:
       - scripts/native-credentials-probe.ts
       - scripts/macos-logout-probe.ts
       - pnpm-lock.yaml
+      - pnpm-workspace.yaml
       - .github/workflows/native-macos.yml
 
 permissions:
@@ -29,7 +30,7 @@ jobs:
         run: bash scripts/setup-native-toolchain.sh
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.29.3
+          version: 12.23.0
           run_install: false
       - uses: actions/setup-node@v4
         with:
@@ -50,7 +51,7 @@ jobs:
           pnpm build:mcp
           npm_config_ignore_scripts=true pnpm pack --pack-destination "$RUNNER_TEMP/huly-logout-package/package"
           mcp_version=$(node -p "require('./package.json').version")
-          pnpm --dir "$RUNNER_TEMP/huly-logout-package/install" add "$RUNNER_TEMP/huly-logout-package/package/firfi-huly-mcp-${mcp_version}.tgz"
+          pnpm --dir "$RUNNER_TEMP/huly-logout-package/install" add --ignore-scripts "$RUNNER_TEMP/huly-logout-package/package/firfi-huly-mcp-${mcp_version}.tgz"
           printf 'HULY_TEST_PACKED_MCP=%s\n' "$RUNNER_TEMP/huly-logout-package/install/node_modules/@firfi/huly-mcp/dist/index.cjs" >> "$GITHUB_ENV"
       - name: Verify real Keychain CRUD in an isolated runner keychain
         shell: bash

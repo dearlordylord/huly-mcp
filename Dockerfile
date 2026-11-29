@@ -15,10 +15,11 @@ WORKDIR /app
 
 ENV HUSKY=0
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/huly-cli/package.json packages/huly-cli/package.json
 COPY patches ./patches
 RUN corepack enable \
-  && corepack prepare pnpm@10.29.3 --activate \
+  && corepack prepare pnpm@12.23.0 --activate \
   && pnpm install --frozen-lockfile
 
 COPY . .
@@ -36,10 +37,11 @@ ENV PORT=8080
 
 EXPOSE 8080
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/huly-cli/package.json packages/huly-cli/package.json
 COPY patches ./patches
 RUN corepack enable \
-  && corepack prepare pnpm@10.29.3 --activate \
+  && corepack prepare pnpm@12.23.0 --activate \
   && pnpm install --prod --frozen-lockfile --ignore-scripts
 
 COPY --from=build /app/dist ./dist

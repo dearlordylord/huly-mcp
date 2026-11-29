@@ -22,6 +22,6 @@ prepare_packed_cli() {
     return 1
   fi
   printf '{"private":true,"type":"module"}\n' >"$install_dir/package.json"
-  pnpm --dir "$install_dir" add "$tarball" >/dev/null
+  pnpm --dir "$install_dir" add --ignore-scripts "$tarball" >/dev/null
   HULY_PREPARED_CLI="$install_dir/node_modules/.bin/huly"
 }
