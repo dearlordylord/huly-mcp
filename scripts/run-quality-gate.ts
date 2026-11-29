@@ -58,8 +58,8 @@ for (const gate of gates) {
   if (gate.args[0] === "test:coverage")
     process.env.HULY_TEST_STDIO_BUNDLE = await makeStdioBundleGrant(resolve("dist/index.cjs"))
   const result = await runBoundedCommand({
-    args: [pnpmEntryPoint, ...gate.args],
-    executable: process.execPath,
+    args: gate.args,
+    executable: pnpmEntryPoint,
     name: `Quality gate '${gate.name}'`,
     timeoutMilliseconds: gate.timeout
   }).finally(() => {
