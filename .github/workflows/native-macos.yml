@@ -9,6 +9,7 @@ on:
       - native/**
       - scripts/build-mcp.mjs
       - scripts/build-native-bridge.mjs
+      - scripts/setup-native-toolchain.sh
       - package.json
       - packages/huly-cli/**
       - scripts/native-credentials-probe.ts
