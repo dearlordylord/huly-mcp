@@ -1,5 +1,5 @@
 {
-  "archiveBytes": 2823293,
+  "archiveBytes": 2848738,
   "bundleBytes": 10411446,
   "bundleGzipBytes": 1992066,
   "entryCount": 10,
@@ -10,6 +10,6 @@
     "ws"
   ],
   "name": "@firfi/huly-mcp",
-  "unpackedBytes": 12464062,
+  "unpackedBytes": 13495499,
   "version": "0.57.0"
 }
