@@ -91,10 +91,8 @@ type ApplicantCreateError =
 type ApplicantUpdateError = ApplicantReadError | PersonNotAnEmployeeError
 type ApplicantDeleteError = ApplicantReadError | RecruitingMutationUnsupportedError
 
-const resolveOptionalVacancy = (
-  client: HulyClient["Service"],
-  identifier: ListRecruitingApplicantsParams["vacancy"]
-) => (identifier === undefined ? Effect.succeed(undefined) : resolveVacancy(client, identifier))
+const resolveOptionalVacancy = (client: HulyClient["Service"], identifier: ListRecruitingApplicantsParams["vacancy"]) =>
+  identifier === undefined ? Effect.succeed(undefined) : resolveVacancy(client, identifier)
 
 const resolveOptionalCandidate = (
   client: HulyClient["Service"],

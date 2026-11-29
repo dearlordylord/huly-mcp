@@ -94,15 +94,13 @@ const toPinnedMessage = (message: ChatMessage, client: HulyClient["Service"]) =>
     operation: "listPinnedChatMessages",
     entity: "pinned message body"
   }).pipe(
-    Effect.map(
-      (body): PinnedChatMessage => ({
-        kind: "message",
-        id: MessageId.make(message._id),
-        body,
-        senderId: PersonId.make(message.modifiedBy),
-        ...(message.createdOn === undefined ? {} : { createdOn: Timestamp.make(message.createdOn) })
-      })
-    )
+    Effect.map((body): PinnedChatMessage => ({
+      kind: "message",
+      id: MessageId.make(message._id),
+      body,
+      senderId: PersonId.make(message.modifiedBy),
+      ...(message.createdOn === undefined ? {} : { createdOn: Timestamp.make(message.createdOn) })
+    }))
   )
 
 const toPinnedReply = (reply: HulyThreadMessage, client: HulyClient["Service"]) =>
@@ -110,16 +108,14 @@ const toPinnedReply = (reply: HulyThreadMessage, client: HulyClient["Service"]) 
     operation: "listPinnedChatMessages",
     entity: "pinned thread reply body"
   }).pipe(
-    Effect.map(
-      (body): PinnedChatMessage => ({
-        kind: "thread_reply",
-        id: MessageId.make(reply._id),
-        parentMessageId: MessageId.make(reply.attachedTo),
-        body,
-        senderId: PersonId.make(reply.modifiedBy),
-        ...(reply.createdOn === undefined ? {} : { createdOn: Timestamp.make(reply.createdOn) })
-      })
-    )
+    Effect.map((body): PinnedChatMessage => ({
+      kind: "thread_reply",
+      id: MessageId.make(reply._id),
+      parentMessageId: MessageId.make(reply.attachedTo),
+      body,
+      senderId: PersonId.make(reply.modifiedBy),
+      ...(reply.createdOn === undefined ? {} : { createdOn: Timestamp.make(reply.createdOn) })
+    }))
   )
 
 const newestFirst = (left: PinnedChatMessage, right: PinnedChatMessage): number =>

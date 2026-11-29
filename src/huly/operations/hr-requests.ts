@@ -71,19 +71,16 @@ const TYPE_MUTATION_REASON = NonEmptyString.make(
 )
 
 export const toHrRequestTypeSummary = (requestType: HrRequestTypeRecord, locale: HrLocale = "en") =>
-  Effect.map(
-    translateHrRequestTypeLabel(requestType.label, locale),
-    (label): HrRequestTypeSummary => ({
-      id: requestType._id,
-      label,
-      labelLocale: locale,
-      labelResource: requestType.label,
-      value: requestType.value,
-      color: requestType.color,
-      mutationSupported: false,
-      mutationReason: TYPE_MUTATION_REASON
-    })
-  )
+  Effect.map(translateHrRequestTypeLabel(requestType.label, locale), (label): HrRequestTypeSummary => ({
+    id: requestType._id,
+    label,
+    labelLocale: locale,
+    labelResource: requestType.label,
+    value: requestType.value,
+    color: requestType.color,
+    mutationSupported: false,
+    mutationReason: TYPE_MUTATION_REASON
+  }))
 
 const loadRequestTypes = (client: HulyClient["Service"]) =>
   Effect.flatMap(
