@@ -6,27 +6,27 @@
     "packageUnpackedBytes": 8382949
   },
   "current": {
-    "bundleGzipBytes": 1578102,
-    "bundleRawBytes": 6999555,
-    "packageBytes": 1631694,
-    "packageUnpackedBytes": 7365032
+    "bundleGzipBytes": 1578890,
+    "bundleRawBytes": 7002160,
+    "packageBytes": 1632403,
+    "packageUnpackedBytes": 7367637
   },
   "delta": {
     "bundleGzipBytes": {
-      "bytes": 71958,
-      "percent": 4.777630824144305
+      "bytes": 72746,
+      "percent": 4.829949858712049
     },
     "bundleRawBytes": {
-      "bytes": -1124555,
-      "percent": -13.842193175621698
+      "bytes": -1121950,
+      "percent": -13.810128124803825
     },
     "packageBytes": {
-      "bytes": 89049,
-      "percent": 5.77248816156666
+      "bytes": 89758,
+      "percent": 5.818448184773555
     },
     "packageUnpackedBytes": {
-      "bytes": -1017917,
-      "percent": -12.14270777503239
+      "bytes": -1015312,
+      "percent": -12.111632791753832
     }
   },
   "materialIncrease": false
