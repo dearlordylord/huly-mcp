@@ -1,6 +1,6 @@
 FROM rust:1.95.0-slim-bookworm AS native-toolchain
 
-FROM node:24.15.0-bookworm-slim AS build
+FROM node:24.22.3-bookworm-slim AS build
 
 COPY --from=native-toolchain /usr/local/cargo /usr/local/cargo
 COPY --from=native-toolchain /usr/local/rustup /usr/local/rustup
@@ -25,7 +25,7 @@ COPY . .
 RUN bash -c 'source scripts/setup-native-toolchain.sh && pnpm build' \
   && rm -rf node_modules
 
-FROM node:24.15.0-bookworm-slim
+FROM node:24.22.3-bookworm-slim
 
 WORKDIR /app
 
