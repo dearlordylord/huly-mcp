@@ -1,7 +1,7 @@
 {
-  "archiveBytes": 2824567,
-  "bundleBytes": 10457294,
-  "bundleGzipBytes": 1993183,
+  "archiveBytes": 2823242,
+  "bundleBytes": 10411154,
+  "bundleGzipBytes": 1992028,
   "entryCount": 10,
   "executableMode": 493,
   "externalModules": [
@@ -10,6 +10,6 @@
     "ws"
   ],
   "name": "@firfi/huly-mcp",
-  "unpackedBytes": 12509910,
+  "unpackedBytes": 12463770,
   "version": "0.57.0"
 }
