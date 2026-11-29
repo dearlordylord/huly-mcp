@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   certifyPackedArtifact,
-  installedEffectCohort,
+  expectedEffectCohort,
   packedArtifactEvidenceMismatchError,
   PackedArtifactCertificationSchema
 } from "../../scripts/package-artifact-certification.js"
@@ -64,7 +64,7 @@ const expectedArtifact = {
   version: "1.2.3"
 }
 
-const { marker, version: effectVersion } = installedEffectCohort()
+const { marker, version: effectVersion } = expectedEffectCohort()
 const validEffectCohortMarker = `${marker}dist/Effect.js`
 
 describe("packed artifact certification", () => {
@@ -196,6 +196,8 @@ describe("packed artifact certification", () => {
     try {
       await writeArchive(archive, 0o755, bundle)
       await expect(certifyPackedArtifact(archive, expectedArtifact)).rejects.toThrow(/certified patched Effect/u)
+      await writeArchive(archive, 0o755, `${bundle}; const certified = "${validEffectCohortMarker}";`)
+      await expect(certifyPackedArtifact(archive, expectedArtifact)).rejects.toThrow(/unexpected Effect dependency/u)
     } finally {
       await fs.rm(directory, { force: true, recursive: true })
     }
