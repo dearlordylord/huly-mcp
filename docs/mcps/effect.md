@@ -22,10 +22,10 @@ The installed target cohort is:
 
 The installed `effect` package includes the tracked
 `patches/effect@4.1.7.patch` extension. The pnpm lockfile records patch
-hash `ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce`.
+hash `8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84`.
 The extension keeps the native 4.1.7 transports and protocol codecs while
 adding the application hooks required to preserve this server's established
-MCP behavior:
+MCP and CLI behavior:
 
 - request-local legacy stateless HTTP sessions selected through
   `legacyStatelessProtocolVersion` and released when the request disconnects;
@@ -40,6 +40,9 @@ MCP behavior:
 - an optional unknown-tool fallback invoked only when no tool registration
   exists; registered but non-callable tools still fail through native policy,
   and the upstream invalid-params behavior remains the default;
+- first-occurrence parsing for repeated single CLI flags. The CLI input merger
+  still gives the last explicit operation argument precedence, and profile
+  selection keeps its existing first-occurrence behavior;
 - graceful RPC transport finishing with a joined output queue writer so stdio
   responses admitted before EOF are flushed before the transport closes.
 

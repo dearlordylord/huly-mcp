@@ -499,6 +499,25 @@ index 78514a4c..3ebf7bd0 100644
 +export const layer = (protocols, legacyStatelessProtocolVersion) => Layer.effect(ServerRuntime)(make(protocols, legacyStatelessProtocolVersion));
  //# sourceMappingURL=mcpRuntime.js.map
 \ No newline at end of file
+diff --git a/dist/cli/Param.js b/dist/cli/Param.js
+index 11212817..b9fda529 100644
+--- a/dist/cli/Param.js
++++ b/dist/cli/Param.js
+@@ -1539,14 +1539,6 @@ const parseFlag = /*#__PURE__*/Effect.fnUntraced(function* (name, primitiveType,
+       option: name
+     });
+   }
+-  if (providedValues.length > 1) {
+-    return yield* new CliError.InvalidValue({
+-      option: name,
+-      value: `${providedValues.length} occurrences`,
+-      expected: "at most 1 value",
+-      kind: "flag"
+-    });
+-  }
+   const arg = providedValues[0];
+   const value = yield* Effect.mapError(primitiveType.parse(arg), error => new CliError.InvalidValue({
+     option: name,
 diff --git a/src/ai/McpSchema.ts b/src/ai/McpSchema.ts
 index ba6c8308..9e167c13 100644
 --- a/src/ai/McpSchema.ts
@@ -1096,6 +1115,26 @@ index 27b25145..6002856e 100644
 +  legacyStatelessProtocolVersion?: PublicMcpProtocol.StatefulProtocolVersion
 +): Layer.Layer<ServerRuntime, Cause.IllegalArgumentError> =>
 +  Layer.effect(ServerRuntime)(make(protocols, legacyStatelessProtocolVersion))
+diff --git a/src/cli/Param.ts b/src/cli/Param.ts
+index e88015d0..c24a7d81 100644
+--- a/src/cli/Param.ts
++++ b/src/cli/Param.ts
+@@ -3391,15 +3391,6 @@ const parseFlag: <A>(
+     return yield* new CliError.MissingOption({ option: name })
+   }
+ 
+-  if (providedValues.length > 1) {
+-    return yield* new CliError.InvalidValue({
+-      option: name,
+-      value: `${providedValues.length} occurrences`,
+-      expected: "at most 1 value",
+-      kind: "flag"
+-    })
+-  }
+-
+   const arg = providedValues[0]
+   const value = yield* Effect.mapError(
+     primitiveType.parse(arg),
 diff --git a/dist/rpc/RpcServer.d.ts b/dist/rpc/RpcServer.d.ts
 index f3ca46c..8107617 100644
 --- a/dist/rpc/RpcServer.d.ts

@@ -93,6 +93,10 @@ The source-digest check requires a reviewed model-header update on any owner edi
 - Use the same protocol selection for legacy single messages and batches.
   A direct HTTP probe exercises a batch-capable 2025-03-26 adapter. The
   application keeps 2025-06-18 and its existing batch policy.
+- Restore the Effect CLI boundary's first-occurrence parsing for repeated single
+  flags. The application still merges repeated operation arguments in argv
+  order, so the last explicit field wins while profile routing keeps the first
+  flag. The CLI input suite pins scalar, boolean, file and output precedence.
 
 ### Structural changes
 

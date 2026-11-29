@@ -17,7 +17,7 @@ patchedDependencies:
     hash: 6448e9bb0f5199b362ab285ce912e132868029db2e5eda9873e20fc233314c09
     path: patches/@hcengineering__api-client@0.7.19.patch
   effect@4.1.7:
-    hash: ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce
+    hash: 8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84
     path: patches/effect@4.1.7.patch
 
 importers:
@@ -39,13 +39,13 @@ importers:
         version: 3.1.0
       '@effect/platform-node':
         specifier: 4.1.7
-        version: 4.1.7(effect@4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce))(redis@6.2.1)
+        version: 4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(redis@6.2.1)
       '@effect/tsgo':
         specifier: 0.36.4
         version: 0.36.4
       '@effect/vitest':
         specifier: 4.1.7
-        version: 4.1.7(effect@4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce))(vitest@5.1.2)
+        version: 4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(vitest@5.1.2)
       '@hcengineering/account-client':
         specifier: 0.7.25
         version: 0.7.25
@@ -195,7 +195,7 @@ importers:
         version: 0.65.0
       effect:
         specifier: 4.1.7
-        version: 4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce)
+        version: 4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84)
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -3655,19 +3655,19 @@ snapshots:
   '@dprint/win32-x64@0.65.0':
     optional: true
 
-  '@effect/platform-node-shared@4.1.7(effect@4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce))':
+  '@effect/platform-node-shared@4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce)
+      effect: 4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84)
       ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.7(effect@4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce))(redis@6.2.1)':
+  '@effect/platform-node@4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(redis@6.2.1)':
     dependencies:
-      '@effect/platform-node-shared': 4.1.7(effect@4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce))
-      effect: 4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce)
+      '@effect/platform-node-shared': 4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))
+      effect: 4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84)
       redis: 6.2.1
       undici: 8.14.0
     transitivePeerDependencies:
@@ -3705,9 +3705,9 @@ snapshots:
       '@effect/tsgo-win32-arm64': 0.36.4
       '@effect/tsgo-win32-x64': 0.36.4
 
-  '@effect/vitest@4.1.7(effect@4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce))(vitest@5.1.2)':
+  '@effect/vitest@4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(vitest@5.1.2)':
     dependencies:
-      effect: 4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce)
+      effect: 4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84)
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
 
   '@esbuild/aix-ppc64@0.27.7':
@@ -5429,7 +5429,7 @@ snapshots:
       safer-buffer: 2.1.2
     optional: true
 
-  effect@4.1.7(patch_hash=ff0e86c7935ebed2fd44f593a937e0da0a76904b9f9fe17579a3bb1dde4c4bce): {}
+  effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84): {}
 
   emoji-regex@10.6.0: {}
 
