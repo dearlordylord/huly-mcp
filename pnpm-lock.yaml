@@ -5,6 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@effect/platform-node>@effect/platform-node-shared': 4.0.1
   '@hcengineering/setting@0.7.382>@hcengineering/account-client': 0.7.25
   '@hcengineering/setting@0.7.382>@hcengineering/core': 0.7.26
   '@hcengineering/setting@0.7.382>@hcengineering/platform': 0.7.20
@@ -15,9 +16,9 @@ patchedDependencies:
   '@hcengineering/api-client@0.7.19':
     hash: 6448e9bb0f5199b362ab285ce912e132868029db2e5eda9873e20fc233314c09
     path: patches/@hcengineering__api-client@0.7.19.patch
-  effect@4.0.0:
-    hash: 8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b
-    path: patches/effect@4.0.0.patch
+  effect@4.0.1:
+    hash: 474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee
+    path: patches/effect@4.0.1.patch
 
 importers:
 
@@ -37,14 +38,14 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0
       '@effect/platform-node':
-        specifier: 4.0.0
-        version: 4.0.0(effect@4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b))(redis@6.2.1)
+        specifier: 4.0.1
+        version: 4.0.1(effect@4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee))(redis@6.2.1)
       '@effect/tsgo':
         specifier: 0.36.4
         version: 0.36.4
       '@effect/vitest':
-        specifier: 4.0.0
-        version: 4.0.0(effect@4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b))(vitest@5.1.2)
+        specifier: 4.0.1
+        version: 4.0.1(effect@4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee))(vitest@5.1.2)
       '@hcengineering/account-client':
         specifier: 0.7.25
         version: 0.7.25
@@ -193,8 +194,8 @@ importers:
         specifier: ^0.65.0
         version: 0.65.0
       effect:
-        specifier: 4.0.0
-        version: 4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b)
+        specifier: 4.0.1
+        version: 4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee)
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -453,17 +454,17 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@effect/platform-node-shared@4.0.0':
-    resolution: {integrity: sha512-VBXHJU9UXVZPdQGGDRjGXpo+TpOzRwZuMrdKAtIxi1qwcRftmacZ1zTgIrzBa0Z2RA2KVkoOecQUsTlt/nJZhw==}
+  '@effect/platform-node-shared@4.0.1':
+    resolution: {integrity: sha512-VanaejudEhKJ4mpmqnEzdncVUhN6sGSO9ZDND54mRxAlZxj+4dYAWjDTYAy9o4tJo9aALeP2U8cVcOFzEdSeLg==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
-      effect: ^4.0.0
+      effect: ^4.0.1
 
-  '@effect/platform-node@4.0.0':
-    resolution: {integrity: sha512-/L+4MUbl8FejPKLHLROYSOebvHnfixkP8KiblSD/DE5uH5xENZBHaux4nH6XMnRP+lr8ajpEJFS8sUrmmxFJeQ==}
+  '@effect/platform-node@4.0.1':
+    resolution: {integrity: sha512-FT0Fu5LO0/XP9zBpj0HqrtJNLluK4StNKqf6TSulUsjp8FPBsDVXGJiDuyoN5J2yVMT7tgvhxSwaDcObWVRIaQ==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
-      effect: ^4.0.0
+      effect: ^4.0.1
       redis: '>=5.0.0 <7.0.0'
 
   '@effect/tsgo-darwin-arm64@0.36.4':
@@ -505,10 +506,10 @@ packages:
     resolution: {integrity: sha512-fNmdUV6FgXnvIcG18AVS1SRXt7z9jsyBh5CKuJYmTsE+DgbLaWF0CevKHx7hQPcidDWRVmdJYfU66Jvc/ZEt6w==}
     hasBin: true
 
-  '@effect/vitest@4.0.0':
-    resolution: {integrity: sha512-kGElCPFGtP+CgMCwV/HjJWqtE3zYo6I1+8MSA54l+EI24lPU9p2Efa+TBp1jfkg9j711KKzEqgSAy3VzTsb76Q==}
+  '@effect/vitest@4.0.1':
+    resolution: {integrity: sha512-DbY9kf/018zBxRIX7rJwBnPVPzSarnUpcshm0vfYPFiDkSa7AFrXTh2BlDNUbrdrmqcIOBhVZ7GkEtxf8WiQrg==}
     peerDependencies:
-      effect: ^4.0.0
+      effect: ^4.0.1
       vitest: '>=5.0.0 <6.0.0'
 
   '@esbuild/aix-ppc64@0.27.7':
@@ -2302,8 +2303,8 @@ packages:
   ecc-jsbn@0.1.2:
     resolution: {integrity: sha512-eh9O+hwRHNbG4BLTjEl3nw044CkGm5X6LoaCf7LPp7UU8Qrt47JYNi6nPX8xjW97TKGKm1ouctg0QSpZe9qrnw==}
 
-  effect@4.0.0:
-    resolution: {integrity: sha512-ooc1TG5t+FfzgYnFz2ff6BBKyZ7EwBRVXC7c4RhQUAD6/TZ2gTXXMeb4WX7a19ozQo4J73/QW+S00YAIresoMQ==}
+  effect@4.0.1:
+    resolution: {integrity: sha512-b1VlQG9g8fwxE5QnIZuPoOP/0MsqHJSRKxUijjoM80E5q95FXrX5yWtY5XI8G+GJsBQAVSDbLS458z9a++uVvw==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -3387,18 +3388,6 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
   ws@8.23.1:
     resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
@@ -3666,19 +3655,19 @@ snapshots:
   '@dprint/win32-x64@0.65.0':
     optional: true
 
-  '@effect/platform-node-shared@4.0.0(effect@4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b))':
+  '@effect/platform-node-shared@4.0.1(effect@4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee))':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b)
-      ws: 8.22.0
+      effect: 4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee)
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.0.0(effect@4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b))(redis@6.2.1)':
+  '@effect/platform-node@4.0.1(effect@4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee))(redis@6.2.1)':
     dependencies:
-      '@effect/platform-node-shared': 4.0.0(effect@4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b))
-      effect: 4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b)
+      '@effect/platform-node-shared': 4.0.1(effect@4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee))
+      effect: 4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee)
       redis: 6.2.1
       undici: 8.11.2
     transitivePeerDependencies:
@@ -3716,9 +3705,9 @@ snapshots:
       '@effect/tsgo-win32-arm64': 0.36.4
       '@effect/tsgo-win32-x64': 0.36.4
 
-  '@effect/vitest@4.0.0(effect@4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b))(vitest@5.1.2)':
+  '@effect/vitest@4.0.1(effect@4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee))(vitest@5.1.2)':
     dependencies:
-      effect: 4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b)
+      effect: 4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee)
       vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
 
   '@esbuild/aix-ppc64@0.27.7':
@@ -5440,7 +5429,7 @@ snapshots:
       safer-buffer: 2.1.2
     optional: true
 
-  effect@4.0.0(patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b): {}
+  effect@4.0.1(patch_hash=474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee): {}
 
   emoji-regex@10.6.0: {}
 
@@ -6704,8 +6693,6 @@ snapshots:
       strip-ansi: 7.1.2
 
   wrappy@1.0.2: {}
-
-  ws@8.22.0: {}
 
   ws@8.23.1: {}
 

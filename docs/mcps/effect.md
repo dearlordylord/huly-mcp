@@ -8,22 +8,22 @@ reviewed refs.
 
 | Purpose | Local path | Upstream ref | Commit |
 | --- | --- | --- | --- |
-| Active Effect 4 target source | `.reference/effect-v4.0.0/` | `effect@4.0.0` | `67ba4e46a11ccda0b6761578bfd22c04ae00167d` |
+| Active Effect 4 target source | `.reference/effect-v4.0.1/` | `effect@4.0.1` | `460272d30457f4697d8b8c52cad41caccbcace08` |
 | Official agent workflows | `.reference/effect-skills/` | `Effect-TS/skills` `main`, reviewed pin | `28822c9e19998876a6b0e0d97877442012ed4391` |
 
 The installed target cohort is:
 
-- `effect@4.0.0`
-- `@effect/platform-node@4.0.0`
-- `@effect/vitest@4.0.0`
+- `effect@4.0.1`
+- `@effect/platform-node@4.0.1` and its pinned `@effect/platform-node-shared@4.0.1`
+- `@effect/vitest@4.0.1`
 - `@effect/tsgo@0.36.4`
 - `vitest@5.1.2`
 - `@vitest/coverage-v8@5.1.2`
 
 The installed `effect` package includes the tracked
-`patches/effect@4.0.0.patch` extension. The pnpm lockfile records patch
-hash `8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b`.
-The extension keeps the native 4.0.0 transports and protocol codecs while
+`patches/effect@4.0.1.patch` extension. The pnpm lockfile records patch
+hash `474d7c13a3c2b77caeff2738d6a66c40a7ca63c565ca93273f84e5ebde7983ee`.
+The extension keeps the native 4.0.1 transports and protocol codecs while
 adding the application hooks required to preserve this server's established
 MCP behavior:
 
@@ -46,7 +46,7 @@ MCP behavior:
 - graceful RPC transport finishing with a joined output queue writer so stdio
   responses admitted before EOF are flushed before the transport closes.
 
-These hooks are a local extension contract, not an upstream 4.0.0 API. Review
+These hooks are a local extension contract, not an upstream 4.0.1 API. Review
 or remove the patch when adopting a later Effect release that provides
 equivalent public capabilities.
 
@@ -73,11 +73,11 @@ Exact installed package declarations and the tracked patch override the
 unmodified source snapshot, generic guidance, and globally installed skills.
 The installed `AGENTS.md` is generated consumer guidance; the pinned source's
 `.agents/AGENTS.md` contains instructions for contributors to Effect itself and
-does not replace this project's instructions. This matters for `4.0.0`:
+does not replace this project's instructions. This matters for `4.0.1`:
 the installed guide and declarations use `Schema.TaggedError`, even when
 generic guidance describes a different name.
 
-The installed 4.0.0 declarations also confirm the current surfaces used by
+The installed 4.0.1 declarations also confirm the current surfaces used by
 this project: class-style `Context.Service<Self, Shape>()`,
 `Schema.toJsonSchemaDocument` with `JsonSchema.toDocumentDraft07`,
 `Effect.runPromiseExit`, the flat `Cause.reasons` representation, and the

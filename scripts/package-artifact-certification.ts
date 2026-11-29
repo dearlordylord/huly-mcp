@@ -1,4 +1,5 @@
-import { builtinModules } from "node:module"
+import { builtinModules, createRequire } from "node:module"
+import { resolve } from "node:path"
 import { createReadStream } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createGunzip, gzipSync } from "node:zlib"
@@ -63,8 +64,17 @@ const executableBits = 0o111
 const executableMode = 0o755
 const bundlePath = "package/dist/index.cjs"
 const manifestPath = "package/package.json"
-const effectCohortMarker =
-  "effect@4.0.0_patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b/node_modules/effect/"
+export const installedEffectCohort = () => {
+  const resolvePackage = createRequire(resolve("package.json")).resolve
+  const entry = resolvePackage("effect").replaceAll("\\", "/")
+  const match = /(effect@(\d+\.\d+\.\d+(?:-[\w.-]+)?)_patch_hash=[a-f0-9]{64}\/node_modules\/effect\/)/u.exec(entry)
+  const [, marker, version] = match ?? []
+  if (marker === undefined || version === undefined) {
+    throw new Error("The installed Effect dependency must include its lockfile patch hash.")
+  }
+  return { marker, version }
+}
+
 const parseManifest = Schema.decodeUnknownSync(Schema.fromJsonString(PackageManifestSchema))
 
 const readArchive = (archivePath: string): Promise<ReadonlyArray<ArchiveEntry>> =>
@@ -139,10 +149,18 @@ export const certifyPackedArtifact = async (
       !launcherEntry.body.toString("utf8").includes(JSON.stringify(manifest.version)))
   )
     throw new Error("Packed launcher and application versions must match the manifest.")
-  if (!bundle.includes(effectCohortMarker)) {
-    throw new Error("Packed bundle does not contain the certified patched Effect 4.0.0 cohort marker.")
+  const { marker, version } = installedEffectCohort()
+  if (!bundle.includes(marker)) {
+    throw new Error(`Packed bundle does not contain the certified patched Effect ${version} cohort marker.`)
   }
-  if (/effect@(?!4\.0\.0(?:\/|_))[0-9]|require\("effect\//u.test(bundle)) {
+  const bundledEffectVersions = Array.from(
+    bundle.matchAll(/effect@(\d+\.\d+\.\d+(?:-[\w.-]+)?)/gu),
+    (match) => match[1]
+  )
+  if (
+    bundledEffectVersions.some((bundledVersion) => bundledVersion !== version) ||
+    /require\("effect\//u.test(bundle)
+  ) {
     throw new Error("Packed bundle contains an unresolved or unexpected Effect dependency or import.")
   }
   const external = externalModules(bundle)

@@ -1,5 +1,5 @@
 diff --git a/dist/ai/McpSchema.d.ts b/dist/ai/McpSchema.d.ts
-index 641e635cf0719b59bc513af7dacfba3aa90d5eee..29eb378ea5a78ad7bdb602972dc865d3e1aa1e59 100644
+index 40565fd..511ea14 100644
 --- a/dist/ai/McpSchema.d.ts
 +++ b/dist/ai/McpSchema.d.ts
 @@ -3716,11 +3716,20 @@ declare const McpRequestContext_base: Context.ServiceClass<McpRequestContext, "e
@@ -25,7 +25,7 @@ index 641e635cf0719b59bc513af7dacfba3aa90d5eee..29eb378ea5a78ad7bdb602972dc865d3
      readonly requestMetadata?: Schema.JsonObject | undefined;
      readonly getClient: Effect.Effect<McpReverseClient, never, Scope.Scope>;
 diff --git a/dist/ai/McpSchema.js b/dist/ai/McpSchema.js
-index 8b6e47a10a6a194c1971e57b5d09b3756a6361ed..7f3e53d91fdc603a9922cd08f9a52fd1298e7762 100644
+index 615a9f9..eacbfb8 100644
 --- a/dist/ai/McpSchema.js
 +++ b/dist/ai/McpSchema.js
 @@ -2456,11 +2456,14 @@ export class McpReverseOperationError extends /*#__PURE__*/Data.TaggedError("Mcp
@@ -46,7 +46,7 @@ index 8b6e47a10a6a194c1971e57b5d09b3756a6361ed..7f3e53d91fdc603a9922cd08f9a52fd1
   * scoped version-neutral facade for server-initiated requests.
   *
 diff --git a/dist/ai/McpServer.d.ts b/dist/ai/McpServer.d.ts
-index 63727e74ecd75e3536307c97f30b1b8578f3794c..7a1eee37364a819017785af510c4b37dc552d334 100644
+index 63727e7..7a1eee3 100644
 --- a/dist/ai/McpServer.d.ts
 +++ b/dist/ai/McpServer.d.ts
 @@ -45,8 +45,10 @@ declare const McpServer_base: Context.ServiceClass<McpServer, "effect/ai/McpServ
@@ -102,7 +102,7 @@ index 63727e74ecd75e3536307c97f30b1b8578f3794c..7a1eee37364a819017785af510c4b37d
      readonly allowedOrigins?: ReadonlyArray<string> | undefined;
  }) => Layer.Layer<McpServer | McpServerClient, Cause.IllegalArgumentError, HttpRouter.HttpRouter>;
 diff --git a/dist/ai/McpServer.js b/dist/ai/McpServer.js
-index b57d043799b2d08c1cc3908ccc4ef46cad6d9810..4726be8dc0aad49ab273f256cf792dbca79f991d 100644
+index 2da5941..ffc2376 100644
 --- a/dist/ai/McpServer.js
 +++ b/dist/ai/McpServer.js
 @@ -209,6 +209,7 @@ export class McpServer extends /*#__PURE__*/Context.Service()("effect/ai/McpServ
@@ -228,7 +228,7 @@ index b57d043799b2d08c1cc3908ccc4ef46cad6d9810..4726be8dc0aad49ab273f256cf792dbc
    const methodNotAllowedResponse = HttpServerResponse.empty({
      status: 405,
      headers: {
-@@ -1392,6 +1431,19 @@ const toolJsonSchema = (schema, strict) => {
+@@ -1400,6 +1439,19 @@ const toolJsonSchema = (schema, strict) => {
   * @since 4.0.0
   */
  export const toolkit = toolkit => Layer.effectDiscard(registerToolkit(toolkit)).pipe(Layer.provide(McpServer.layer));
@@ -248,7 +248,7 @@ index b57d043799b2d08c1cc3908ccc4ef46cad6d9810..4726be8dc0aad49ab273f256cf792dbc
  /**
   * Registers an MCP resource or resource template from an Effect program.
   *
-@@ -1418,12 +1470,7 @@ export const registerResource = function () {
+@@ -1426,12 +1478,7 @@ export const registerResource = function () {
            ...options,
            annotations: options
          }),
@@ -262,7 +262,7 @@ index b57d043799b2d08c1cc3908ccc4ef46cad6d9810..4726be8dc0aad49ab273f256cf792dbc
          annotations: options.annotations ?? Context.empty()
        });
      });
-@@ -1467,12 +1514,7 @@ export const registerResource = function () {
+@@ -1475,12 +1522,7 @@ export const registerResource = function () {
        annotations: options.annotations ?? Context.empty(),
        handle: (uri, params) => decode(params).pipe(Effect.mapError(error => new InvalidParams({
          message: error.message
@@ -277,7 +277,7 @@ index b57d043799b2d08c1cc3908ccc4ef46cad6d9810..4726be8dc0aad49ab273f256cf792dbc
    });
  };
 diff --git a/dist/ai/internal/mcpCore.js b/dist/ai/internal/mcpCore.js
-index 063320cb3482b7b931d3076cc5f9b540b86c3c02..2ba54f6aea023565828eed4ff71a30123ec65bfa 100644
+index 063320c..2ba54f6 100644
 --- a/dist/ai/internal/mcpCore.js
 +++ b/dist/ai/internal/mcpCore.js
 @@ -65,14 +65,19 @@ export const ServerNotification = /*#__PURE__*/Data.taggedEnum();
@@ -348,7 +348,7 @@ index 063320cb3482b7b931d3076cc5f9b540b86c3c02..2ba54f6aea023565828eed4ff71a3012
    }));
    return {
 diff --git a/dist/ai/internal/mcpRuntime.js b/dist/ai/internal/mcpRuntime.js
-index 06370fd1341ae7a6b681c513a3a3c2866a414b7b..f3710b0bc31fab26e3a5e6f5bdc8902d78cfdb3a 100644
+index 06370fd..2fe0976 100644
 --- a/dist/ai/internal/mcpRuntime.js
 +++ b/dist/ai/internal/mcpRuntime.js
 @@ -72,10 +72,15 @@ export const selectStatefulProtocol = (protocols, offeredVersion) => protocols.f
@@ -514,8 +514,9 @@ index 06370fd1341ae7a6b681c513a3a3c2866a414b7b..f3710b0bc31fab26e3a5e6f5bdc8902d
 -export const layer = protocols => Layer.effect(ServerRuntime)(make(protocols));
 +export const layer = (protocols, legacyStatelessProtocolVersion) => Layer.effect(ServerRuntime)(make(protocols, legacyStatelessProtocolVersion));
  //# sourceMappingURL=mcpRuntime.js.map
+\ No newline at end of file
 diff --git a/dist/ai/internal/mcpStatefulRuntime.js b/dist/ai/internal/mcpStatefulRuntime.js
-index 9471bdfbcff0643b44df3a08c3701f743a299638..3634bd70e68f77a2bb746986c87c01140234c7dd 100644
+index 9471bdf..bf6b31f 100644
 --- a/dist/ai/internal/mcpStatefulRuntime.js
 +++ b/dist/ai/internal/mcpStatefulRuntime.js
 @@ -46,6 +46,7 @@ export const make = () => {
@@ -527,7 +528,7 @@ index 9471bdfbcff0643b44df3a08c3701f743a299638..3634bd70e68f77a2bb746986c87c0114
        const session = resolveSession(clientId, headers);
        if (session !== undefined) {
 diff --git a/dist/rpc/RpcServer.d.ts b/dist/rpc/RpcServer.d.ts
-index a8fba15e54eabd8274134fd81c6a24c711437061..eb078fd22f09d0230aa18fb5420f7d1452fc816a 100644
+index a8fba15..eb078fd 100644
 --- a/dist/rpc/RpcServer.d.ts
 +++ b/dist/rpc/RpcServer.d.ts
 @@ -47,6 +47,7 @@ export declare const makeNoSerialization: <Rpcs extends Rpc.Any>(group: RpcGroup
@@ -555,7 +556,7 @@ index a8fba15e54eabd8274134fd81c6a24c711437061..eb078fd22f09d0230aa18fb5420f7d14
  /**
   * Creates a RPC server that registers a HTTP route with a `HttpRouter`.
 diff --git a/dist/rpc/RpcServer.js b/dist/rpc/RpcServer.js
-index 37c9eedce1caaf025e5a8e892b9cc5c4d52f85da..f586636f0eafd713da6a095bc5fbfa7c166e67a3 100644
+index 709efbf..c30ca36 100644
 --- a/dist/rpc/RpcServer.js
 +++ b/dist/rpc/RpcServer.js
 @@ -49,6 +49,7 @@ export const makeNoSerialization = /*#__PURE__*/Effect.fnUntraced(function* (gro
@@ -603,24 +604,26 @@ index 37c9eedce1caaf025e5a8e892b9cc5c4d52f85da..f586636f0eafd713da6a095bc5fbfa7c
      if (queue.state._tag === "Done") {
        return HttpServerResponse.uint8Array(mergeUint8Arrays(initialChunk), {
          contentType: serialization.contentType
-@@ -898,7 +907,8 @@ export const makeProtocolStdio = /*#__PURE__*/Effect.gen(function* () {
-     }), Effect.sandbox, Effect.tapError(Effect.logError), Effect.retry(Schedule.spaced(500)), Effect.ensuring(Effect.forkDetach(Fiber.interrupt(fiber), {
+@@ -896,9 +905,10 @@ export const makeProtocolStdio = /*#__PURE__*/Effect.gen(function* () {
+         step: constVoid
+       });
+     }), Effect.sandbox, Effect.tapError(Effect.logError), Effect.retry(Schedule.spaced(500)), Effect.andThen(() => writeRequest(0, constEof)), Effect.forkScoped);
+-    yield* Stream.fromQueue(queue).pipe(Stream.run(stdio.stdout()), Effect.retry(Schedule.spaced(500)), Effect.ensuring(Effect.forkDetach(Fiber.interrupt(fiber), {
++    const outputFiber = yield* Stream.fromQueue(queue).pipe(Stream.run(stdio.stdout()), Effect.retry(Schedule.spaced(500)), Effect.ensuring(Effect.forkDetach(Fiber.interrupt(fiber), {
        startImmediately: true
      })), Effect.forkScoped);
--    yield* Stream.fromQueue(queue).pipe(Stream.run(stdio.stdout()), Effect.retry(Schedule.spaced(500)), Effect.forkScoped);
-+    const outputFiber = yield* Stream.fromQueue(queue).pipe(Stream.run(stdio.stdout()), Effect.retry(Schedule.spaced(500)), Effect.forkScoped);
 +    yield* Effect.addFinalizer(() => Queue.end(queue).pipe(Effect.andThen(Fiber.await(outputFiber)), Effect.asVoid));
      return {
        disconnects: yield* Queue.make(),
        send(_clientId, response) {
 diff --git a/src/ai/McpSchema.ts b/src/ai/McpSchema.ts
-index bd6934b9c3c3525edab9237e3079e63669297bee..16f60b95c4b566e23dc60061a9ae795f82c7a93b 100644
+index 02fa724..60b7f24 100644
 --- a/src/ai/McpSchema.ts
 +++ b/src/ai/McpSchema.ts
 @@ -2976,11 +2976,20 @@ export class McpRequestContext extends Context.Service<McpRequestContext, {
    readonly requestState?: string | undefined
  }>()("effect/ai/McpSchema/McpRequestContext") {}
-
+ 
 +/**
 + * Local extension: request-scoped ownership of initialized HTTP session resources.
 + * A declined or interrupted adoption rolls back native registration.
@@ -650,7 +653,7 @@ index bd6934b9c3c3525edab9237e3079e63669297bee..16f60b95c4b566e23dc60061a9ae795f
    readonly requestMetadata?: Schema.JsonObject | undefined
    readonly getClient: Effect.Effect<
 diff --git a/src/ai/McpServer.ts b/src/ai/McpServer.ts
-index a2de78b32c5d68609e6ba3984e97d541d79610ce..f66e2e01688a867ffca3fc4dfc1b30de886719cc 100644
+index 8c601ab..a02eb08 100644
 --- a/src/ai/McpServer.ts
 +++ b/src/ai/McpServer.ts
 @@ -213,6 +213,7 @@ export class McpServer extends Context.Service<McpServer, {
@@ -854,7 +857,7 @@ index a2de78b32c5d68609e6ba3984e97d541d79610ce..f66e2e01688a867ffca3fc4dfc1b30de
    const methodNotAllowedResponse = HttpServerResponse.empty({
      status: 405,
      headers: { allow: "POST" }
-@@ -2011,6 +2084,20 @@ export type ResourceCompletions<Schemas extends ReadonlyArray<Schema.Constraint>
+@@ -2020,6 +2093,20 @@ export type ResourceCompletions<Schemas extends ReadonlyArray<Schema.Constraint>
    ) => Effect.Effect<Array<Schemas[K]["Type"]>, any, any>
  }
  
@@ -875,7 +878,7 @@ index a2de78b32c5d68609e6ba3984e97d541d79610ce..f66e2e01688a867ffca3fc4dfc1b30de
  /**
   * Registers an MCP resource or resource template from an Effect program.
   *
-@@ -2127,10 +2214,7 @@ export const registerResource: {
+@@ -2136,10 +2223,7 @@ export const registerResource: {
          handle: options.content.pipe(
            Effect.provideContext(services),
            Effect.map((content) => resolveResourceContent(options.uri, content)),
@@ -887,7 +890,7 @@ index a2de78b32c5d68609e6ba3984e97d541d79610ce..f66e2e01688a867ffca3fc4dfc1b30de
          ),
          annotations: options.annotations ?? Context.empty()
        })
-@@ -2213,10 +2297,7 @@ export const registerResource: {
+@@ -2222,10 +2306,7 @@ export const registerResource: {
            Effect.flatMap((params: any) =>
              options.content(uri, ...params).pipe(
                Effect.map((content) => resolveResourceContent(uri, content)),
@@ -900,7 +903,7 @@ index a2de78b32c5d68609e6ba3984e97d541d79610ce..f66e2e01688a867ffca3fc4dfc1b30de
            ),
            Effect.provideContext(services)
 diff --git a/src/ai/internal/mcpCore.ts b/src/ai/internal/mcpCore.ts
-index a7d200d33b05c3056cc6941ae72ed4e1d54ff06b..ce5d6e9e7fbb10ce7a41084d3c0feb8eea1c18c7 100644
+index a7d200d..ce5d6e9 100644
 --- a/src/ai/internal/mcpCore.ts
 +++ b/src/ai/internal/mcpCore.ts
 @@ -52,8 +52,7 @@ export interface NegotiatedProtocolProfile<out Version extends string = McpProto
@@ -1045,7 +1048,7 @@ index a7d200d33b05c3056cc6941ae72ed4e1d54ff06b..ce5d6e9e7fbb10ce7a41084d3c0feb8e
    }))
  
 diff --git a/src/ai/internal/mcpProtocol.ts b/src/ai/internal/mcpProtocol.ts
-index 142656297bd8a0e991f7967eab000212eb44aea4..a2ff50fb9a49e5a0c4f50636a493e9277903cbeb 100644
+index 1426562..a2ff50f 100644
 --- a/src/ai/internal/mcpProtocol.ts
 +++ b/src/ai/internal/mcpProtocol.ts
 @@ -68,7 +68,7 @@ export const decodeRoutingHeader = (value: string): string | undefined => {
@@ -1058,7 +1061,7 @@ index 142656297bd8a0e991f7967eab000212eb44aea4..a2ff50fb9a49e5a0c4f50636a493e927
    clientCapabilities: request.clientCapabilities,
    clientInfo: request.clientInfo,
 diff --git a/src/ai/internal/mcpRuntime.ts b/src/ai/internal/mcpRuntime.ts
-index b388d178053fefa1ad84279ec5ed939ad0098e74..a355a9570ba2122d2fc9991c463c1cabd803a63d 100644
+index b388d17..a355a95 100644
 --- a/src/ai/internal/mcpRuntime.ts
 +++ b/src/ai/internal/mcpRuntime.ts
 @@ -73,7 +73,7 @@ const PingRpcs = RpcGroup.make(PublicMcpSchema.Ping)
@@ -1270,7 +1273,7 @@ index b388d178053fefa1ad84279ec5ed939ad0098e74..a355a9570ba2122d2fc9991c463c1cab
 +): Layer.Layer<ServerRuntime, Cause.IllegalArgumentError> =>
 +  Layer.effect(ServerRuntime)(make(protocols, legacyStatelessProtocolVersion))
 diff --git a/src/ai/internal/mcpStatefulRuntime.ts b/src/ai/internal/mcpStatefulRuntime.ts
-index 19c41ab07b14eadca7d29d44a52b5bc075a35a2b..f1321e754a400fa74fb94a00558a00801b2c1214 100644
+index 19c41ab..f1321e7 100644
 --- a/src/ai/internal/mcpStatefulRuntime.ts
 +++ b/src/ai/internal/mcpStatefulRuntime.ts
 @@ -22,7 +22,7 @@ type SessionLogLevel =
@@ -1300,7 +1303,7 @@ index 19c41ab07b14eadca7d29d44a52b5bc075a35a2b..f1321e754a400fa74fb94a00558a0080
        Effect.sync(() => {
          const session = resolveSession(clientId, headers)
 diff --git a/src/rpc/RpcServer.ts b/src/rpc/RpcServer.ts
-index 3f1987a508b29b57539ad550efe1623c51f03238..d30ded23a7e0c2de58b0bcf583b513cf1485a5be 100644
+index a6d06f7..ea28ea8 100644
 --- a/src/rpc/RpcServer.ts
 +++ b/src/rpc/RpcServer.ts
 @@ -96,6 +96,7 @@ export const makeNoSerialization: <Rpcs extends Rpc.Any>(
@@ -1393,7 +1396,7 @@ index 3f1987a508b29b57539ad550efe1623c51f03238..d30ded23a7e0c2de58b0bcf583b513cf
      if (queue.state._tag === "Done") {
        return HttpServerResponse.uint8Array(mergeUint8Arrays(initialChunk), {
          contentType: serialization.contentType
-@@ -1396,11 +1414,17 @@ export const makeProtocolStdio = Effect.gen(function*() {
+@@ -1396,12 +1414,18 @@ export const makeProtocolStdio = Effect.gen(function*() {
        Effect.forkScoped
      )
  
@@ -1401,6 +1404,7 @@ index 3f1987a508b29b57539ad550efe1623c51f03238..d30ded23a7e0c2de58b0bcf583b513cf
 +    const outputFiber = yield* Stream.fromQueue(queue).pipe(
        Stream.run(stdio.stdout()),
        Effect.retry(Schedule.spaced(500)),
+       Effect.ensuring(Effect.forkDetach(Fiber.interrupt(fiber), { startImmediately: true })),
        Effect.forkScoped
      )
 +    yield* Effect.addFinalizer(() =>
