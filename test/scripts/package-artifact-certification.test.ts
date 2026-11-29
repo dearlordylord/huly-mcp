@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   certifyPackedArtifact,
+  expectedEffectCohort,
   packedArtifactEvidenceMismatchError,
   PackedArtifactCertificationSchema
 } from "../../scripts/package-artifact-certification.js"
@@ -63,8 +64,8 @@ const expectedArtifact = {
   version: "1.2.3"
 }
 
-const validEffectCohortMarker =
-  "effect@4.0.0_patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b/node_modules/effect/dist/Effect.js"
+const { marker, version: effectVersion } = expectedEffectCohort()
+const validEffectCohortMarker = `${marker}dist/Effect.js`
 
 describe("packed artifact certification", () => {
   it.each([
@@ -187,14 +188,16 @@ describe("packed artifact certification", () => {
 
   it.each([
     'require("effect/Effect"); const cohort = "effect@3.19.13"',
-    'require("ws"); const cohort = "effect@4.0.0_patch_hash=583f1592041bd3cbff9dfc3f99b63c6f3a33410e4b22579e7d774074645a5755/node_modules/effect/dist/Effect.js"',
-    'require("ws"); const cohort = "effect@4.0.0/node_modules/effect/dist/Effect.js"'
+    `require("ws"); const cohort = "${validEffectCohortMarker.replace(/[a-f0-9]{64}/u, "0".repeat(64))}"`,
+    `require("ws"); const cohort = "effect@${effectVersion}/node_modules/effect/dist/Effect.js"`
   ])("rejects an unresolved, stale-patched or unpatched Effect composition: %s", async (bundle) => {
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), "packed-artifact-certification-"))
     const archive = path.join(directory, "package.tgz")
     try {
       await writeArchive(archive, 0o755, bundle)
       await expect(certifyPackedArtifact(archive, expectedArtifact)).rejects.toThrow(/certified patched Effect/u)
+      await writeArchive(archive, 0o755, `${bundle}; const certified = "${validEffectCohortMarker}";`)
+      await expect(certifyPackedArtifact(archive, expectedArtifact)).rejects.toThrow(/unexpected Effect dependency/u)
     } finally {
       await fs.rm(directory, { force: true, recursive: true })
     }
