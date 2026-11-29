@@ -76,7 +76,7 @@ const result = Schema.decodeUnknownSync(RestrictedProbeAttempt)({
     child: await childDenied(),
     worker: await workerDenied(),
     addon: addonDenied(),
-    wasi: denied(() => void new WASI({ version: "preview1" }), "WASI"),
+    wasi: denied(() => new WASI({ version: "preview1" }), "WASI"),
     ownershipWrite: denied(() => writeFileSync(`${ownership}/write`, "changed"), "FileSystemWrite"),
     ownershipRename: denied(() => renameSync(`${ownership}/rename`, `${ownership}/renamed`), "FileSystemWrite"),
     ownershipRemove: denied(() => unlinkSync(`${ownership}/remove`), "FileSystemWrite"),
