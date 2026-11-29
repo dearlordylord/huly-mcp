@@ -116,3 +116,23 @@ The source-digest check requires a reviewed model-header update on any owner edi
   behavior from the old patch. The application retains its hard stdio
   process-exit deadline.
 - Live Huly movement fixtures remain in the coordinated qualification run.
+
+## Integrated toolchain refresh
+
+### Confirmed bug fixed
+
+- Node 24.22.3 rejects file-handle synchronization under the permission model.
+  Keep resident locator and generation publication atomic by completing the
+  temporary file write before linking it into place. These records describe a
+  live local process, so they do not require survival across a host restart.
+  The existing restricted and unrestricted process cases and the attachment
+  and generation registry suites passed on Node 24.22.3 (24 tests).
+
+### Structural changes
+
+- Integrate the Node, pnpm, native toolchain, GitHub Actions, and formatter
+  updates in one tree and certify its packed outputs for Linux x64 and arm64.
+
+### Deferred items
+
+- Keep the Huly SDK cohort pinned for the separate SDK upgrade.
