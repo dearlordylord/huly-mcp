@@ -8,7 +8,7 @@
   "current": {
     "bundleGzipBytes": 1509504,
     "bundleRawBytes": 6729134,
-    "packageBytes": 1563045,
+    "packageBytes": 1563046,
     "packageUnpackedBytes": 7094611
   },
   "delta": {
@@ -21,8 +21,8 @@
       "percent": -17.170816249410706
     },
     "packageBytes": {
-      "bytes": 20400,
-      "percent": 1.3224040527794794
+      "bytes": 20401,
+      "percent": 1.322468876507557
     },
     "packageUnpackedBytes": {
       "bytes": -1288338,
