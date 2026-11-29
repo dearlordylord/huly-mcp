@@ -1,6 +1,6 @@
 import { NodeHttpClient } from "@effect/platform-node"
 import { Deferred, Effect, Option, Redacted, Schema, Tracer } from "effect"
-import { HttpClientRequest } from "effect/http"
+import { HttpClientRequest, HttpMiddleware } from "effect/http"
 import { expect, it } from "vitest"
 
 import { requestContextMiddleware } from "../../src/mcp/http-request-context.js"
@@ -178,14 +178,22 @@ it("admits the matching client over authenticated TLS and refuses missing, malfo
   )
 })
 
+const encodeSelectionProof = (attachment: ResidentAttachment, challengeBody: string) =>
+  Effect.gen(function* () {
+    const challenge = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(CompatibilityChallenge))(challengeBody)
+    const proof = yield* makeCompatibilityProof(selected, challenge, attachment.authorization)
+    return yield* Schema.encodeEffect(Schema.fromJsonString(CompatibilityProof))(proof)
+  })
+
 it("bounds an oversized proof body and retains capacity for a later valid client", async () => {
   await Effect.runPromise(
     withCompatibleServer((attachment) =>
       Effect.gen(function* () {
-        const rejected = yield* Effect.flip(
-          request(attachment, "POST", RESIDENT_ATTACHMENTS_PATH, "x".repeat(MAX_COMPATIBILITY_REQUEST_BYTES + 1))
-        )
-        expect(rejected._tag).toBe("HttpClientError")
+        const challengeResponse = yield* request(attachment, "POST", RESIDENT_COMPATIBILITY_PATH)
+        const proof = yield* encodeSelectionProof(attachment, challengeResponse.body)
+        const oversized = proof.padEnd(MAX_COMPATIBILITY_REQUEST_BYTES + 1, " ")
+        const rejected = yield* request(attachment, "POST", RESIDENT_ATTACHMENTS_PATH, oversized)
+        expect(rejected.status).toBe(400)
         yield* withAdapterAttachment(attachment, () => Effect.void, selected)
       })
     )
@@ -199,11 +207,7 @@ it("returns refusal if shutdown fences admission after a successful compatibilit
         const response = yield* request(attachment, "POST", RESIDENT_COMPATIBILITY_PATH)
         expect(response.status).toBe(200)
         expect(response.cacheControl).toBe("no-store")
-        const challenge = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(CompatibilityChallenge))(
-          response.body
-        )
-        const proof = yield* makeCompatibilityProof(selected, challenge, attachment.authorization)
-        const body = yield* Schema.encodeEffect(Schema.fromJsonString(CompatibilityProof))(proof)
+        const body = yield* encodeSelectionProof(attachment, response.body)
         yield* admissions.fence
         expect((yield* request(attachment, "POST", RESIDENT_ATTACHMENTS_PATH, body)).status).toBe(409)
         expect((yield* request(attachment, "POST", RESIDENT_ATTACHMENTS_PATH, body)).status).toBe(403)
@@ -288,15 +292,20 @@ it("redacts rejected Huly override headers in real server spans", async () => {
     "x-huly-token": "private-override-token",
     "x-huly-password": "private-unsupported-password"
   }
+  const capturedHeaders = new Set(["authorization", ...Object.keys(headers)])
   await Effect.runPromise(
     withCompatibleServer((attachment) =>
       Effect.gen(function* () {
         const response = yield* request(attachment, "POST", "/mcp", "{}", headers)
         expect(response.status).toBe(400)
       })
-    ).pipe(withResidentHeaderRedaction, Effect.withTracer(tracer))
+    ).pipe(
+      Effect.provideService(HttpMiddleware.TracerHeaderFilter, (name) => capturedHeaders.has(name)),
+      withResidentHeaderRedaction,
+      Effect.withTracer(tracer)
+    )
   )
-  for (const header of ["authorization", ...Object.keys(headers)]) {
+  for (const header of capturedHeaders) {
     const values = spans
       .filter((span) => span.kind === "server")
       .flatMap((span) => [...span.attributes])

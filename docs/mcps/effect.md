@@ -8,24 +8,24 @@ reviewed refs.
 
 | Purpose | Local path | Upstream ref | Commit |
 | --- | --- | --- | --- |
-| Active Effect 4 target source | `.reference/effect-v4.0.0/` | `effect@4.0.0` | `67ba4e46a11ccda0b6761578bfd22c04ae00167d` |
+| Active Effect 4 target source | `.reference/effect-v4.1.7/` | `effect@4.1.7` | `a941c311b27b97c58ab30cfa0eb8774f2da1baa8` |
 | Official agent workflows | `.reference/effect-skills/` | `Effect-TS/skills` `main`, reviewed pin | `28822c9e19998876a6b0e0d97877442012ed4391` |
 
 The installed target cohort is:
 
-- `effect@4.0.0`
-- `@effect/platform-node@4.0.0`
-- `@effect/vitest@4.0.0`
+- `effect@4.1.7`
+- `@effect/platform-node@4.1.7` and its pinned `@effect/platform-node-shared@4.1.7`
+- `@effect/vitest@4.1.7`
 - `@effect/tsgo@0.36.4`
 - `vitest@5.1.2`
 - `@vitest/coverage-v8@5.1.2`
 
 The installed `effect` package includes the tracked
-`patches/effect@4.0.0.patch` extension. The pnpm lockfile records patch
-hash `8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b`.
-The extension keeps the native 4.0.0 transports and protocol codecs while
+`patches/effect@4.1.7.patch` extension. The pnpm lockfile records patch
+hash `8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84`.
+The extension keeps the native 4.1.7 transports and protocol codecs while
 adding the application hooks required to preserve this server's established
-MCP behavior:
+MCP and CLI behavior:
 
 - request-local legacy stateless HTTP sessions selected through
   `legacyStatelessProtocolVersion` and released when the request disconnects;
@@ -40,13 +40,13 @@ MCP behavior:
 - an optional unknown-tool fallback invoked only when no tool registration
   exists; registered but non-callable tools still fail through native policy,
   and the upstream invalid-params behavior remains the default;
-- request-specific interruption sent when the native HTTP response wait is
-  interrupted; the application retention barrier then waits for target
-  operation cleanup before physically closing the request-scoped client lease;
+- first-occurrence parsing for repeated single CLI flags. The CLI input merger
+  still gives the last explicit operation argument precedence, and profile
+  selection keeps its existing first-occurrence behavior;
 - graceful RPC transport finishing with a joined output queue writer so stdio
   responses admitted before EOF are flushed before the transport closes.
 
-These hooks are a local extension contract, not an upstream 4.0.0 API. Review
+Upstream HTTP request scopes now interrupt unfinished requests on disconnect. Review
 or remove the patch when adopting a later Effect release that provides
 equivalent public capabilities.
 
@@ -73,11 +73,11 @@ Exact installed package declarations and the tracked patch override the
 unmodified source snapshot, generic guidance, and globally installed skills.
 The installed `AGENTS.md` is generated consumer guidance; the pinned source's
 `.agents/AGENTS.md` contains instructions for contributors to Effect itself and
-does not replace this project's instructions. This matters for `4.0.0`:
+does not replace this project's instructions. This matters for `4.1.7`:
 the installed guide and declarations use `Schema.TaggedError`, even when
 generic guidance describes a different name.
 
-The installed 4.0.0 declarations also confirm the current surfaces used by
+The installed 4.1.7 declarations also confirm the current surfaces used by
 this project: class-style `Context.Service<Self, Shape>()`,
 `Schema.toJsonSchemaDocument` with `JsonSchema.toDocumentDraft07`,
 `Effect.runPromiseExit`, the flat `Cause.reasons` representation, and the
