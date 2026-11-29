@@ -211,7 +211,7 @@ The `@latest` tag asks the package runner for the newest version. Some MCP clien
 Publish from a clean, current `master` checkout with the preferred certified Node.js runtime:
 
 ```bash
-mise exec node@24.15.0 -- pnpm local-release
+mise exec node@24.22.3 -- pnpm local-release
 ```
 
 Use this exact command even when a newer Node.js version is active on the host. The release build accepts only the

@@ -5,12 +5,12 @@ Use this flow to publish the current `master` release to npm as production.
 The one-command flow is:
 
 ```bash
-mise exec node@24.15.0 -- pnpm local-release
+mise exec node@24.22.3 -- pnpm local-release
 ```
 
 Use that exact command even when another Node version is active locally. The
 release script deliberately accepts only the two certified runtimes, Node
-22.22.2 and 24.15.0; Node 24.15.0 is the preferred release environment.
+22.23.5 and 24.22.3; Node 24.22.3 is the preferred release environment.
 That release-build restriction is intentionally narrower than the published
 packages' consumer requirement, Node `>=22.19.0`. Users may run the packages on
 newer Node releases; maintainers publish from an exact certified runtime so the
@@ -42,7 +42,7 @@ npm dist-tag ls @firfi/huly-cli || true
 Run:
 
 ```bash
-mise exec node@24.15.0 -- pnpm local-release
+mise exec node@24.22.3 -- pnpm local-release
 ```
 
 The script runs:
@@ -69,7 +69,7 @@ Run `pnpm check-all` and the local Huly integration suites before starting the p
 The certified release command is intended to be rerunnable. If it created the changeset release commit and then failed during build, verification, publish, push, or GitHub release creation, fix the underlying problem and run the exact same command again from clean `master`:
 
 ```bash
-mise exec node@24.15.0 -- pnpm local-release
+mise exec node@24.22.3 -- pnpm local-release
 ```
 
 Before preparing another release candidate, the rerun looks for a completed,

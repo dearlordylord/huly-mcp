@@ -110,7 +110,7 @@
     "claude",
     "llm"
   ],
-  "packageManager": "pnpm@10.29.3",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=22.19.0"
   },
@@ -126,28 +126,6 @@
       "oxlint --fix --deny-warnings",
       "dprint fmt --allow-no-files"
     ]
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "core-js",
-      "esbuild",
-      "@parcel/watcher",
-      "msgpackr-extract",
-      "unrs-resolver",
-      "dprint"
-    ],
-    "overrides": {
-      "@effect/platform-node>@effect/platform-node-shared": "4.1.7",
-      "@hcengineering/setting@0.7.382>@hcengineering/account-client": "0.7.25",
-      "@hcengineering/setting@0.7.382>@hcengineering/core": "0.7.26",
-      "@hcengineering/setting@0.7.382>@hcengineering/platform": "0.7.20",
-      "@hcengineering/setting@0.7.382>@hcengineering/templates": "0.7.0",
-      "@hcengineering/setting@0.7.382>@hcengineering/ui": "0.7.0"
-    },
-    "patchedDependencies": {
-      "effect@4.1.7": "patches/effect@4.1.7.patch",
-      "@hcengineering/api-client@0.7.19": "patches/@hcengineering__api-client@0.7.19.patch"
-    }
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",

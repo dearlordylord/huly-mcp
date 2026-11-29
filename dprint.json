@@ -17,6 +17,6 @@
     "**/.reference"
   ],
   "plugins": [
-    "https://plugins.dprint.dev/oxc-0.32.0.wasm"
+    "https://plugins.dprint.dev/oxc-0.52.0.wasm"
   ]
 }
