@@ -19,26 +19,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - node-version: 22.22.2
+          - node-version: 22.23.5
             runner: ubuntu-24.04-arm
-          - node-version: 24.15.0
+          - node-version: 24.22.3
             runner: ubuntu-24.04-arm
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Rust native bridge toolchain
         run: bash scripts/setup-native-toolchain.sh
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6.1.1
         with:
-          version: 10.29.3
+          version: 12.23.0
           run_install: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
@@ -48,7 +48,7 @@ jobs:
 
       - name: Restore Vitest compilation cache
         id: test-transforms
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6.1.0
         with:
           path: .vitest-cache
           key: vitest-${{ runner.os }}-${{ runner.arch }}-${{ matrix.node-version }}-${{ hashFiles('pnpm-lock.yaml', 'vitest.config.ts') }}-${{ github.sha }}
@@ -56,7 +56,7 @@ jobs:
             vitest-${{ runner.os }}-${{ runner.arch }}-${{ matrix.node-version }}-${{ hashFiles('pnpm-lock.yaml', 'vitest.config.ts') }}-
 
       - name: Verify request client lease model
-        if: matrix.node-version == '22.22.2'
+        if: matrix.node-version == '22.23.5'
         run: pnpm verify:request-client-model
 
       - name: Verify Effect dependency cohort
@@ -69,7 +69,7 @@ jobs:
           grep -q '^Quality gate emitted ' quality-gate.log
           test -s coverage/coverage-final.json
       - name: Retain completed quality evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: linux-quality-evidence-node-${{ matrix.node-version }}
           path: |
@@ -79,14 +79,14 @@ jobs:
           retention-days: 7
       - name: Save Vitest compilation cache
         if: always() && !cancelled() && steps.test-transforms.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6.1.0
         with:
           path: .vitest-cache
           key: ${{ steps.test-transforms.outputs.cache-primary-key }}
 
       - name: Retain failed quality diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: linux-quality-diagnostics-node-${{ matrix.node-version }}
           path: |

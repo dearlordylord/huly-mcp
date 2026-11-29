@@ -112,9 +112,7 @@ export const makeStdioShutdownCoordinator = (
 const ignoreCloseFailure = (effect: Effect.Effect<void, unknown>): Effect.Effect<void> =>
   effect.pipe(Effect.timeoutOption(STDIO_CLOSE_ALLOWANCE), Effect.ignore)
 
-const drainAllowance = (
-  reason: StdioShutdownReason
-): typeof STDIO_DRAIN_ALLOWANCE | typeof STDIO_EOF_DRAIN_ALLOWANCE =>
+const drainAllowance = (reason: StdioShutdownReason): typeof STDIO_DRAIN_ALLOWANCE | typeof STDIO_EOF_DRAIN_ALLOWANCE =>
   reason === "stdin-eof" || reason === "stdin-close" ? STDIO_EOF_DRAIN_ALLOWANCE : STDIO_DRAIN_ALLOWANCE
 
 const runGracefulShutdown = (
