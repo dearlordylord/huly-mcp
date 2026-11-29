@@ -1,4 +1,4 @@
-FROM rust:1.95.0-slim-bookworm AS native-toolchain
+FROM rust:1.100.0-slim-bookworm AS native-toolchain
 
 FROM node:24.15.0-bookworm-slim AS build
 

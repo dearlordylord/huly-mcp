@@ -9,7 +9,7 @@ setup=true
 if [[ "${1:-}" == --cargo ]]; then setup=false; shift; fi
 
 if $setup; then
-  packages=('cargo-zigbuild==0.20.1' 'ziglang==0.14.1')
+  packages=('cargo-zigbuild==0.24.1' 'ziglang==0.17.1')
   if command -v uv >/dev/null; then
     if [[ ! -x "$tools/bin/python" ]]; then uv venv "$tools"; fi
     uv pip install --python "$tools/bin/python" "${packages[@]}"
