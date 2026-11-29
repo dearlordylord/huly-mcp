@@ -17,8 +17,8 @@ The installed target cohort is:
 - `@effect/platform-node@4.0.0`
 - `@effect/vitest@4.0.0`
 - `@effect/tsgo@0.36.4`
-- `vitest@5.0.1`
-- `@vitest/coverage-v8@5.0.1`
+- `vitest@5.1.2`
+- `@vitest/coverage-v8@5.1.2`
 
 The installed `effect` package includes the tracked
 `patches/effect@4.0.0.patch` extension. The pnpm lockfile records patch

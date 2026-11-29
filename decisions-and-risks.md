@@ -53,3 +53,30 @@ The source-digest check requires a reviewed model-header update on any owner edi
 - The application diff adds 14 net lines. The staged patch includes the model, test, CI and audit artifacts. No live Huly movement fixtures or hosted CI run were used as evidence.
 - Reduced-concurrency rerun of the six files (`pnpm test --maxWorkers=2`): 39 passed, one managed live-read test failed, and one operator-stop suite timed out in setup. On unchanged `affd8ff2`, the same operator-stop scenario hit its fixture supervision deadline, with nine other tests passing. The candidate managed live-read file passed in isolation with `pnpm test --maxWorkers=1 test/resident/managed-live-read-pair-process.test.ts`. That does not resolve the full-suite failures.
 - Node 22.22.2 directly ran both lease reentrancy cases successfully. Two fresh read-only reviews checked the implementation and formal harness. Their actionable findings were addressed by removing the conditional local reassignment and naming the model invariant for lease ownership.
+
+## Dependency refresh
+
+### Confirmed bug fixed
+
+- PostHog 6 printed delivery failures to stderr when no error listener was
+  registered. Two built CLI process tests reproduced the resulting extra line
+  before the JSON error. Registering an SDK error listener preserves the CLI
+  output contract. The focused rerun passed 41 tests across three files.
+
+### Structural changes
+
+- Updated 19 direct dependency versions across MCP and CLI. The release script
+  uses the frozen lockfile's Changesets CLI for both versioning and publishing.
+- Linux arm64 ran `GOMAXPROCS=2 pnpm check-all`. Vitest passed 6,163 tests,
+  skipped two, and covered 99.43% of statements, 99.02% of branches, 99.02% of
+  functions, and 99.54% of lines. The Vitest run took 212.11 seconds.
+- GitHub release-evidence run 46232155300 refreshed the canonical Linux x64
+  packed-artifact measurements. The Linux arm64 MCP receipt was regenerated locally.
+
+### Deferred items
+
+- Huly SDK 0.7.423 ships incomplete TypeScript declarations. The published
+  0.7.382 alternative also contains unresolved workspace dependencies.
+- Effect 4.1.7 needs a separate migration of the patched MCP and RPC behavior.
+  The current code produces 484 unstable API warnings under effect-tsgo 0.74.1.
+- Live Huly movement fixtures are reserved for the coordinated qualification run.

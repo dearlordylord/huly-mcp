@@ -30,7 +30,7 @@
     "prepublishOnly": "pnpm --dir ../.. check-all && pnpm build && pnpm verify-version"
   },
   "dependencies": {
-    "@napi-rs/keyring": "2.1.1",
+    "@napi-rs/keyring": "2.1.2",
     "dbus-next": "0.10.2",
     "ws": "^8.23.1"
   },

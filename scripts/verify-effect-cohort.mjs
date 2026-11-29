@@ -10,9 +10,9 @@ const requiredVersions = new Map([
   ["@effect/platform-node", EFFECT_COHORT_VERSION],
   ["@effect/vitest", EFFECT_COHORT_VERSION],
   ["@effect/tsgo", TSGO_VERSION],
-  ["vitest", "5.0.1"],
-  ["@vitest/coverage-v8", "5.0.1"],
-  ["ioredis", "5.11.1"]
+  ["vitest", "5.1.2"],
+  ["@vitest/coverage-v8", "5.1.2"],
+  ["ioredis", "6.1.0"]
 ])
 const prohibitedPackages = new Set(["@effect/cli", "@effect/platform"])
 const foundVersions = new Map()

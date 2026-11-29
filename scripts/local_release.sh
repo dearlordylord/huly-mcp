@@ -5,7 +5,6 @@ MCP_PACKAGE_NAME="@firfi/huly-mcp"
 CLI_PACKAGE_NAME="@firfi/huly-cli"
 RELEASE_BRANCH="master"
 CHANGES_DIR=".changeset"
-CHANGES_VERSION="2.30.0"
 EVIDENCE_WORKFLOW="prepare-release-evidence.yml"
 PACKAGE_SMOKE_WORKFLOW="package-smoke.yml"
 
@@ -224,7 +223,7 @@ show_dist_tags "$CLI_PACKAGE_NAME" true
 
 pending_changeset="$(find "$CHANGES_DIR" -maxdepth 1 -type f -name "*.md" ! -name "README.md" -print -quit)"
 if [[ -n "$pending_changeset" ]]; then
-  pnpm dlx "@changesets/cli@$CHANGES_VERSION" version
+  pnpm exec changeset version
   pnpm sync-registry-metadata
   git add package.json packages/huly-cli/package.json server.json "$CHANGES_DIR"
   stage_if_exists CHANGELOG.md packages/huly-cli/CHANGELOG.md
@@ -274,7 +273,7 @@ if [[ "$cli_needs_publish" == "true" ]]; then
 fi
 
 if [[ "$mcp_needs_publish" == "true" || "$cli_needs_publish" == "true" ]]; then
-  npm_config_ignore_scripts=true pnpm dlx "@changesets/cli@$CHANGES_VERSION" publish
+  npm_config_ignore_scripts=true pnpm exec changeset publish
 fi
 
 release_tags=()
