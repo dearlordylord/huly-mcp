@@ -212,7 +212,7 @@ importers:
         version: 3.1.0
       '@effect/platform-node':
         specifier: 4.1.7
-        version: 4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(redis@6.2.1)
+        version: 4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(redis@6.2.1(@opentelemetry/api@1.9.1))
       '@effect/tsgo':
         specifier: 0.36.4
         version: 0.36.4
@@ -335,7 +335,7 @@ importers:
         version: 0.35.0
       '@modelcontextprotocol/client':
         specifier: ^2.4.0
-        version: 2.4.0
+        version: 2.5.0
       '@total-typescript/ts-reset':
         specifier: ^0.6.1
         version: 0.6.1
@@ -380,7 +380,7 @@ importers:
         version: 9.1.7
       ioredis:
         specifier: 6.1.0
-        version: 6.1.0
+        version: 6.1.0(supports-color@7.2.0)
       jscpd:
         specifier: ^5.4.3
         version: 5.4.3
@@ -395,7 +395,7 @@ importers:
         version: 7.0.2009
       posthog-node:
         specifier: ^6.2.0
-        version: 6.2.0
+        version: 6.2.0(@opentelemetry/api@1.9.1)
       tar-stream:
         specifier: ^3.3.0
         version: 3.3.0
@@ -407,7 +407,7 @@ importers:
         version: typescript@5.9.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/huly-cli:
     dependencies:
@@ -1122,9 +1122,6 @@ packages:
   '@hcengineering/rpc@0.7.18':
     resolution: {integrity: sha512-L393qKhpjttoYl+3fa92BQ6FQswwoLRG9QRzdJ03zJ6r3kIdM4N7+bLkaWEpFaRI31fLGwx0Ao/9jbO2MmB9aQ==}
 
-  '@hcengineering/setting@0.7.0':
-    resolution: {integrity: sha512-HQAyYjHZeE0k29i5M8uzrCgM8VpbmHx+4J0uJiDrFT0Zlt75NEud6IZJ+1OmQ6+PAXpqrieK8ISYxSlvU/zrzw==}
-
   '@hcengineering/setting@0.7.382':
     resolution: {integrity: sha512-gUj9qSy7UF0vuI6Xlou6hGUgAFvQP42l5jlzU4fBc1QT8iIgWoy9GWpibu1gcPMgiZ9Hfy/LkSLvduaTX6UIpA==}
 
@@ -1222,12 +1219,12 @@ packages:
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
 
-  '@modelcontextprotocol/client@2.4.0':
-    resolution: {integrity: sha512-LgrD2OphHuG12vfKFKz6SOnq7bKHQmhGJIAYdD+MZBn2npHEyry6uD8zvktodtl5CQM85MO0anUyD9JwmUmxww==}
+  '@modelcontextprotocol/client@2.5.0':
+    resolution: {integrity: sha512-timRBD/kfCcYsLoo8IVonaNJmMx5HHBe74gpdCqShZwykkW9XyhUXbvO6M6Fq1KYrs3bOnJ8VKw36hji8lSscQ==}
     engines: {node: '>=20'}
 
-  '@modelcontextprotocol/core@2.4.0':
-    resolution: {integrity: sha512-z8QBKqdfXLPzkLQuG4xp8hrVEMm1PZ1IgxMN2sMbJiFiAKOWXnAzogXn2W4aqIBlP1ea6U5yiqVquvUNM1Cj6Q==}
+  '@modelcontextprotocol/core@2.5.0':
+    resolution: {integrity: sha512-rnEcZtyZm/TLb0jmeeHpq4vRGFqUWjwx/6Jrlp3Bd41xAIDD6V27h8E+551bI6NjRIBybN74dUA5rWdKlKeD4A==}
     engines: {node: '>=20'}
 
   '@msgpackr-extract/msgpackr-extract-darwin-arm64@3.0.3':
@@ -1369,6 +1366,10 @@ packages:
 
   '@octokit/types@13.10.0':
     resolution: {integrity: sha512-ifLaO34EbbPj0Xgro4G5lP5asESjwHracYJvVaPIyXMuiuXLlhic3S47cBdTb+jfODkTE5YtGCLt3Ay3+J97sA==}
+
+  '@opentelemetry/api@1.9.1':
+    resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
+    engines: {node: '>=8.0.0'}
 
   '@oxlint-tsgolint/darwin-arm64@7.0.2009':
     resolution: {integrity: sha512-yPUFODKwEHNvSI54M6samyEAkjwe+Tt+MgPy5k6f2tojZ1YIEufwubkY7B8Ry2EJ3uOBGwO+lrHTfd3d3/LNeg==}
@@ -3837,11 +3838,11 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(redis@6.2.1)':
+  '@effect/platform-node@4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(redis@6.2.1(@opentelemetry/api@1.9.1))':
     dependencies:
       '@effect/platform-node-shared': 4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))
       effect: 4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84)
-      redis: 6.2.1
+      redis: 6.2.1(@opentelemetry/api@1.9.1)
       undici: 8.14.0
     transitivePeerDependencies:
       - bufferutil
@@ -3881,7 +3882,7 @@ snapshots:
   '@effect/vitest@4.1.7(effect@4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84))(vitest@5.1.2)':
     dependencies:
       effect: 4.1.7(patch_hash=8ff2aa9552cea941f32ab6e164b595dee547715bf30d512b060ee72c7242ab84)
-      vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
 
   '@esbuild/aix-ppc64@0.27.7':
     optional: true
@@ -4153,7 +4154,7 @@ snapshots:
       '@hcengineering/notification': 0.7.0
       '@hcengineering/platform': 0.7.20
       '@hcengineering/preference': 0.7.0
-      '@hcengineering/setting': 0.7.0
+      '@hcengineering/setting': 0.7.382
       '@hcengineering/ui': 0.7.0
 
   '@hcengineering/card@0.7.0':
@@ -4242,7 +4243,7 @@ snapshots:
       '@hcengineering/core': 0.7.26
       '@hcengineering/notification': 0.7.0
       '@hcengineering/platform': 0.7.20
-      '@hcengineering/setting': 0.7.0
+      '@hcengineering/setting': 0.7.382
       '@hcengineering/ui': 0.7.0
 
   '@hcengineering/hr@0.7.0':
@@ -4286,7 +4287,7 @@ snapshots:
       '@hcengineering/core': 0.7.26
       '@hcengineering/platform': 0.7.20
       '@hcengineering/preference': 0.7.0
-      '@hcengineering/setting': 0.7.0
+      '@hcengineering/setting': 0.7.382
       '@hcengineering/ui': 0.7.0
       '@hcengineering/view': 0.7.0
 
@@ -4329,14 +4330,6 @@ snapshots:
       '@hcengineering/platform': 0.7.20
       msgpackr: 1.11.8
 
-  '@hcengineering/setting@0.7.0':
-    dependencies:
-      '@hcengineering/account-client': 0.7.25
-      '@hcengineering/core': 0.7.26
-      '@hcengineering/platform': 0.7.20
-      '@hcengineering/templates': 0.7.0
-      '@hcengineering/ui': 0.7.0
-
   '@hcengineering/setting@0.7.382':
     dependencies:
       '@hcengineering/account-client': 0.7.25
@@ -4374,7 +4367,7 @@ snapshots:
       '@hcengineering/core': 0.7.26
       '@hcengineering/notification': 0.7.0
       '@hcengineering/platform': 0.7.20
-      '@hcengineering/setting': 0.7.0
+      '@hcengineering/setting': 0.7.382
       '@hcengineering/templates': 0.7.0
       '@hcengineering/ui': 0.7.0
 
@@ -4600,9 +4593,10 @@ snapshots:
       tinyglobby: 0.2.17
       yaml: 2.9.0
 
-  '@modelcontextprotocol/client@2.4.0':
+  '@modelcontextprotocol/client@2.5.0':
     dependencies:
-      '@modelcontextprotocol/core': 2.4.0
+      '@modelcontextprotocol/core': 2.5.0
+      '@opentelemetry/api': 1.9.1
       cross-spawn: 7.0.6
       eventsource: 3.0.7
       eventsource-parser: 3.1.0
@@ -4610,7 +4604,7 @@ snapshots:
       pkce-challenge: 5.0.1
       zod: 4.3.6
 
-  '@modelcontextprotocol/core@2.4.0':
+  '@modelcontextprotocol/core@2.5.0':
     dependencies:
       zod: 4.3.6
 
@@ -4711,6 +4705,8 @@ snapshots:
   '@octokit/types@13.10.0':
     dependencies:
       '@octokit/openapi-types': 24.2.0
+
+  '@opentelemetry/api@1.9.1': {}
 
   '@oxlint-tsgolint/darwin-arm64@7.0.2009':
     optional: true
@@ -4815,25 +4811,27 @@ snapshots:
 
   '@protobufjs/utf8@1.1.2': {}
 
-  '@redis/bloom@6.2.1(@redis/client@6.2.1)':
+  '@redis/bloom@6.2.1(@redis/client@6.2.1(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@redis/client': 6.2.1
+      '@redis/client': 6.2.1(@opentelemetry/api@1.9.1)
 
-  '@redis/client@6.2.1':
+  '@redis/client@6.2.1(@opentelemetry/api@1.9.1)':
     dependencies:
       cluster-key-slot: 1.1.2
+    optionalDependencies:
+      '@opentelemetry/api': 1.9.1
 
-  '@redis/json@6.2.1(@redis/client@6.2.1)':
+  '@redis/json@6.2.1(@redis/client@6.2.1(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@redis/client': 6.2.1
+      '@redis/client': 6.2.1(@opentelemetry/api@1.9.1)
 
-  '@redis/search@6.2.1(@redis/client@6.2.1)':
+  '@redis/search@6.2.1(@redis/client@6.2.1(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@redis/client': 6.2.1
+      '@redis/client': 6.2.1(@opentelemetry/api@1.9.1)
 
-  '@redis/time-series@6.2.1(@redis/client@6.2.1)':
+  '@redis/time-series@6.2.1(@redis/client@6.2.1(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@redis/client': 6.2.1
+      '@redis/client': 6.2.1(@opentelemetry/api@1.9.1)
 
   '@remirror/core-constants@3.0.0': {}
 
@@ -5236,7 +5234,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.1.1': {}
 
@@ -5521,9 +5519,11 @@ snapshots:
     optionalDependencies:
       usocket: 0.3.0
 
-  debug@4.4.3:
+  debug@4.4.3(supports-color@7.2.0):
     dependencies:
       ms: 2.1.3
+    optionalDependencies:
+      supports-color: 7.2.0
 
   decimal.js@10.6.0: {}
 
@@ -5875,10 +5875,10 @@ snapshots:
       '@formatjs/icu-messageformat-parser': 2.11.4
       tslib: 2.8.1
 
-  ioredis@6.1.0:
+  ioredis@6.1.0(supports-color@7.2.0):
     dependencies:
       '@ioredis/commands': 2.4.0
-      debug: 4.4.3
+      debug: 4.4.3(supports-color@7.2.0)
       denque: 2.1.0
       redis-errors: 1.2.0
       standard-as-callback: 2.1.0
@@ -6281,9 +6281,11 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.2.1
 
-  posthog-node@6.2.0:
+  posthog-node@6.2.0(@opentelemetry/api@1.9.1):
     dependencies:
       '@posthog/core': 1.69.2
+    optionalDependencies:
+      '@opentelemetry/api': 1.9.1
 
   process-nextick-args@2.0.1:
     optional: true
@@ -6442,13 +6444,13 @@ snapshots:
 
   redis-errors@1.2.0: {}
 
-  redis@6.2.1:
+  redis@6.2.1(@opentelemetry/api@1.9.1):
     dependencies:
-      '@redis/bloom': 6.2.1(@redis/client@6.2.1)
-      '@redis/client': 6.2.1
-      '@redis/json': 6.2.1(@redis/client@6.2.1)
-      '@redis/search': 6.2.1(@redis/client@6.2.1)
-      '@redis/time-series': 6.2.1(@redis/client@6.2.1)
+      '@redis/bloom': 6.2.1(@redis/client@6.2.1(@opentelemetry/api@1.9.1))
+      '@redis/client': 6.2.1(@opentelemetry/api@1.9.1)
+      '@redis/json': 6.2.1(@redis/client@6.2.1(@opentelemetry/api@1.9.1))
+      '@redis/search': 6.2.1(@redis/client@6.2.1(@opentelemetry/api@1.9.1))
+      '@redis/time-series': 6.2.1(@redis/client@6.2.1(@opentelemetry/api@1.9.1))
     transitivePeerDependencies:
       - '@node-rs/xxhash'
       - '@opentelemetry/api'
@@ -6818,7 +6820,7 @@ snapshots:
       tsx: 4.23.15
       yaml: 2.9.1
 
-  vitest@5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/mocker': 5.1.2(vite@7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1))
@@ -6835,6 +6837,7 @@ snapshots:
       vite: 7.3.1(@types/node@26.6.11)(tsx@4.23.15)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
+      '@opentelemetry/api': 1.9.1
       '@types/node': 26.6.11
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
