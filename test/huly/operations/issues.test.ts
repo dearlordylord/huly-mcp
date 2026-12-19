@@ -790,7 +790,7 @@ describe("listIssues", () => {
         const ownIssue = makeIssue()
         const foreignIssue = makeIssue({
           _id: docRef<HulyIssue>("foreign-issue"),
-          space: docRef<Space>("foreign-project"),
+          space: docRef<HulyProject>("foreign-project"),
           identifier: "OTHER-1"
         })
         const malformed = makeTagReference({ attachedTo: foreignIssue._id, space: core.space.Workspace, title: "Bug" })
