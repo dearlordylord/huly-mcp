@@ -20,7 +20,7 @@ import type {
 } from "../../domain/schemas/tags.js"
 import { HulyClient, type HulyClientError } from "../client.js"
 import { TagCategoryNotFoundError, TagIdentifierAmbiguousError, TagNotFoundError } from "../errors.js"
-import { core, tags } from "../huly-plugins.js"
+import { core, tags, tracker } from "../huly-plugins.js"
 import { hulyQuery, type StrictDocumentQuery } from "./query-helpers.js"
 import { toRef } from "./sdk-boundary.js"
 import { assertAt } from "../../utils/assertions.js"
@@ -244,7 +244,10 @@ export const listTagReferencesForObject = (
     const query: StrictDocumentQuery<TagReference> = {
       attachedTo: toDocRef(params.objectId),
       attachedToClass: toTargetClassRef(params.objectClass),
-      space: toSpaceRef(params.space),
+      space:
+        params.objectClass === tracker.class.Issue && params.collection === "labels"
+          ? { $in: [toSpaceRef(params.space), core.space.Workspace] }
+          : toSpaceRef(params.space),
       collection: params.collection
     }
 
@@ -316,7 +319,7 @@ export const detachTagReference = (
     const matchingRefs = existingRefs.filter((tagRef) => tagRef.tag === params.tag.id)
 
     for (const tagRef of matchingRefs) {
-      yield* client.removeDoc(tags.class.TagReference, toSpaceRef(params.space), toTagReferenceRef(tagRef._id))
+      yield* client.removeDoc(tags.class.TagReference, tagRef.space, toTagReferenceRef(tagRef._id))
     }
 
     return { detached: matchingRefs.length > 0, detachedCount: Count.make(matchingRefs.length) }

@@ -7,7 +7,7 @@ import { Effect } from "effect"
 import { expect } from "vitest"
 import { HulyClient, type HulyClientOperations } from "../../../src/huly/client.js"
 import type { TagNotFoundError } from "../../../src/huly/errors.js"
-import { tags, tracker } from "../../../src/huly/huly-plugins.js"
+import { core, tags, tracker } from "../../../src/huly/huly-plugins.js"
 import {
   createLabel,
   deleteLabel,
@@ -122,7 +122,7 @@ interface MockConfig {
   issues?: Array<HulyIssue>
   captureCreateDoc?: { attributes?: Record<string, unknown>; id?: string }
   captureUpdateDoc?: { operations?: Record<string, unknown> }
-  captureRemoveDoc?: { called?: boolean }
+  captureRemoveDoc?: { called?: boolean; space?: unknown }
 }
 
 const createTestLayerWithMocks = (config: MockConfig) => {
@@ -199,6 +199,7 @@ const createTestLayerWithMocks = (config: MockConfig) => {
   const removeDocImpl: HulyClientOperations["removeDoc"] = ((_class: unknown, _space: unknown, _objectId: unknown) => {
     if (config.captureRemoveDoc) {
       config.captureRemoveDoc.called = true
+      config.captureRemoveDoc.space = _space
     }
     return Effect.succeed({} as never)
   }) as HulyClientOperations["removeDoc"]
@@ -409,7 +410,7 @@ describe("removeIssueLabel", () => {
     Effect.gen(function* () {
       const project = makeProject()
       const issue = makeIssue()
-      const tagRef = makeTagReference({ title: "bug", attachedTo: issue._id })
+      const tagRef = makeTagReference({ title: "bug", attachedTo: issue._id, space: core.space.Workspace })
       const captureRemoveDoc: MockConfig["captureRemoveDoc"] = {}
 
       const testLayer = createTestLayerWithMocks({
@@ -427,6 +428,7 @@ describe("removeIssueLabel", () => {
 
       expect(result.identifier).toBe("TEST-1")
       expect(result.labelRemoved).toBe(true)
+      expect(captureRemoveDoc.space).toBe(core.space.Workspace)
       expect(captureRemoveDoc.called).toBe(true)
     })
   )
