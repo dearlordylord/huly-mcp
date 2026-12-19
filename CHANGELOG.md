@@ -1,5 +1,12 @@
 # @firfi/huly-mcp
 
+## 0.57.1
+
+### Patch Changes
+
+- 2b00c30: Read UI-created issue labels stored in workspace space, preserve label addition idempotency, and remove attachments using their actual storage space.
+- eac1636: Refresh runtime dependencies, including credential storage and telemetry, and update the build and test tooling.
+
 ## 0.57.0
 
 ### Minor Changes
