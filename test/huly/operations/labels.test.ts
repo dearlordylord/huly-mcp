@@ -1,3 +1,5 @@
+import { TagElementId, TagReferenceId } from "../../../src/domain/schemas/shared.js"
+import { toRef } from "../../../src/huly/operations/sdk-boundary.js"
 import { describe, it } from "@effect/vitest"
 import { type Doc, type PersonId, type Ref, type Space, toFindResult } from "@hcengineering/core"
 import type { TagElement as HulyTagElement, TagReference } from "@hcengineering/tags"
@@ -122,7 +124,7 @@ interface MockConfig {
   issues?: Array<HulyIssue>
   captureCreateDoc?: { attributes?: Record<string, unknown>; id?: string }
   captureUpdateDoc?: { operations?: Record<string, unknown> }
-  captureRemoveDoc?: { called?: boolean; space?: unknown }
+  captureRemoveDoc?: { called?: boolean; space?: unknown; removed?: Array<{ id: unknown; space: unknown }> }
 }
 
 const createTestLayerWithMocks = (config: MockConfig) => {
@@ -200,6 +202,8 @@ const createTestLayerWithMocks = (config: MockConfig) => {
     if (config.captureRemoveDoc) {
       config.captureRemoveDoc.called = true
       config.captureRemoveDoc.space = _space
+      config.captureRemoveDoc.removed ??= []
+      config.captureRemoveDoc.removed.push({ id: _objectId, space: _space })
     }
     return Effect.succeed({} as never)
   }) as HulyClientOperations["removeDoc"]
@@ -431,6 +435,46 @@ describe("removeIssueLabel", () => {
       expect(captureRemoveDoc.space).toBe(core.space.Workspace)
       expect(captureRemoveDoc.called).toBe(true)
     })
+  )
+
+  it.effect(
+    "removes duplicate references for the selected tag across spaces while preserving a distinct same-title tag",
+    () =>
+      Effect.gen(function* () {
+        const project = makeProject()
+        const issue = makeIssue()
+        const workspaceRef = makeTagReference({ title: "bug", attachedTo: issue._id, space: core.space.Workspace })
+        const projectRef = makeTagReference({
+          ...workspaceRef,
+          _id: toRef<TagReference>(TagReferenceId.make("duplicate-ref")),
+          space: project._id
+        })
+        const distinctTag = makeTagReference({
+          ...workspaceRef,
+          _id: toRef<TagReference>(TagReferenceId.make("different-ref")),
+          tag: toRef<HulyTagElement>(TagElementId.make("different-tag"))
+        })
+        const captureRemoveDoc: NonNullable<MockConfig["captureRemoveDoc"]> = {}
+        const result = yield* removeIssueLabel({
+          project: projectIdentifier("TEST"),
+          identifier: issueIdentifier("TEST-1"),
+          label: "bug"
+        }).pipe(
+          Effect.provide(
+            createTestLayerWithMocks({
+              projects: [project],
+              issues: [issue],
+              tagReferences: [workspaceRef, projectRef, distinctTag],
+              captureRemoveDoc
+            })
+          )
+        )
+        expect(result.labelRemoved).toBe(true)
+        expect(captureRemoveDoc.removed).toEqual([
+          { id: workspaceRef._id, space: workspaceRef.space },
+          { id: projectRef._id, space: projectRef.space }
+        ])
+      })
   )
 
   it.effect("returns TagNotFoundError when label not on issue", () =>

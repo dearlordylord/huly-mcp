@@ -122,7 +122,9 @@ export const removeIssueLabel = (
       return yield* new TagNotFoundError({ identifier: labelTitle })
     }
 
-    yield* client.removeDoc(tags.class.TagReference, matchingRef.space, matchingRef._id)
+    for (const reference of tagRefs.filter((reference) => reference.tag === matchingRef.tag)) {
+      yield* client.removeDoc(tags.class.TagReference, reference.space, reference._id)
+    }
 
     return { identifier: IssueIdentifier.make(issue.identifier), labelRemoved: true }
   })
