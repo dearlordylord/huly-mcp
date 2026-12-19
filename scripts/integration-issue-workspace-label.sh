@@ -10,24 +10,27 @@ call() {
     jq -er '.result | if .isError then error("MCP tool failed") else .content[0].text | fromjson end'
 }
 args=$(jq -nc --arg project "$project" --arg identifier "$identifier" --arg label "$label" '{project:$project,identifier:$identifier,label:$label}')
+get_args=$(jq -nc --arg project "$project" --arg identifier "$identifier" '{project:$project,identifier:$identifier}')
+all_args=$(jq -nc --arg project "$project" '{project:$project}')
 list_args=$(jq -nc --arg project "$project" --arg label "$label" '{project:$project,label:$label}')
 other_args=$(jq -nc --arg project "$other_project" --arg label "$label" '{project:$project,label:$label}')
 node scripts/run-bundled.mjs scripts/integration-issue-workspace-label-fixture.ts "$project" "$identifier" "$label"
 contains_label() { jq -e --arg label "$label" '.labels | any(.title == $label)' >/dev/null; }
 wait_for_label() {
   for attempt in 1 2 3 4 5; do
-    if call get_issue "$args" | contains_label; then return 0; fi
+    if call get_issue "$get_args" | contains_label; then return 0; fi
     sleep 1
   done
   return 1
 }
 wait_for_label
+call list_issues "$all_args" | jq -e --arg identifier "$identifier" --arg label "$label" 'any(.identifier == $identifier and (.labels | any(.title == $label)))' >/dev/null
 call list_issues "$list_args" | jq -e --arg identifier "$identifier" 'any(.identifier == $identifier)' >/dev/null
 call list_issues "$other_args" | jq -e 'length == 0' >/dev/null
 call add_issue_label "$args" | jq -e '.labelAdded == false' >/dev/null
 call remove_issue_label "$args" | jq -e '.labelRemoved == true' >/dev/null
 for attempt in 1 2 3 4 5; do
-  if call get_issue "$args" | jq -e --arg label "$label" '.labels | all(.title != $label)' >/dev/null; then
+  if call get_issue "$get_args" | jq -e --arg label "$label" '.labels | all(.title != $label)' >/dev/null; then
     echo 'PASS workspace label reads, filter isolation, idempotent addition and removal'
     exit 0
   fi
