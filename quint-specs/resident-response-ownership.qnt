@@ -73,9 +73,9 @@ module resident_response_ownership {
     responses.get(c).phase == Closed implies responses.get(c).accepted == 1)
   val safety = at_most_one_reply and foreign_reply_rejected and missing_reply_rejected and closed_means_answered
 
-  val progress_seen = CONTEXTS.exists(c => responses.get(c).progress > 0)
-  val reply_seen = CONTEXTS.exists(c => responses.get(c).accepted == 1)
-  val foreign_seen = CONTEXTS.exists(c => responses.get(c).lastEvent == ForeignReply)
-  val end_seen = CONTEXTS.exists(c => responses.get(c).lastEvent == End)
-  val independent_replies = CONTEXTS.filter(c => responses.get(c).accepted == 1).size() >= 2
+  observation progress_seen = CONTEXTS.exists(c => responses.get(c).progress > 0)
+  observation reply_seen = CONTEXTS.exists(c => responses.get(c).accepted == 1)
+  observation foreign_seen = CONTEXTS.exists(c => responses.get(c).lastEvent == ForeignReply)
+  observation end_seen = CONTEXTS.exists(c => responses.get(c).lastEvent == End)
+  observation independent_replies = CONTEXTS.filter(c => responses.get(c).accepted == 1).size() >= 2
 }

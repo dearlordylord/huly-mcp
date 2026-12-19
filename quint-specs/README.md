@@ -1,5 +1,12 @@
 # Transport models and test observations
 
+Run `pnpm verify:request-client-model` to check the request-scoped lease model.
+The check explores the finite model to a fixed point and checks invariants in
+every reachable state. Two regression scenarios enable the original
+publication orderings and require a reachable violation for each. The model
+bounds acquisition to successful settlement and omits retained users. The
+Vitest lifecycle suites cover release, adapter errors, and retained users.
+
 The resident adapter has a separate [response ownership model](resident-response-ownership.md).
 Its local replay checks use observed decisions from packaged adapter processes.
 The HTTP admission model below retains its original scope.

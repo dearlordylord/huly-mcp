@@ -254,15 +254,13 @@ export const templateSummaryFor = (
   categories: ReadonlyMap<Ref<HulyTemplateCategory>, MessageTemplateCategoryRef>
 ) =>
   markdownForTemplate(template, client).pipe(
-    Effect.map(
-      (message): MessageTemplateSummary => ({
-        id: MessageTemplateId.make(template._id),
-        title: templateTitleFor(template),
-        category: categoryRefFromMap(template.space, categories),
-        placeholderFieldIds: placeholderFieldIds(message),
-        ...timestampsFor(template)
-      })
-    )
+    Effect.map((message): MessageTemplateSummary => ({
+      id: MessageTemplateId.make(template._id),
+      title: templateTitleFor(template),
+      category: categoryRefFromMap(template.space, categories),
+      placeholderFieldIds: placeholderFieldIds(message),
+      ...timestampsFor(template)
+    }))
   )
 
 export const templateDetailFor = (

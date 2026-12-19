@@ -9,11 +9,13 @@ on:
       - native/**
       - scripts/build-mcp.mjs
       - scripts/build-native-bridge.mjs
+      - scripts/setup-native-toolchain.sh
       - package.json
       - packages/huly-cli/**
       - scripts/native-credentials-probe.ts
       - scripts/macos-logout-probe.ts
       - pnpm-lock.yaml
+      - pnpm-workspace.yaml
       - .github/workflows/native-macos.yml
 
 permissions:
@@ -24,16 +26,16 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Setup Rust native bridge toolchain
         run: bash scripts/setup-native-toolchain.sh
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6.1.1
         with:
-          version: 10.29.3
+          version: 12.23.0
           run_install: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.1.0
         with:
-          node-version: 24.15.0
+          node-version: 24.22.3
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install quality harness shell dependencies
@@ -50,7 +52,7 @@ jobs:
           pnpm build:mcp
           npm_config_ignore_scripts=true pnpm pack --pack-destination "$RUNNER_TEMP/huly-logout-package/package"
           mcp_version=$(node -p "require('./package.json').version")
-          pnpm --dir "$RUNNER_TEMP/huly-logout-package/install" add "$RUNNER_TEMP/huly-logout-package/package/firfi-huly-mcp-${mcp_version}.tgz"
+          pnpm --dir "$RUNNER_TEMP/huly-logout-package/install" add --ignore-scripts "$RUNNER_TEMP/huly-logout-package/package/firfi-huly-mcp-${mcp_version}.tgz"
           printf 'HULY_TEST_PACKED_MCP=%s\n' "$RUNNER_TEMP/huly-logout-package/install/node_modules/@firfi/huly-mcp/dist/index.cjs" >> "$GITHUB_ENV"
       - name: Verify real Keychain CRUD in an isolated runner keychain
         shell: bash
@@ -80,7 +82,7 @@ jobs:
         run: pnpm check-all
       - name: Retain failed quality diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-quality-diagnostics
           path: |

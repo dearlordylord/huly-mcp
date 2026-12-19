@@ -1,0 +1,1292 @@
+diff --git a/dist/ai/McpSchema.d.ts b/dist/ai/McpSchema.d.ts
+index 8f86c27a..1ce0ea68 100644
+--- a/dist/ai/McpSchema.d.ts
++++ b/dist/ai/McpSchema.d.ts
+@@ -3957,11 +3957,20 @@ declare const McpRequestContext_base: Context.ServiceClass<McpRequestContext, "e
+  */
+ export declare class McpRequestContext extends McpRequestContext_base {
+ }
++/** Local extension: request-scoped ownership of initialized HTTP session resources. */
++declare const McpHttpSessionOwner_base: Context.ServiceClass<McpHttpSessionOwner, "effect/ai/McpSchema/McpHttpSessionOwner", {
++    readonly adopt: (session: {
++        readonly id: string;
++        readonly release: Effect.Effect<boolean>;
++    }) => Effect.Effect<boolean>;
++}>;
++export declare class McpHttpSessionOwner extends McpHttpSessionOwner_base {
++}
+ declare const McpServerClient_base: Context.ServiceClass<McpServerClient, "effect/ai/McpSchema/McpServerClient", {
+     readonly clientId: number;
+     readonly protocolVersion: StatefulProtocolVersion;
+     readonly clientCapabilities: ClientCapabilities;
+-    readonly clientInfo: Implementation;
++    readonly clientInfo?: Implementation | undefined;
+     readonly initializePayload: typeof Initialize.payloadSchema["Type"];
+     readonly requestMetadata?: Readonly<Record<string, unknown>> | undefined;
+     readonly getClient: Effect.Effect<McpReverseClient, never, Scope.Scope>;
+diff --git a/dist/ai/McpSchema.js b/dist/ai/McpSchema.js
+index bff6370f..c780db4a 100644
+--- a/dist/ai/McpSchema.js
++++ b/dist/ai/McpSchema.js
+@@ -2625,11 +2625,14 @@ export class McpReverseOperationError extends /*#__PURE__*/Data.TaggedError("Mcp
+  * @since 4.0.0
+  */
+ export class McpRequestContext extends /*#__PURE__*/Context.Service()("effect/ai/McpSchema/McpRequestContext") {}
++/**
++ * Local extension: request-scoped ownership of initialized HTTP session resources.
++ * A declined or interrupted adoption rolls back native registration.
++ */
++export class McpHttpSessionOwner extends /*#__PURE__*/Context.Service()("effect/ai/McpSchema/McpHttpSessionOwner") {}
+ /**
+  * Service available while handling an MCP client request.
+  *
+- * **Details**
+- *
+  * It exposes the current client id, normalized initialization data, and a
+  * scoped version-neutral facade for server-initiated requests.
+  *
+diff --git a/dist/ai/McpServer.d.ts b/dist/ai/McpServer.d.ts
+index fb022fd6..bcd99665 100644
+--- a/dist/ai/McpServer.d.ts
++++ b/dist/ai/McpServer.d.ts
+@@ -419,8 +419,10 @@ declare const McpServer_base: Context.ServiceClass<McpServer, "effect/ai/McpServ
+         readonly tool: McpTool;
+         readonly annotations: Context.Context<never>;
+         readonly services?: Context.Context<never> | undefined;
++        readonly callableWhen?: EnabledWhen["Service"] | undefined;
+         readonly handle: (payload: any) => Effect.Effect<CallToolResult | McpSchema.InputRequired, InternalError | InvalidParams, McpRequestContext>;
+     }) => Effect.Effect<void>;
++    readonly setUnknownToolHandler: (handler: (call: typeof CallTool.payloadSchema.Type) => Effect.Effect<CallToolResult, InternalError | InvalidParams, McpRequestContext>) => Effect.Effect<void>;
+     readonly callTool: (requests: typeof CallTool.payloadSchema.Type) => Effect.Effect<CallToolResult, McpErrorBase | InternalError | InvalidParams, McpServerClient>;
+     readonly resources: ReadonlyArray<{
+         readonly resource: Resource;
+@@ -430,12 +432,13 @@ declare const McpServer_base: Context.ServiceClass<McpServer, "effect/ai/McpServ
+         readonly resource: Resource;
+         readonly annotations: Context.Context<never>;
+         readonly services?: Context.Context<never> | undefined;
+-        readonly handle: Effect.Effect<ReadResourceResult, InternalError, McpRequestContext>;
++        readonly handle: Effect.Effect<ReadResourceResult, InternalError | InvalidParams, McpRequestContext>;
+     }) => Effect.Effect<void>;
+     readonly resourceTemplates: ReadonlyArray<{
+         readonly template: ResourceTemplate;
+         readonly annotations: Context.Context<never>;
+     }>;
++    readonly addResourceListProvider: (provider: (profile: Parameters<EnabledWhen["Service"]>[0]) => Effect.Effect<ReadonlyArray<Resource>, InternalError, McpRequestContext>) => Effect.Effect<void>;
+     readonly addResourceTemplate: (options: {
+         readonly template: ResourceTemplate;
+         readonly annotations: Context.Context<never>;
+@@ -493,8 +496,10 @@ export declare class McpServer extends McpServer_base {
+             readonly tool: McpTool;
+             readonly annotations: Context.Context<never>;
+             readonly services?: Context.Context<never> | undefined;
++            readonly callableWhen?: EnabledWhen["Service"] | undefined;
+             readonly handle: (payload: any) => Effect.Effect<CallToolResult | McpSchema.InputRequired, InternalError | InvalidParams, McpRequestContext>;
+         }) => Effect.Effect<void>;
++        readonly setUnknownToolHandler: (handler: (call: typeof CallTool.payloadSchema.Type) => Effect.Effect<CallToolResult, InternalError | InvalidParams, McpRequestContext>) => Effect.Effect<void>;
+         readonly callTool: (requests: typeof CallTool.payloadSchema.Type) => Effect.Effect<CallToolResult, McpErrorBase | InternalError | InvalidParams, McpServerClient>;
+         readonly resources: ReadonlyArray<{
+             readonly resource: Resource;
+@@ -504,12 +509,13 @@ export declare class McpServer extends McpServer_base {
+             readonly resource: Resource;
+             readonly annotations: Context.Context<never>;
+             readonly services?: Context.Context<never> | undefined;
+-            readonly handle: Effect.Effect<ReadResourceResult, InternalError, McpRequestContext>;
++            readonly handle: Effect.Effect<ReadResourceResult, InternalError | InvalidParams, McpRequestContext>;
+         }) => Effect.Effect<void>;
+         readonly resourceTemplates: ReadonlyArray<{
+             readonly template: ResourceTemplate;
+             readonly annotations: Context.Context<never>;
+         }>;
++        readonly addResourceListProvider: (provider: (profile: Parameters<EnabledWhen["Service"]>[0]) => Effect.Effect<ReadonlyArray<Resource>, InternalError, McpRequestContext>) => Effect.Effect<void>;
+         readonly addResourceTemplate: (options: {
+             readonly template: ResourceTemplate;
+             readonly annotations: Context.Context<never>;
+@@ -818,6 +824,7 @@ export declare const layerHttp: <const Protocols extends Arr.NonEmptyReadonlyArr
+     readonly extensions?: ServerExtensions | undefined;
+     readonly cacheHints?: CacheHints | undefined;
+     readonly allowedOrigins?: ReadonlyArray<string> | undefined;
++    readonly legacyStatelessProtocolVersion?: McpProtocol.StatefulProtocolVersion | undefined
+     readonly allowSessionTermination?: boolean | undefined;
+     readonly allowSubscriptions?: boolean | undefined;
+     readonly registrations?: Layer.Layer<RA, RE, RR> | undefined;
+diff --git a/dist/ai/McpServer.js b/dist/ai/McpServer.js
+index dc696727..280effd3 100644
+--- a/dist/ai/McpServer.js
++++ b/dist/ai/McpServer.js
+@@ -671,6 +671,11 @@ export class McpServer extends /*#__PURE__*/Context.Service()("effect/ai/McpServ
+             title
+           }),
+           visible: visible("tools/list", options.tool.name),
++          isCallable: options.callableWhen === undefined ? undefined : profile => options.callableWhen({
++            protocolVersion: profile.protocolVersion,
++            capabilities: profile.clientCapabilities,
++            clientInfo: profile.clientInfo
++          }),
+           isVisible: isEnabled(options.annotations),
+           handle: (call, invocation, beforeHandle) => invoke(Effect.andThen(beforeHandle, () => options.handle(call.arguments)), invocation, {
+             method: "tools/call",
+@@ -689,6 +694,16 @@ export class McpServer extends /*#__PURE__*/Context.Service()("effect/ai/McpServ
+         });
+         yield* notifications.client["notifications/tools/list_changed"]({});
+       }),
++      setUnknownToolHandler: handler => internalCore.tools.registerUnknownHandler((call, invocation) => provideInvocationContext(handler(call), invocation).pipe(Effect.map(McpCore.OperationOutcome.Complete), Effect.catchTags({
++        InternalError: error => Effect.fail(new McpCore.ToolExecutionError({
++          name: call.name,
++          message: error.message
++        })),
++        InvalidParams: error => Effect.fail(new McpCore.InvalidToolInput({
++          name: call.name,
++          message: error.message
++        }))
++      }))),
+       callTool: Effect.fnUntraced(function* (request) {
+         const client = yield* McpServerClient;
+         const result = yield* internalCore.tools.call(request, McpProtocolInternal.invocationFromClient(client)).pipe(Effect.catch(error => error._tag === "RequestRejected" ? rejectedError(error) : Effect.fail(new InvalidParams({
+@@ -708,6 +723,19 @@ export class McpServer extends /*#__PURE__*/Context.Service()("effect/ai/McpServ
+         return resourceTemplates;
+       },
+       addResource: options => addResource(options, true),
++      addResourceListProvider: (provider) =>
++        Effect.andThen(
++          internalCore.resources.registerListProvider((invocation) =>
++            Effect.provideService(provider({
++              protocolVersion: invocation.protocol.protocolVersion,
++              capabilities: invocation.protocol.clientCapabilities,
++              clientInfo: invocation.protocol.clientInfo
++            }), McpRequestContext, invocation.requestContext).pipe(
++              Effect.mapError((error) => new McpCore.RequestRejected({ code: error.code, message: error.message, error }))
++            )
++          ),
++          notifications.client["notifications/resources/list_changed"]({})
++        ),
+       addResourceTemplate: Effect.fnUntraced(function* ({
+         annotations,
+         completions,
+@@ -1272,14 +1300,14 @@ const runWithRuntime = /*#__PURE__*/Effect.fnUntraced(function* (options, runtim
+     if (clientState !== undefined) clientState.profile = profile;
+     const requestContext = McpRequestContext.of({
+       clientId: client.id,
+-      protocolVersion: profile.protocolVersion,
++      protocolVersion: selectedProtocol.protocolVersion,
+       clientCapabilities: profile.clientCapabilities,
+       clientInfo: profile.clientInfo,
+       requestMetadata: initializePayload._meta
+     });
+     return Effect.provideService(Effect.provideService(Effect.provideService(effect, McpServerClient, McpServerClient.of({
+       clientId: client.id,
+-      protocolVersion: profile.protocolVersion,
++      protocolVersion: selectedProtocol.protocolVersion,
+       clientCapabilities: profile.clientCapabilities,
+       clientInfo: profile.clientInfo,
+       initializePayload,
+@@ -1638,6 +1666,7 @@ const runWithRuntime = /*#__PURE__*/Effect.fnUntraced(function* (options, runtim
+   return yield* RpcServer.make(runtime.clientRpcs, {
+     disableTracing: true,
+     disableFatalDefects: true,
++    gracefulShutdown: transport === "stdio",
+     onDisconnect: clientId => Effect.sync(() => disconnectClient(clientId)),
+     // Wrapped so `RpcServer.make` infers the group's rpcs from `clientRpcs`
+     // rather than from `traceRequest`'s parameter type.
+@@ -1846,7 +1875,7 @@ const mcpStdioSerialization = protocols => {
+  * @since 4.0.0
+  */
+ export const layerHttp = options => {
+-  const runtime = McpRuntime.layer(options.protocols);
++  const runtime = McpRuntime.layer(options.protocols, options.legacyStatelessProtocolVersion);
+   return layerWithRuntime(options, "http").pipe(Layer.provide(layerMcpProtocolHttp(options)), Layer.provide(runtime), Layer.provide(RpcSerialization.layerJsonRpc()));
+ };
+ /**
+@@ -2453,6 +2482,15 @@ export const toolkit = (toolkit, options) => Layer.effectDiscard(registerToolkit
+ const handlerFailureToInternalError = cause => Cause.hasDies(cause) || Cause.hasInterrupts(cause) ? Effect.failCause(cause) : Effect.fail(new InternalError({
+   message: Cause.prettyErrors(cause)[0].message
+ }));
++const resourceFailure = cause => {
++  if (!Cause.hasDies(cause) && !Cause.hasInterrupts(cause)) {
++    const failure = Cause.findFail(cause);
++    if (Result.isSuccess(failure) && failure.success.error instanceof InvalidParams) {
++      return Effect.fail(failure.success.error);
++    }
++  }
++  return handlerFailureToInternalError(cause);
++};
+ const completionHandler = (handle, encodeValues) => (input, context) => handle(input, context).pipe(Effect.flatMap(encodeValues), Effect.map(values => ({
+   completion: {
+     values: values,
+@@ -2481,7 +2519,7 @@ export const registerResource = function () {
+           annotations: options
+         }),
+         services,
+-        handle: options.content.pipe(Effect.map(content => resolveResourceContent(options.uri, options.mimeType, content)), Effect.catchCause(handlerFailureToInternalError)),
++        handle: options.content.pipe(Effect.map(content => resolveResourceContent(options.uri, options.mimeType, content)), Effect.catchCause(resourceFailure)),
+         annotations: options.annotations ?? Context.empty()
+       });
+     });
+@@ -2513,7 +2551,7 @@ export const registerResource = function () {
+       annotations: options.annotations ?? Context.empty(),
+       handle: (uri, params) => decode(params).pipe(Effect.mapError(error => new InvalidParams({
+         message: error.message
+-      })), Effect.flatMap(params => options.content(uri, ...params).pipe(Effect.map(content => resolveResourceContent(uri, options.mimeType, content)), Effect.catchCause(handlerFailureToInternalError))))
++      })), Effect.flatMap(params => options.content(uri, ...params).pipe(Effect.map(content => resolveResourceContent(uri, options.mimeType, content)), Effect.catchCause(resourceFailure))))
+     });
+   });
+ };
+diff --git a/dist/ai/internal/mcpCore.js b/dist/ai/internal/mcpCore.js
+index 4c416a83..c80cf0cc 100644
+--- a/dist/ai/internal/mcpCore.js
++++ b/dist/ai/internal/mcpCore.js
+@@ -86,8 +86,10 @@ const skillsOverlap = (a, b) => {
+  */
+ export const make = /*#__PURE__*/Effect.sync(() => {
+   const registrations = new Map();
++  let unknownToolHandler;
+   const resourceRegistrations = [];
+   const resourceTemplateRegistrations = [];
++  const resourceListProviders = [];
+   const promptRegistrations = new Map();
+   const skillRegistrations = new Map();
+   const skillFiles = new Set();
+@@ -97,15 +99,14 @@ export const make = /*#__PURE__*/Effect.sync(() => {
+     register: registration => Effect.sync(() => {
+       registrations.set(registration.descriptor.name, registration);
+     }),
++    registerUnknownHandler: handler => Effect.sync(() => { unknownToolHandler = handler; }),
+     list: invocation => filterList(registrations.values(), invocation),
+     call: (call, invocation, beforeHandle) => Effect.suspend(() => {
+       const registration = registrations.get(call.name);
+       if (registration === undefined) {
+-        return new ToolNotFound({
+-          name: call.name
+-        });
+-      }
+-      if (!registration.isVisible(invocation.protocol)) {
++          return unknownToolHandler?.(call, invocation) ?? new ToolNotFound({ name: call.name });
++        }
++        if (!(registration.isCallable ?? registration.isVisible)(invocation.protocol)) {
+         return new ToolNotFound({
+           name: call.name
+         });
+@@ -130,7 +131,17 @@ export const make = /*#__PURE__*/Effect.sync(() => {
+         resourceTemplateRegistrations[index] = registration;
+       }
+     }),
+-    list: invocation => filterList(resourceRegistrations, invocation),
++    registerListProvider: provider => Effect.sync(() => { resourceListProviders.push(provider); }),
++    list: Effect.fnUntraced(function* (invocation) {
++      const fixed = yield* filterList(resourceRegistrations, invocation);
++      const byUri = new Map(fixed.map(resource => [resource.uri, resource]));
++      for (const provider of resourceListProviders) {
++        for (const resource of yield* provider(invocation)) {
++          if (!byUri.has(resource.uri)) byUri.set(resource.uri, resource);
++        }
++      }
++      return Array.from(byUri.values());
++    }),
+     listTemplates: invocation => filterList(resourceTemplateRegistrations, invocation),
+     read: Effect.fnUntraced(function* (uri, invocation) {
+       const resource = resourceRegistrations.find(entry => entry.descriptor.uri === uri);
+@@ -236,7 +247,7 @@ export const make = /*#__PURE__*/Effect.sync(() => {
+   };
+   const registrationPresence = Effect.sync(() => ({
+     tools: registrations.size > 0,
+-    resources: resourceRegistrations.length > 0 || resourceTemplateRegistrations.length > 0,
++    resources: resourceRegistrations.length > 0 || resourceTemplateRegistrations.length > 0 || resourceListProviders.length > 0,
+     prompts: promptRegistrations.size > 0,
+     skills: skillRegistrations.size > 0
+   }));
+diff --git a/dist/ai/internal/mcpRuntime.js b/dist/ai/internal/mcpRuntime.js
+index 78514a4c..3ebf7bd0 100644
+--- a/dist/ai/internal/mcpRuntime.js
++++ b/dist/ai/internal/mcpRuntime.js
+@@ -83,10 +83,15 @@ export const selectStatefulProtocol = (protocols, offeredVersion) => protocols.f
+ /**
+  * @internal
+  */
+-export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
++export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols, legacyStatelessProtocolVersion) {
+   const statefulProtocol = protocols.find(protocol => protocol.runtime._tag === "Stateful");
+   const stateful = statefulProtocol === undefined ? undefined : McpStatefulRuntime.make();
+   const protocolVersions = protocols.map(protocol => protocol.protocolVersion);
++  const legacyStatelessProtocol = legacyStatelessProtocolVersion === undefined ? undefined : protocols.find(protocol => protocol.runtime._tag === "Stateful" && protocol.protocolVersion === legacyStatelessProtocolVersion);
++  if (legacyStatelessProtocolVersion !== undefined && legacyStatelessProtocol === undefined) {
++    return yield* new Cause.IllegalArgumentError(`Legacy stateless MCP protocol '${legacyStatelessProtocolVersion}' is not configured`);
++  }
++  let runtimeDefaultLogLevel = "Info";
+   let statelessDescriptor;
+   let statelessProtocol;
+   for (const protocol of protocols) {
+@@ -101,6 +106,12 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+   }
+   const registry = yield* McpProtocolRegistry.make(protocols);
+   const sessionTerminationListeners = new Set();
++  const releaseHttpSession = (id, binding) => Effect.suspend(() => {
++    if (stateful?.resolveSessionId(id) !== binding || !stateful.terminateSession(id)) {
++      return Effect.succeed(false);
++    }
++    return Effect.as(Effect.forEach(sessionTerminationListeners, listener => listener(binding), { discard: true }), true);
++  });
+   const unsupportedProtocolVersion = requested => ({
+     code: PublicMcpSchema.UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE,
+     message: `Unsupported protocol version '${requested}'; supported versions: ${protocolVersions.join(", ")}`,
+@@ -203,6 +214,9 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+         protocol: statelessProtocol
+       };
+     }
++    if (!isInitialize && headers[MCP_SESSION_ID_HEADER] === undefined && legacyStatelessProtocol !== undefined && (protocolVersion === undefined || protocolVersion === legacyStatelessProtocol.protocolVersion)) {
++      return { _tag: "Accepted", binding: undefined, protocol: legacyStatelessProtocol };
++    }
+     return selectHttpSession(headers, isInitialize);
+   };
+   return ServerRuntime.of({
+@@ -216,7 +230,7 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+       const metadata = asRecord(request.payload)?._meta;
+       const claim = protocolVersionClaim(metadata);
+       const requestedVersion = typeof claim.value === "string" ? claim.value : undefined;
+-      const binding = claim.present ? undefined : stateful?.resolve(clientId, headers);
++      let binding = claim.present ? undefined : stateful?.resolve(clientId, headers);
+       let protocol;
+       if (claim.present) {
+         protocol = registry.protocols.find(protocol => protocol.protocolVersion === requestedVersion) ?? statelessProtocol ?? registry.protocols[0];
+@@ -232,6 +246,8 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+           });
+         }
+         protocol = selected;
++      } else if (legacyStatelessProtocol !== undefined && (headers[MCP_PROTOCOL_VERSION_HEADER] === undefined || headers[MCP_PROTOCOL_VERSION_HEADER] === legacyStatelessProtocol.protocolVersion)) {
++        protocol = legacyStatelessProtocol;
+       } else if (request.tag === "ping") {
+         // An unversioned ping may precede initialize, even with a stateless adapter first.
+         protocol = selectStatefulProtocol(registry.protocols, undefined) ?? registry.protocols[0];
+@@ -239,6 +255,28 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+         protocol = registry.protocols[0];
+       }
+       if (protocol.runtime._tag === "Stateful") {
++        if (binding === undefined && stateful !== undefined && request.tag !== "initialize" && legacyStatelessProtocolVersion !== undefined && protocol === legacyStatelessProtocol) {
++          const profile = {
++            protocolVersion: protocol.protocolVersion,
++            clientCapabilities: {},
++            clientInfo: undefined
++          };
++          binding = stateful.registerConnection(clientId, {
++            initializePayload: PublicMcpSchema.Initialize.payloadSchema.make({
++              protocolVersion: protocol.protocolVersion,
++              capabilities: {},
++              clientInfo: {
++                name: "legacy-stateless-http",
++                version: "0"
++              }
++            }),
++            negotiatedProfile: profile,
++            protocol,
++            supportsResourceSubscriptions: false,
++            logLevel: runtimeDefaultLogLevel,
++            listChangeRevision: 0
++          });
++        }
+         return {
+           protocol,
+           binding
+@@ -290,7 +328,7 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+         }
+         // Session and protocol-header errors take precedence over parse errors.
+         const selection = isStatelessVersion(headers) ? undefined : selectHttpSession(headers, false);
+-        return selection?._tag === "Rejected" ? reject(selection.status, selection.error) : reject(200, new PublicMcpSchema.ParseError({
++        return selection?._tag === "Rejected" ? reject(selection.status, selection.error) : reject(400, new PublicMcpSchema.ParseError({
+           message: "Parse error"
+         }));
+       }
+@@ -301,11 +339,11 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+             message: "Invalid Request"
+           }));
+         }
+-        const admission = selectHttpSession(headers, false);
++        const admission = selectHttpProtocol(headers, input);
+         if (admission._tag === "Rejected") {
+           return reject(admission.status, admission.error);
+         }
+-        if (isStatelessVersion(headers) || input.some(hasRequestProtocolVersion) || input.some(message => Predicate.hasProperty(message, "method") && message.method === "initialize") || admission.binding?.protocol.runtime.transport.jsonRpc.acceptsBatches !== true) {
++        if (isStatelessVersion(headers) || input.some(hasRequestProtocolVersion) || input.some(message => Predicate.hasProperty(message, "method") && message.method === "initialize") || (admission.binding?.protocol ?? admission.protocol)?.runtime.transport.jsonRpc.acceptsBatches !== true) {
+           return reject(400, new PublicMcpSchema.InvalidRequest({
+             message: "JSON-RPC batches are not supported; send each message in its own POST request"
+           }));
+@@ -341,7 +379,7 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+           message: "initialize must not include an MCP-Session-Id header"
+         }), id);
+       }
+-      if (!isInitialize && !hasSession && admission.protocol?.runtime._tag !== "Stateless") {
++      if (!isInitialize && !hasSession && admission.protocol?.runtime._tag !== "Stateless" && (legacyStatelessProtocol === undefined || admission.protocol !== legacyStatelessProtocol)) {
+         return reject(400, stateful === undefined ? undefined : new PublicMcpSchema.InvalidRequest({
+           message: "MCP-Session-Id header is required; send initialize to start a session"
+         }), id);
+@@ -371,12 +409,7 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+         return Effect.succeed(jsonRpcError(selection.status, selection.error));
+       }
+       const binding = selection.binding;
+-      stateful.terminateSession(sessionId);
+-      return Effect.as(Effect.forEach(sessionTerminationListeners, listener => listener(binding), {
+-        discard: true
+-      }), HttpServerResponse.empty({
+-        status: 204
+-      }));
++      return Effect.as(releaseHttpSession(sessionId, binding), HttpServerResponse.empty({ status: 204 }));
+     }),
+     onSessionTerminated: listener => Effect.acquireRelease(Effect.sync(() => {
+       sessionTerminationListeners.add(listener);
+@@ -386,6 +419,7 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+     deliveryClientIds: () => stateful?.initializedClientIds() ?? [],
+     canDeliver: (clientId, headers, notification, fallback, listChangeRevision) => stateful?.canDeliver(clientId, headers, notification, fallback, listChangeRevision) ?? true,
+     installHandlers: Effect.fnUntraced(function* (options) {
++      runtimeDefaultLogLevel = options.defaultLogLevel;
+       const contextMap = new Map();
+       const installationContext = {
+         subscribeServerNotifications: options.subscribeServerNotifications,
+@@ -457,17 +491,7 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+                 logLevel: options.defaultLogLevel,
+                 listChangeRevision: options.getListChangeRevision?.() ?? 0
+               };
+-              if (httpRequest !== undefined) {
+-                const sessionId = SecureRandom.uuidV4Unsafe();
+-                stateful.registerHttp(sessionId, registration);
+-                appendPreResponseHandlerUnsafe(fiber.context, (_request, response) => Effect.succeed(HttpServerResponse.setHeaders(response, {
+-                  [MCP_SESSION_ID_HEADER]: sessionId,
+-                  [MCP_PROTOCOL_VERSION_HEADER]: protocol.protocolVersion
+-                })));
+-              } else {
+-                stateful.registerConnection(clientId, registration);
+-              }
+-              return Effect.succeed({
++              const initialized = {
+                 capabilities,
+                 instructions: options.serverInfo.instructions,
+                 serverInfo: PublicMcpSchema.Implementation.make({
+@@ -477,7 +501,32 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+                   websiteUrl: options.serverInfo.websiteUrl,
+                   icons: options.serverInfo.icons
+                 })
+-              });
++              };
++              if (httpRequest === undefined) {
++                stateful.registerConnection(clientId, registration);
++                return Effect.succeed(initialized);
++              }
++              const owner = Context.getOrUndefined(fiber.context, PublicMcpSchema.McpHttpSessionOwner);
++              return Effect.acquireUseRelease(
++                Effect.sync(() => {
++                  const id = SecureRandom.uuidV4Unsafe();
++                  const binding = stateful.registerHttp(id, registration);
++                  return { id, release: releaseHttpSession(id, binding) };
++                }),
++                (session) => (owner === undefined ? Effect.succeed(true) : owner.adopt(session)).pipe(
++                  Effect.flatMap((adopted) => {
++                    if (!adopted) return Effect.interrupt;
++                    return Effect.sync(() => appendPreResponseHandlerUnsafe(
++                      fiber.context,
++                      (_request, response) => Effect.succeed(HttpServerResponse.setHeaders(response, {
++                        [MCP_SESSION_ID_HEADER]: session.id,
++                        [MCP_PROTOCOL_VERSION_HEADER]: protocol.protocolVersion
++                      }))
++                    )).pipe(Effect.as(initialized));
++                  })
++                ),
++                (session, exit) => exit._tag === "Success" ? Effect.void : session.release
++              );
+             });
+           }),
+           setLogLevel: stateful.setLogLevel,
+@@ -498,5 +547,5 @@ export const make = /*#__PURE__*/Effect.fnUntraced(function* (protocols) {
+ /**
+  * @internal
+  */
+-export const layer = protocols => Layer.effect(ServerRuntime)(make(protocols));
++export const layer = (protocols, legacyStatelessProtocolVersion) => Layer.effect(ServerRuntime)(make(protocols, legacyStatelessProtocolVersion));
+ //# sourceMappingURL=mcpRuntime.js.map
+\ No newline at end of file
+diff --git a/dist/cli/Param.js b/dist/cli/Param.js
+index 11212817..b9fda529 100644
+--- a/dist/cli/Param.js
++++ b/dist/cli/Param.js
+@@ -1539,14 +1539,6 @@ const parseFlag = /*#__PURE__*/Effect.fnUntraced(function* (name, primitiveType,
+       option: name
+     });
+   }
+-  if (providedValues.length > 1) {
+-    return yield* new CliError.InvalidValue({
+-      option: name,
+-      value: `${providedValues.length} occurrences`,
+-      expected: "at most 1 value",
+-      kind: "flag"
+-    });
+-  }
+   const arg = providedValues[0];
+   const value = yield* Effect.mapError(primitiveType.parse(arg), error => new CliError.InvalidValue({
+     option: name,
+diff --git a/src/ai/McpSchema.ts b/src/ai/McpSchema.ts
+index ba6c8308..9e167c13 100644
+--- a/src/ai/McpSchema.ts
++++ b/src/ai/McpSchema.ts
+@@ -3213,11 +3213,20 @@ export class McpRequestContext extends Context.Service<McpRequestContext, {
+   readonly requestState?: string | undefined
+ }>()("effect/ai/McpSchema/McpRequestContext") {}
+ 
++/**
++ * Local extension: request-scoped ownership of initialized HTTP session resources.
++ * A declined or interrupted adoption rolls back native registration.
++ */
++export class McpHttpSessionOwner extends Context.Service<McpHttpSessionOwner, {
++  readonly adopt: (session: {
++    readonly id: string
++    readonly release: Effect.Effect<boolean>
++  }) => Effect.Effect<boolean>
++}>()("effect/ai/McpSchema/McpHttpSessionOwner") {}
++
+ /**
+  * Service available while handling an MCP client request.
+  *
+- * **Details**
+- *
+  * It exposes the current client id, normalized initialization data, and a
+  * scoped version-neutral facade for server-initiated requests.
+  *
+@@ -3229,7 +3238,7 @@ export class McpServerClient extends Context.Service<McpServerClient, {
+   readonly clientId: number
+   readonly protocolVersion: StatefulProtocolVersion
+   readonly clientCapabilities: ClientCapabilities
+-  readonly clientInfo: Implementation
++  readonly clientInfo?: Implementation | undefined
+   readonly initializePayload: typeof Initialize.payloadSchema["Type"]
+   readonly requestMetadata?: Readonly<Record<string, unknown>> | undefined
+   readonly getClient: Effect.Effect<
+diff --git a/src/ai/McpServer.ts b/src/ai/McpServer.ts
+index 5ee2ed60..7d793e03 100644
+--- a/src/ai/McpServer.ts
++++ b/src/ai/McpServer.ts
+@@ -1008,6 +1008,7 @@ export class McpServer extends Context.Service<McpServer, {
+     readonly tool: McpTool
+     readonly annotations: Context.Context<never>
+     readonly services?: Context.Context<never> | undefined
++    readonly callableWhen?: EnabledWhen["Service"] | undefined
+     readonly handle: (
+       payload: any
+     ) => Effect.Effect<
+@@ -1016,6 +1017,11 @@ export class McpServer extends Context.Service<McpServer, {
+       McpRequestContext
+     >
+   }) => Effect.Effect<void>
++  readonly setUnknownToolHandler: (
++    handler: (
++      call: typeof CallTool.payloadSchema.Type
++    ) => Effect.Effect<CallToolResult, InternalError | InvalidParams, McpRequestContext>
++  ) => Effect.Effect<void>
+   readonly callTool: (
+     requests: typeof CallTool.payloadSchema.Type
+   ) => Effect.Effect<CallToolResult, McpErrorBase | InternalError | InvalidParams, McpServerClient>
+@@ -1030,11 +1036,17 @@ export class McpServer extends Context.Service<McpServer, {
+     readonly services?: Context.Context<never> | undefined
+     readonly handle: Effect.Effect<
+       ReadResourceResult,
+-      InternalError,
++      InternalError | InvalidParams,
+       McpRequestContext
+     >
+   }) => Effect.Effect<void>
+ 
++  readonly addResourceListProvider: (
++    provider: (
++      profile: Parameters<EnabledWhen["Service"]>[0]
++    ) => Effect.Effect<ReadonlyArray<Resource>, InternalError, McpRequestContext>
++  ) => Effect.Effect<void>
++
+   readonly resourceTemplates: ReadonlyArray<{
+     readonly template: ResourceTemplate
+     readonly annotations: Context.Context<never>
+@@ -1261,6 +1273,11 @@ export class McpServer extends Context.Service<McpServer, {
+             ? options.tool
+             : new McpTool({ ...options.tool, title }),
+           visible: visible("tools/list", options.tool.name),
++          isCallable: options.callableWhen === undefined ? undefined : (profile) => options.callableWhen!({
++            protocolVersion: profile.protocolVersion,
++            capabilities: profile.clientCapabilities,
++            clientInfo: profile.clientInfo
++          }),
+           isVisible: isEnabled(options.annotations),
+           handle: (call, invocation, beforeHandle) =>
+             invoke(Effect.andThen(beforeHandle, () => options.handle(call.arguments)), invocation, {
+@@ -1296,6 +1313,28 @@ export class McpServer extends Context.Service<McpServer, {
+         })
+         yield* notifications.client["notifications/tools/list_changed"]({})
+       }),
++      setUnknownToolHandler: (handler) =>
++        internalCore.tools.registerUnknownHandler((call, invocation) =>
++          provideInvocationContext(handler(call), invocation).pipe(
++            Effect.map(McpCore.OperationOutcome.Complete),
++            Effect.catchTags({
++              InternalError: (error) =>
++                Effect.fail(
++                  new McpCore.ToolExecutionError({
++                    name: call.name,
++                    message: error.message
++                  })
++                ),
++              InvalidParams: (error) =>
++                Effect.fail(
++                  new McpCore.InvalidToolInput({
++                    name: call.name,
++                    message: error.message
++                  })
++                )
++            })
++          )
++        ),
+       callTool: Effect.fnUntraced(function*(request) {
+         const client = yield* McpServerClient
+         const result = yield* internalCore.tools.call(
+@@ -1324,6 +1363,19 @@ export class McpServer extends Context.Service<McpServer, {
+         return resourceTemplates
+       },
+       addResource: (options) => addResource(options, true),
++      addResourceListProvider: (provider) =>
++        Effect.andThen(
++          internalCore.resources.registerListProvider((invocation) =>
++            Effect.provideService(provider({
++              protocolVersion: invocation.protocol.protocolVersion,
++              capabilities: invocation.protocol.clientCapabilities,
++              clientInfo: invocation.protocol.clientInfo
++            }), McpRequestContext, invocation.requestContext).pipe(
++              Effect.mapError((error) => new McpCore.RequestRejected({ code: error.code, message: error.message, error }))
++            )
++          ),
++          notifications.client["notifications/resources/list_changed"]({})
++        ),
+       addResourceTemplate: Effect.fnUntraced(
+         function*({ annotations, completions, handle, routerPath, services, template }) {
+           const existingIndex = resourceTemplates.findIndex(({ template: current }) =>
+@@ -2026,7 +2078,7 @@ const runWithRuntime = Effect.fnUntraced(function*(
+     if (!isProtocolVersion(selectedProtocol.protocolVersion) || selectedProtocol.protocolVersion === "2026-07-28") {
+       return Effect.die(`Unsupported selected MCP protocol version: ${selectedProtocol.protocolVersion}`)
+     }
+-    const profile: McpCore.NegotiatedProtocolProfile = session?.negotiatedProfile ?? {
++    const profile = session?.negotiatedProfile ?? {
+       protocolVersion: selectedProtocol.protocolVersion,
+       clientCapabilities: initializePayload.capabilities,
+       clientInfo: initializePayload.clientInfo
+@@ -2034,7 +2086,7 @@ const runWithRuntime = Effect.fnUntraced(function*(
+     if (clientState !== undefined) clientState.profile = profile
+     const requestContext = McpRequestContext.of({
+       clientId: client.id,
+-      protocolVersion: profile.protocolVersion,
++      protocolVersion: selectedProtocol.protocolVersion,
+       clientCapabilities: profile.clientCapabilities,
+       clientInfo: profile.clientInfo,
+       requestMetadata: initializePayload._meta
+@@ -2046,7 +2098,7 @@ const runWithRuntime = Effect.fnUntraced(function*(
+           McpServerClient,
+           McpServerClient.of({
+             clientId: client.id,
+-            protocolVersion: profile.protocolVersion,
++            protocolVersion: selectedProtocol.protocolVersion,
+             clientCapabilities: profile.clientCapabilities,
+             clientInfo: profile.clientInfo,
+             initializePayload,
+@@ -2506,6 +2558,7 @@ const runWithRuntime = Effect.fnUntraced(function*(
+   return yield* RpcServer.make(runtime.clientRpcs, {
+     disableTracing: true,
+     disableFatalDefects: true,
++    gracefulShutdown: transport === "stdio",
+     onDisconnect: (clientId) => Effect.sync(() => disconnectClient(clientId)),
+     // Wrapped so `RpcServer.make` infers the group's rpcs from `clientRpcs`
+     // rather than from `traceRequest`'s parameter type.
+@@ -2845,6 +2898,7 @@ export const layerHttp = <
+   readonly extensions?: ServerExtensions | undefined
+   readonly cacheHints?: CacheHints | undefined
+   readonly allowedOrigins?: ReadonlyArray<string> | undefined
++  readonly legacyStatelessProtocolVersion?: McpProtocol.StatefulProtocolVersion | undefined
+   readonly allowSessionTermination?: boolean | undefined
+   readonly allowSubscriptions?: boolean | undefined
+   readonly registrations?: Layer.Layer<RA, RE, RR> | undefined
+@@ -2855,7 +2909,7 @@ export const layerHttp = <
+   | RegistrationServices<RR>
+   | HttpRouter.Request.From<"Requires", RemainingRequestServices<RR, ProvidedServices<Protocols, true>>>
+ > => {
+-  const runtime = McpRuntime.layer(options.protocols)
++  const runtime = McpRuntime.layer(options.protocols, options.legacyStatelessProtocolVersion)
+   return layerWithRuntime(options, "http").pipe(
+     Layer.provide(layerMcpProtocolHttp(options)),
+     Layer.provide(runtime),
+@@ -3718,6 +3772,16 @@ const handlerFailureToInternalError = (cause: Cause.Cause<unknown>): Effect.Effe
+     ? Effect.failCause(cause as Cause.Cause<never>)
+     : Effect.fail(new InternalError({ message: Cause.prettyErrors(cause)[0].message }))
+ 
++const resourceFailure = (cause: Cause.Cause<unknown>): Effect.Effect<never, InternalError | InvalidParams> => {
++  if (!Cause.hasDies(cause) && !Cause.hasInterrupts(cause)) {
++    const failure = Cause.findFail(cause)
++    if (Result.isSuccess(failure) && failure.success.error instanceof InvalidParams) {
++      return Effect.fail(failure.success.error)
++    }
++  }
++  return handlerFailureToInternalError(cause)
++}
++
+ const completionHandler = (
+   handle: (input: string, context: CompletionContext) => Effect.Effect<any, any, any>,
+   encodeValues: (values: unknown) => Effect.Effect<ReadonlyArray<unknown>, any, any>
+@@ -3881,7 +3945,7 @@ export const registerResource: {
+         services,
+         handle: options.content.pipe(
+           Effect.map((content) => resolveResourceContent(options.uri, options.mimeType, content)),
+-          Effect.catchCause(handlerFailureToInternalError)
++          Effect.catchCause(resourceFailure)
+         ),
+         annotations: options.annotations ?? Context.empty()
+       })
+@@ -3945,7 +4009,7 @@ export const registerResource: {
+           Effect.flatMap((params: any) =>
+             options.content(uri, ...params).pipe(
+               Effect.map((content) => resolveResourceContent(uri, options.mimeType, content)),
+-              Effect.catchCause(handlerFailureToInternalError)
++              Effect.catchCause(resourceFailure)
+             )
+           )
+         ) as Effect.Effect<ReadResourceResult, InvalidParams | InternalError>
+diff --git a/src/ai/internal/mcpCore.ts b/src/ai/internal/mcpCore.ts
+index 643982d6..8154fcf1 100644
+--- a/src/ai/internal/mcpCore.ts
++++ b/src/ai/internal/mcpCore.ts
+@@ -50,8 +50,7 @@ export interface NegotiatedProtocolProfile<out Version extends string = McpProto
+   // Core decisions receive negotiated facts rather than dated wire requests.
+   readonly protocolVersion: Version
+   readonly clientCapabilities: McpSchema.ClientCapabilities
+-  readonly clientInfo: Version extends McpProtocol.StatefulProtocolVersion ? McpSchema.Implementation
+-    : McpSchema.Implementation | undefined
++  readonly clientInfo: McpSchema.Implementation | undefined
+   readonly requestMetadata?:
+     | (Version extends McpProtocol.StatefulProtocolVersion ? CanonicalRequestMetadata
+       : CanonicalRequestMetadata | Readonly<Record<string, unknown>>)
+@@ -180,6 +179,7 @@ export interface ToolRegistration {
+   // `tool.title ?? tool.annotations?.title` at the public boundary.
+   readonly descriptor: McpSchema.Tool
+   readonly isVisible: (profile: NegotiatedProtocolProfile<string>) => boolean
++  readonly isCallable?: ToolRegistration["isVisible"] | undefined
+   readonly visible?: Visible | undefined
+   readonly handle: (
+     call: typeof McpSchema.CallTool.payloadSchema.Type,
+@@ -200,6 +200,15 @@ export interface Tools {
+   readonly register: (
+     registration: ToolRegistration
+   ) => Effect.Effect<void>
++  readonly registerUnknownHandler: (
++    handler: (
++      call: typeof McpSchema.CallTool.payloadSchema.Type,
++      invocation: McpInvocation
++    ) => Effect.Effect<
++      OperationOutcome<McpSchema.CallToolResult>,
++      InvalidToolInput | InvalidToolContinuation | ToolExecutionError
++    >
++  ) => Effect.Effect<void>
+   readonly list: (
+     invocation: McpInvocation
+   ) => Effect.Effect<ReadonlyArray<McpSchema.Tool>, RequestRejected>
+@@ -219,7 +228,7 @@ export interface ResourceRegistration {
+   readonly visible?: Visible | undefined
+   readonly read: (
+     invocation: McpInvocation
+-  ) => Effect.Effect<McpSchema.ReadResourceResult, ResourceNotFound | McpSchema.InternalError | RequestRejected>
++  ) => Effect.Effect<McpSchema.ReadResourceResult, ResourceNotFound | McpSchema.InvalidParams | McpSchema.InternalError | RequestRejected>
+ }
+ 
+ /**
+@@ -247,6 +256,8 @@ export interface Resources {
+   // Synchronous, so a caller can check skill ownership and register in one step.
+   readonly register: (registration: ResourceRegistration) => void
+   readonly registerTemplate: (registration: ResourceTemplateRegistration) => Effect.Effect<void>
++  readonly registerListProvider: (provider: (invocation: McpInvocation) =>
++    Effect.Effect<ReadonlyArray<McpSchema.Resource>, RequestRejected>) => Effect.Effect<void>
+   readonly list: (
+     invocation: McpInvocation
+   ) => Effect.Effect<ReadonlyArray<McpSchema.Resource>, RequestRejected>
+@@ -535,7 +546,9 @@ const skillsOverlap = (a: string, b: string): boolean => {
+  */
+ export const make: Effect.Effect<McpCore> = Effect.sync(() => {
+   const registrations = new Map<string, ToolRegistration>()
++  let unknownToolHandler: Parameters<Tools["registerUnknownHandler"]>[0] | undefined
+   const resourceRegistrations: Array<ResourceRegistration> = []
++  const resourceListProviders: Array<Parameters<Resources["registerListProvider"]>[0]> = []
+   const resourceTemplateRegistrations: Array<ResourceTemplateRegistration> = []
+   const promptRegistrations = new Map<string, PromptRegistration>()
+   const skillRegistrations = new Map<string, SkillRegistration>()
+@@ -569,14 +582,15 @@ export const make: Effect.Effect<McpCore> = Effect.sync(() => {
+       Effect.sync(() => {
+         registrations.set(registration.descriptor.name, registration)
+       }),
++    registerUnknownHandler: (handler) => Effect.sync(() => { unknownToolHandler = handler }),
+     list: (invocation) => filterList(registrations.values(), invocation),
+     call: (call, invocation, beforeHandle) =>
+       Effect.suspend((): Effect.Effect<OperationOutcome<McpSchema.CallToolResult>, ToolError> => {
+         const registration = registrations.get(call.name)
+         if (registration === undefined) {
+-          return new ToolNotFound({ name: call.name })
++          return unknownToolHandler?.(call, invocation) ?? new ToolNotFound({ name: call.name })
+         }
+-        if (!registration.isVisible(invocation.protocol)) {
++        if (!(registration.isCallable ?? registration.isVisible)(invocation.protocol)) {
+           return new ToolNotFound({ name: call.name })
+         }
+         return registration.handle(
+@@ -607,7 +621,17 @@ export const make: Effect.Effect<McpCore> = Effect.sync(() => {
+           resourceTemplateRegistrations[index] = registration
+         }
+       }),
+-    list: (invocation) => filterList(resourceRegistrations, invocation),
++    registerListProvider: (provider) => Effect.sync(() => { resourceListProviders.push(provider) }),
++    list: Effect.fnUntraced(function*(invocation) {
++      const fixed = yield* filterList(resourceRegistrations, invocation)
++      const byUri = new Map(fixed.map((resource) => [resource.uri, resource]))
++      for (const provider of resourceListProviders) {
++        for (const resource of yield* provider(invocation)) {
++          if (!byUri.has(resource.uri)) byUri.set(resource.uri, resource)
++        }
++      }
++      return Array.from(byUri.values())
++    }),
+     listTemplates: (invocation) => filterList(resourceTemplateRegistrations, invocation),
+     read: Effect.fnUntraced(function*(uri, invocation) {
+       const resource = resourceRegistrations.find((entry) => entry.descriptor.uri === uri)
+@@ -719,7 +743,7 @@ export const make: Effect.Effect<McpCore> = Effect.sync(() => {
+ 
+   const registrationPresence = Effect.sync(() => ({
+     tools: registrations.size > 0,
+-    resources: resourceRegistrations.length > 0 || resourceTemplateRegistrations.length > 0,
++    resources: resourceRegistrations.length > 0 || resourceTemplateRegistrations.length > 0 || resourceListProviders.length > 0,
+     prompts: promptRegistrations.size > 0,
+     skills: skillRegistrations.size > 0
+   }))
+diff --git a/src/ai/internal/mcpProtocol.ts b/src/ai/internal/mcpProtocol.ts
+index 96c90ce4..c3c853ca 100644
+--- a/src/ai/internal/mcpProtocol.ts
++++ b/src/ai/internal/mcpProtocol.ts
+@@ -72,7 +72,7 @@ export const decodeRoutingHeader = (value: string): string | undefined => {
+  */
+ export const profileFromClient = (
+   request: PublicMcpSchema.McpServerClient["Service"]
+-): McpCore.NegotiatedProtocolProfile => ({
++): McpCore.NegotiatedProtocolProfile<string> => ({
+   protocolVersion: request.protocolVersion,
+   clientCapabilities: request.clientCapabilities,
+   clientInfo: request.clientInfo,
+diff --git a/src/ai/internal/mcpRuntime.ts b/src/ai/internal/mcpRuntime.ts
+index 27b25145..6002856e 100644
+--- a/src/ai/internal/mcpRuntime.ts
++++ b/src/ai/internal/mcpRuntime.ts
+@@ -80,7 +80,7 @@ const PingRpcs = RpcGroup.make(PublicMcpSchema.Ping)
+  */
+ export interface RequestBinding {
+   readonly initializePayload: typeof PublicMcpSchema.Initialize.payloadSchema.Type
+-  readonly negotiatedProfile: McpCore.NegotiatedProtocolProfile
++  readonly negotiatedProfile: McpCore.NegotiatedProtocolProfile<string>
+   readonly protocol: PublicMcpProtocol.AnyProtocolAdapter
+ }
+ 
+@@ -224,11 +224,23 @@ export const selectStatefulProtocol = <Protocol extends PublicMcpProtocol.AnyPro
+  * @internal
+  */
+ export const make = Effect.fnUntraced(function*(
+-  protocols: NonEmptyReadonlyArray<PublicMcpProtocol.AnyProtocolAdapter>
++  protocols: NonEmptyReadonlyArray<PublicMcpProtocol.AnyProtocolAdapter>,
++  legacyStatelessProtocolVersion?: PublicMcpProtocol.StatefulProtocolVersion
+ ) {
+   const statefulProtocol = protocols.find((protocol) => protocol.runtime._tag === "Stateful")
+   const stateful = statefulProtocol === undefined ? undefined : McpStatefulRuntime.make()
+   const protocolVersions = protocols.map((protocol) => protocol.protocolVersion)
++  const legacyStatelessProtocol = legacyStatelessProtocolVersion === undefined
++    ? undefined
++    : protocols.find((protocol) =>
++      protocol.runtime._tag === "Stateful" && protocol.protocolVersion === legacyStatelessProtocolVersion
++    )
++  if (legacyStatelessProtocolVersion !== undefined && legacyStatelessProtocol === undefined) {
++    return yield* new Cause.IllegalArgumentError(
++      `Legacy stateless MCP protocol '${legacyStatelessProtocolVersion}' is not configured`
++    )
++  }
++  let runtimeDefaultLogLevel: LogLevel.LogLevel = "Info"
+   let statelessDescriptor: PublicMcpProtocol.StatelessRuntimeDescriptor | undefined
+   let statelessProtocol: PublicMcpProtocol.AnyProtocolAdapter | undefined
+   for (const protocol of protocols) {
+@@ -245,6 +257,17 @@ export const make = Effect.fnUntraced(function*(
+   }
+   const registry = yield* McpProtocolRegistry.make(protocols)
+   const sessionTerminationListeners = new Set<(binding: RequestBinding) => Effect.Effect<void>>()
++  const releaseHttpSession = (id: string, binding: RequestBinding): Effect.Effect<boolean> =>
++    Effect.suspend(() => {
++      if (stateful?.resolveSessionId(id) !== binding || !stateful.terminateSession(id)) {
++        return Effect.succeed(false)
++      }
++      return Effect.as(
++        Effect.forEach(sessionTerminationListeners, (listener) => listener(binding), { discard: true }),
++        true
++      )
++    })
++
+   const unsupportedProtocolVersion = (requested: string) => ({
+     code: PublicMcpSchema.UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE,
+     message: `Unsupported protocol version '${requested}'; supported versions: ${protocolVersions.join(", ")}`,
+@@ -341,6 +364,11 @@ export const make = Effect.fnUntraced(function*(
+       }
+       return { _tag: "Accepted", binding: undefined, protocol: statelessProtocol }
+     }
++    if (!isInitialize && headers[MCP_SESSION_ID_HEADER] === undefined &&
++      legacyStatelessProtocol !== undefined &&
++      (protocolVersion === undefined || protocolVersion === legacyStatelessProtocol.protocolVersion)) {
++      return { _tag: "Accepted", binding: undefined, protocol: legacyStatelessProtocol }
++    }
+     return selectHttpSession(headers, isInitialize)
+   }
+   return ServerRuntime.of({
+@@ -354,7 +382,7 @@ export const make = Effect.fnUntraced(function*(
+       const metadata = asRecord(request.payload)?._meta
+       const claim = protocolVersionClaim(metadata)
+       const requestedVersion = typeof claim.value === "string" ? claim.value : undefined
+-      const binding = claim.present ? undefined : stateful?.resolve(clientId, headers)
++      let binding = claim.present ? undefined : stateful?.resolve(clientId, headers)
+       let protocol: PublicMcpProtocol.AnyProtocolAdapter
+       if (claim.present) {
+         protocol = registry.protocols.find((protocol) => protocol.protocolVersion === requestedVersion) ??
+@@ -371,6 +399,12 @@ export const make = Effect.fnUntraced(function*(
+           })
+         }
+         protocol = selected
++      } else if (
++        legacyStatelessProtocol !== undefined &&
++        (headers[MCP_PROTOCOL_VERSION_HEADER] === undefined ||
++          headers[MCP_PROTOCOL_VERSION_HEADER] === legacyStatelessProtocol.protocolVersion)
++      ) {
++        protocol = legacyStatelessProtocol
+       } else if (request.tag === "ping") {
+         // An unversioned ping may precede initialize, even with a stateless adapter first.
+         protocol = selectStatefulProtocol(registry.protocols, undefined) ?? registry.protocols[0]
+@@ -378,6 +412,31 @@ export const make = Effect.fnUntraced(function*(
+         protocol = registry.protocols[0]
+       }
+       if (protocol.runtime._tag === "Stateful") {
++        if (
++          binding === undefined &&
++          stateful !== undefined &&
++          request.tag !== "initialize" &&
++          legacyStatelessProtocolVersion !== undefined &&
++          protocol === legacyStatelessProtocol
++        ) {
++          const profile: McpCore.NegotiatedProtocolProfile = {
++            protocolVersion: legacyStatelessProtocolVersion,
++            clientCapabilities: {},
++            clientInfo: undefined
++          }
++          binding = stateful.registerConnection(clientId, {
++            initializePayload: PublicMcpSchema.Initialize.payloadSchema.make({
++              protocolVersion: protocol.protocolVersion,
++              capabilities: {},
++              clientInfo: { name: "legacy-stateless-http", version: "0" }
++            }),
++            negotiatedProfile: profile,
++            protocol: protocol as PublicMcpProtocol.ProtocolAdapter,
++            supportsResourceSubscriptions: false,
++            logLevel: runtimeDefaultLogLevel,
++            listChangeRevision: 0
++          })
++        }
+         return { protocol, binding }
+       }
+       if (request.isNotification && request.tag === "notifications/cancelled") {
+@@ -422,14 +481,14 @@ export const make = Effect.fnUntraced(function*(
+         const selection = isStatelessVersion(headers) ? undefined : selectHttpSession(headers, false)
+         return selection?._tag === "Rejected"
+           ? reject(selection.status, selection.error)
+-          : reject(200, new PublicMcpSchema.ParseError({ message: "Parse error" }))
++          : reject(400, new PublicMcpSchema.ParseError({ message: "Parse error" }))
+       }
+       const input = parsed.success
+       if (Array.isArray(input)) {
+         if (input.length === 0) {
+           return reject(400, new PublicMcpSchema.InvalidRequest({ message: "Invalid Request" }))
+         }
+-        const admission = selectHttpSession(headers, false)
++        const admission = selectHttpProtocol(headers, input)
+         if (admission._tag === "Rejected") {
+           return reject(admission.status, admission.error)
+         }
+@@ -437,7 +496,7 @@ export const make = Effect.fnUntraced(function*(
+           isStatelessVersion(headers) ||
+           input.some(hasRequestProtocolVersion) ||
+           input.some((message) => Predicate.hasProperty(message, "method") && message.method === "initialize") ||
+-          admission.binding?.protocol.runtime.transport.jsonRpc.acceptsBatches !== true
++          (admission.binding?.protocol ?? admission.protocol)?.runtime.transport.jsonRpc.acceptsBatches !== true
+         ) {
+           return reject(
+             400,
+@@ -481,7 +540,7 @@ export const make = Effect.fnUntraced(function*(
+           id
+         )
+       }
+-      if (!isInitialize && !hasSession && admission.protocol?.runtime._tag !== "Stateless") {
++      if (!isInitialize && !hasSession && admission.protocol?.runtime._tag !== "Stateless" && (legacyStatelessProtocol === undefined || admission.protocol !== legacyStatelessProtocol)) {
+         return reject(
+           400,
+           stateful === undefined ? undefined : new PublicMcpSchema.InvalidRequest({
+@@ -518,11 +577,7 @@ export const make = Effect.fnUntraced(function*(
+           return Effect.succeed(jsonRpcError(selection.status, selection.error))
+         }
+         const binding = selection.binding!
+-        stateful!.terminateSession(sessionId)
+-        return Effect.as(
+-          Effect.forEach(sessionTerminationListeners, (listener) => listener(binding), { discard: true }),
+-          HttpServerResponse.empty({ status: 204 })
+-        )
++        return Effect.as(releaseHttpSession(sessionId, binding), HttpServerResponse.empty({ status: 204 }))
+       }),
+     onSessionTerminated: (listener) =>
+       Effect.acquireRelease(
+@@ -538,6 +593,7 @@ export const make = Effect.fnUntraced(function*(
+     canDeliver: (clientId, headers, notification, fallback, listChangeRevision) =>
+       stateful?.canDeliver(clientId, headers, notification, fallback, listChangeRevision) ?? true,
+     installHandlers: Effect.fnUntraced(function*(options) {
++      runtimeDefaultLogLevel = options.defaultLogLevel
+       const contextMap = new Map<string, unknown>()
+       const installationContext: McpProtocol.HandlerInstallationContext = {
+         subscribeServerNotifications: options.subscribeServerNotifications,
+@@ -595,21 +651,7 @@ export const make = Effect.fnUntraced(function*(
+                 logLevel: options.defaultLogLevel,
+                 listChangeRevision: options.getListChangeRevision?.() ?? 0
+               }
+-              if (httpRequest !== undefined) {
+-                const sessionId = SecureRandom.uuidV4Unsafe()
+-                stateful.registerHttp(sessionId, registration)
+-                appendPreResponseHandlerUnsafe(
+-                  fiber.context,
+-                  (_request, response) =>
+-                    Effect.succeed(HttpServerResponse.setHeaders(response, {
+-                      [MCP_SESSION_ID_HEADER]: sessionId,
+-                      [MCP_PROTOCOL_VERSION_HEADER]: protocol.protocolVersion
+-                    }))
+-                )
+-              } else {
+-                stateful.registerConnection(clientId, registration)
+-              }
+-              return Effect.succeed({
++              const initialized = {
+                 capabilities,
+                 instructions: options.serverInfo.instructions,
+                 serverInfo: PublicMcpSchema.Implementation.make({
+@@ -619,7 +661,32 @@ export const make = Effect.fnUntraced(function*(
+                   websiteUrl: options.serverInfo.websiteUrl,
+                   icons: options.serverInfo.icons
+                 })
+-              })
++              }
++              if (httpRequest === undefined) {
++                stateful.registerConnection(clientId, registration)
++                return Effect.succeed(initialized)
++              }
++              const owner = Context.getOrUndefined(fiber.context, PublicMcpSchema.McpHttpSessionOwner)
++              return Effect.acquireUseRelease(
++                Effect.sync(() => {
++                  const id = SecureRandom.uuidV4Unsafe()
++                  const binding = stateful.registerHttp(id, registration)
++                  return { id, release: releaseHttpSession(id, binding) }
++                }),
++                (session) => (owner === undefined ? Effect.succeed(true) : owner.adopt(session)).pipe(
++                  Effect.flatMap((adopted) => {
++                    if (!adopted) return Effect.interrupt
++                    return Effect.sync(() => appendPreResponseHandlerUnsafe(
++                      fiber.context,
++                      (_request, response) => Effect.succeed(HttpServerResponse.setHeaders(response, {
++                        [MCP_SESSION_ID_HEADER]: session.id,
++                        [MCP_PROTOCOL_VERSION_HEADER]: protocol.protocolVersion
++                      }))
++                    )).pipe(Effect.as(initialized))
++                  })
++                ),
++                (session, exit) => exit._tag === "Success" ? Effect.void : session.release
++              )
+             })
+           }),
+           setLogLevel: stateful.setLogLevel,
+@@ -642,5 +709,7 @@ export const make = Effect.fnUntraced(function*(
+  * @internal
+  */
+ export const layer = (
+-  protocols: NonEmptyReadonlyArray<PublicMcpProtocol.AnyProtocolAdapter>
+-): Layer.Layer<ServerRuntime, Cause.IllegalArgumentError> => Layer.effect(ServerRuntime)(make(protocols))
++  protocols: NonEmptyReadonlyArray<PublicMcpProtocol.AnyProtocolAdapter>,
++  legacyStatelessProtocolVersion?: PublicMcpProtocol.StatefulProtocolVersion
++): Layer.Layer<ServerRuntime, Cause.IllegalArgumentError> =>
++  Layer.effect(ServerRuntime)(make(protocols, legacyStatelessProtocolVersion))
+diff --git a/src/cli/Param.ts b/src/cli/Param.ts
+index e88015d0..c24a7d81 100644
+--- a/src/cli/Param.ts
++++ b/src/cli/Param.ts
+@@ -3391,15 +3391,6 @@ const parseFlag: <A>(
+     return yield* new CliError.MissingOption({ option: name })
+   }
+ 
+-  if (providedValues.length > 1) {
+-    return yield* new CliError.InvalidValue({
+-      option: name,
+-      value: `${providedValues.length} occurrences`,
+-      expected: "at most 1 value",
+-      kind: "flag"
+-    })
+-  }
+-
+   const arg = providedValues[0]
+   const value = yield* Effect.mapError(
+     primitiveType.parse(arg),
+diff --git a/dist/rpc/RpcServer.d.ts b/dist/rpc/RpcServer.d.ts
+index f3ca46c..8107617 100644
+--- a/dist/rpc/RpcServer.d.ts
++++ b/dist/rpc/RpcServer.d.ts
+@@ -62,6 +62,7 @@ export declare const makeNoSerialization: <Rpcs extends Rpc.Any>(group: RpcGroup
+     readonly disableClientAcks?: boolean | undefined;
+     readonly concurrency?: number | "unbounded" | undefined;
+     readonly disableFatalDefects?: boolean | undefined;
++    readonly gracefulShutdown?: boolean | undefined;
+ }) => Effect.Effect<RpcServer<Rpcs>, never, Rpc.ToHandler<Rpcs> | Rpc.Middleware<Rpcs> | Scope.Scope>;
+ /**
+  * Runs an RPC server for a group using the current server `Protocol`, decoding
+@@ -109,6 +110,7 @@ export declare const make: <Rpcs extends Rpc.Any>(group: RpcGroup.RpcGroup<Rpcs>
+     readonly disableFatalDefects?: boolean | undefined;
+     readonly onRequest?: (<X, E, R>(effect: Effect.Effect<X, E, R>, request: Request<Rpcs>) => Effect.Effect<X, E, R>) | undefined;
+     readonly onDisconnect?: ((clientId: number) => Effect.Effect<void>) | undefined;
++    readonly gracefulShutdown?: boolean | undefined;
+ } | undefined) => Effect.Effect<never, never, Protocol | Rpc.ToHandler<Rpcs> | Rpc.Middleware<Rpcs> | Rpc.ServicesServer<Rpcs>>;
+ /**
+  * Provides a scoped layer that starts an RPC server for a group using the
+@@ -125,6 +127,7 @@ export declare const layer: <Rpcs extends Rpc.Any>(group: RpcGroup.RpcGroup<Rpcs
+     readonly concurrency?: number | "unbounded" | undefined;
+     readonly disableFatalDefects?: boolean | undefined;
+     readonly onDisconnect?: ((clientId: number) => Effect.Effect<void>) | undefined;
++    readonly gracefulShutdown?: boolean | undefined;
+ }) => Layer.Layer<never, never, Protocol | Rpc.ToHandler<Rpcs> | Rpc.Middleware<Rpcs> | Rpc.ServicesServer<Rpcs>>;
+ /**
+  * Creates a RPC server that registers a HTTP route with a `HttpRouter`.
+diff --git a/dist/rpc/RpcServer.js b/dist/rpc/RpcServer.js
+index 7d6b05b..cc4fe72 100644
+--- a/dist/rpc/RpcServer.js
++++ b/dist/rpc/RpcServer.js
+@@ -67,6 +67,7 @@ export const makeNoSerialization = /*#__PURE__*/Effect.fnUntraced(function* (gro
+   const spanPrefix = options.spanPrefix;
+   const concurrency = options.concurrency ?? "unbounded";
+   const disableFatalDefects = options.disableFatalDefects ?? false;
++  const gracefulShutdown = options.gracefulShutdown === true;
+   const services = yield* Effect.context();
+   const scope = Context.get(services, Scope.Scope);
+   const trackFiber = Fiber.runIn(Scope.forkUnsafe(scope, "parallel"));
+@@ -82,8 +83,10 @@ export const makeNoSerialization = /*#__PURE__*/Effect.fnUntraced(function* (gro
+         trackFiber(Effect.runForkWith(services)(endClient(client)));
+         continue;
+       }
+-      for (const fiber of client.fibers.values()) {
+-        fiber.interruptUnsafe(parent.id);
++      if (!gracefulShutdown) {
++        for (const fiber of client.fibers.values()) {
++          fiber.interruptUnsafe(parent.id);
++        }
+       }
+     }
+     if (clients.size === 0) {
+@@ -1075,12 +1078,13 @@ export const makeProtocolStdio = /*#__PURE__*/Effect.gen(function* () {
+         discard: true
+       }), requests);
+     }), Effect.sandbox, Effect.tapError(Effect.logError), Effect.retry(Schedule.spaced(500)), Effect.andThen(() => writeRequest(0, constEof)), Effect.forkScoped);
+-    yield* Stream.fromQueue(queue).pipe(Stream.run(stdio.stdout()), Effect.retry(Schedule.spaced(500)), Effect.onExit(exit => {
++    const outputFiber = yield* Stream.fromQueue(queue).pipe(Stream.run(stdio.stdout()), Effect.retry(Schedule.spaced(500)), Effect.onExit(exit => {
+       if (Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)) return Effect.void;
+       return Effect.forkDetach(Exit.isSuccess(exit) ? Fiber.interruptAs(fiber, undefined, Context.make(Runtime.InterruptExitCode, 0)) : Fiber.interrupt(fiber), {
+         startImmediately: true
+       });
+     }), Effect.forkScoped);
++    yield* Effect.addFinalizer(() => Queue.end(queue).pipe(Effect.andThen(Fiber.await(outputFiber)), Effect.asVoid));
+     return {
+       disconnects: yield* Queue.make(),
+       send: (_clientId, response) => write(response),
+diff --git a/src/rpc/RpcServer.ts b/src/rpc/RpcServer.ts
+index bd7c3de..7105c4a 100644
+--- a/src/rpc/RpcServer.ts
++++ b/src/rpc/RpcServer.ts
+@@ -116,6 +116,7 @@ export const makeNoSerialization: <Rpcs extends Rpc.Any>(
+     readonly disableClientAcks?: boolean | undefined
+     readonly concurrency?: number | "unbounded" | undefined
+     readonly disableFatalDefects?: boolean | undefined
++    readonly gracefulShutdown?: boolean | undefined
+   }
+ ) => Effect.Effect<
+   RpcServer<Rpcs>,
+@@ -132,6 +133,7 @@ export const makeNoSerialization: <Rpcs extends Rpc.Any>(
+     readonly disableClientAcks?: boolean | undefined
+     readonly concurrency?: number | "unbounded" | undefined
+     readonly disableFatalDefects?: boolean | undefined
++    readonly gracefulShutdown?: boolean | undefined
+   }
+ ) {
+   const enableTracing = options.disableTracing !== true
+@@ -140,6 +142,7 @@ export const makeNoSerialization: <Rpcs extends Rpc.Any>(
+   const spanPrefix = options.spanPrefix
+   const concurrency = options.concurrency ?? "unbounded"
+   const disableFatalDefects = options.disableFatalDefects ?? false
++  const gracefulShutdown = options.gracefulShutdown === true
+   const services = yield* Effect.context<Rpc.ToHandler<Rpcs> | Scope.Scope>()
+   const scope = Context.get(services, Scope.Scope)
+   const trackFiber = Fiber.runIn(Scope.forkUnsafe(scope, "parallel"))
+@@ -169,8 +172,10 @@ export const makeNoSerialization: <Rpcs extends Rpc.Any>(
+           trackFiber(Effect.runForkWith(services)(endClient(client)))
+           continue
+         }
+-        for (const fiber of client.fibers.values()) {
+-          fiber.interruptUnsafe(parent.id)
++        if (!gracefulShutdown) {
++          for (const fiber of client.fibers.values()) {
++            fiber.interruptUnsafe(parent.id)
++          }
+         }
+       }
+       if (clients.size === 0) {
+@@ -676,6 +681,7 @@ export const make: <Rpcs extends Rpc.Any>(
+         | (<X, E, R>(effect: Effect.Effect<X, E, R>, request: Request<Rpcs>) => Effect.Effect<X, E, R>)
+         | undefined
+       readonly onDisconnect?: ((clientId: number) => Effect.Effect<void>) | undefined
++      readonly gracefulShutdown?: boolean | undefined
+     }
+     | undefined
+ ) => Effect.Effect<
+@@ -697,6 +703,7 @@ export const make: <Rpcs extends Rpc.Any>(
+       | (<X, E, R>(effect: Effect.Effect<X, E, R>, request: Request<Rpcs>) => Effect.Effect<X, E, R>)
+       | undefined
+     readonly onDisconnect?: ((clientId: number) => Effect.Effect<void>) | undefined
++    readonly gracefulShutdown?: boolean | undefined
+   }
+ ) {
+   const {
+@@ -1064,6 +1071,7 @@ export const layer = <Rpcs extends Rpc.Any>(
+     readonly concurrency?: number | "unbounded" | undefined
+     readonly disableFatalDefects?: boolean | undefined
+     readonly onDisconnect?: ((clientId: number) => Effect.Effect<void>) | undefined
++    readonly gracefulShutdown?: boolean | undefined
+   }
+ ): Layer.Layer<
+   never,
+@@ -1640,7 +1648,7 @@ export const makeProtocolStdio = Effect.gen(function*() {
+       Effect.forkScoped
+     )
+ 
+-    yield* Stream.fromQueue(queue).pipe(
++    const outputFiber = yield* Stream.fromQueue(queue).pipe(
+       Stream.run(stdio.stdout()),
+       Effect.retry(Schedule.spaced(500)),
+       Effect.onExit((exit) => {
+@@ -1654,6 +1662,12 @@ export const makeProtocolStdio = Effect.gen(function*() {
+       }),
+       Effect.forkScoped
+     )
++    yield* Effect.addFinalizer(() =>
++      Queue.end(queue).pipe(
++        Effect.andThen(Fiber.await(outputFiber)),
++        Effect.asVoid
++      )
++    )
+ 
+     return {
+       disconnects: yield* Queue.make<number>(),

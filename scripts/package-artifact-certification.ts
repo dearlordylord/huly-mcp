@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto"
 import { builtinModules } from "node:module"
-import { createReadStream } from "node:fs"
+import { createReadStream, readFileSync } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createGunzip, gzipSync } from "node:zlib"
 
@@ -63,8 +64,24 @@ const executableBits = 0o111
 const executableMode = 0o755
 const bundlePath = "package/dist/index.cjs"
 const manifestPath = "package/package.json"
-const effectCohortMarker =
-  "effect@4.0.0_patch_hash=8f77f9bbb337b5fb1f625e1a77aea5eb46cc094c1adb5fe9e657a6b053ec9e7b/node_modules/effect/"
+const parseEffectPin = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      devDependencies: Schema.Struct({
+        effect: Schema.String.pipe(Schema.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u)))
+      })
+    })
+  )
+)
+
+export const expectedEffectCohort = () => {
+  const manifest = readFileSync(new URL("../package.json", import.meta.url), "utf8")
+  const version = parseEffectPin(manifest).devDependencies.effect
+  const patch = readFileSync(new URL(`../patches/effect@${version}.patch`, import.meta.url))
+  const hash = createHash("sha256").update(patch).digest("hex")
+  return { marker: `effect@${version}_patch_hash=${hash}/node_modules/effect/`, version }
+}
+
 const parseManifest = Schema.decodeUnknownSync(Schema.fromJsonString(PackageManifestSchema))
 
 const readArchive = (archivePath: string): Promise<ReadonlyArray<ArchiveEntry>> =>
@@ -139,10 +156,13 @@ export const certifyPackedArtifact = async (
       !launcherEntry.body.toString("utf8").includes(JSON.stringify(manifest.version)))
   )
     throw new Error("Packed launcher and application versions must match the manifest.")
-  if (!bundle.includes(effectCohortMarker)) {
-    throw new Error("Packed bundle does not contain the certified patched Effect 4.0.0 cohort marker.")
+  const { marker, version } = expectedEffectCohort()
+  if (!bundle.includes(marker)) {
+    throw new Error(`Packed bundle does not contain the certified patched Effect ${version} cohort marker.`)
   }
-  if (/effect@(?!4\.0\.0(?:\/|_))[0-9]|require\("effect\//u.test(bundle)) {
+  const effectPaths = bundle.matchAll(/effect@[^/"\s]+\/node_modules\/effect\//gu)
+  const unexpectedCohort = Array.from(effectPaths).some(([path]) => path !== marker)
+  if (unexpectedCohort || /require\("effect\//u.test(bundle)) {
     throw new Error("Packed bundle contains an unresolved or unexpected Effect dependency or import.")
   }
   const external = externalModules(bundle)

@@ -19,14 +19,14 @@ export const createRequestClientLifecycle = <A>(
   acquire: (signal: AbortSignal) => Promise<RequestClientLease<A>>
 ): RequestClientLifecycle<A> => {
   const acquisitionAbort = new AbortController()
-  let leasePromise: Promise<RequestClientLease<A>> | undefined
-  let closed = false
-  let closePromise: Promise<void> | undefined
+  let state:
+    | { readonly kind: "open"; lease?: Promise<RequestClientLease<A>> }
+    | { readonly kind: "closed"; readonly completion: Promise<void> } = { kind: "open" }
   let activeUsers = 0
   let resolveIdle: (() => void) | undefined
 
   const retain = (): (() => void) => {
-    if (closed) throw new Error("Request-scoped Huly clients are already closed")
+    if (state.kind === "closed") throw new Error("Request-scoped Huly clients are already closed")
     activeUsers++
     let released = false
     return () => {
@@ -38,27 +38,38 @@ export const createRequestClientLifecycle = <A>(
   }
 
   const resolve = async (): Promise<A> => {
-    if (closed) throw new Error("Request-scoped Huly clients are already closed")
-    leasePromise ??= acquire(acquisitionAbort.signal)
-    const lease = await leasePromise
-    if (closed) {
+    const current = state
+    if (current.kind === "closed") throw new Error("Request-scoped Huly clients are already closed")
+    if (current.lease === undefined) {
+      const pending = Promise.withResolvers<RequestClientLease<A>>()
+      // Acquisition can synchronously reenter resolve or close.
+      current.lease = pending.promise
+      try {
+        pending.resolve(acquire(acquisitionAbort.signal))
+      } catch (error) {
+        pending.reject(error)
+      }
+    }
+    return bundleWhileOpen(await current.lease)
+  }
+
+  const bundleWhileOpen = (lease: RequestClientLease<A>): A => {
+    if (state.kind === "closed") {
       throw new Error("Request-scoped Huly clients were closed during acquisition")
     }
     return lease.bundle
   }
 
   const close = (): Promise<void> => {
-    if (closePromise !== undefined) return closePromise
-    closed = true
-    acquisitionAbort.abort()
-    const pending = leasePromise
+    if (state.kind === "closed") return state.completion
+    const pending = state.lease
     const idle =
       activeUsers === 0
         ? Promise.resolve()
         : new Promise<void>((resolve) => {
             resolveIdle = resolve
           })
-    closePromise = idle.then(() =>
+    const completion = idle.then(() =>
       pending === undefined
         ? undefined
         : pending.then(
@@ -70,7 +81,10 @@ export const createRequestClientLifecycle = <A>(
             }
           )
     )
-    return closePromise
+    // Abort dispatch runs listeners synchronously.
+    state = { kind: "closed", completion }
+    acquisitionAbort.abort()
+    return completion
   }
 
   return { resolve, retain, close }

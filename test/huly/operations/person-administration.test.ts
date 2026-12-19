@@ -115,8 +115,7 @@ const socialIdentity = (overrides?: Partial<SocialIdentity>): SocialIdentity => 
 })
 
 const unverifiedSocialIdentity = (overrides?: Partial<SocialIdentity>): SocialIdentity => {
-  const { verifiedOn, ...unverified } = socialIdentity(overrides)
-  void verifiedOn
+  const { verifiedOn: _verifiedOn, ...unverified } = socialIdentity(overrides)
   return unverified
 }
 
@@ -136,8 +135,7 @@ const workspaceIdentity = (overrides?: Partial<SocialIdentity>): WorkspaceSocial
 }
 
 const workspaceUnverifiedIdentity = (overrides?: Partial<SocialIdentity>): WorkspaceSocialIdentity => {
-  const { verifiedOn, ...identity } = workspaceIdentity(overrides)
-  void verifiedOn
+  const { verifiedOn: _verifiedOn, ...identity } = workspaceIdentity(overrides)
   return identity
 }
 
@@ -155,16 +153,12 @@ const workspaceMember = (role: WorkspaceMemberInfo["role"]): WorkspaceMemberInfo
 })
 
 const personWithoutUuid = (): Person => {
-  const { personUuid, ...withoutUuid } = person()
-  void personUuid
+  const { personUuid: _personUuid, ...withoutUuid } = person()
   return withoutUuid
 }
 
 const sparsePerson = (): Person => {
-  const { avatarProps, birthday, personUuid, ...sparse } = person()
-  void avatarProps
-  void birthday
-  void personUuid
+  const { avatarProps: _avatarProps, birthday: _birthday, personUuid: _personUuid, ...sparse } = person()
   return sparse
 }
 

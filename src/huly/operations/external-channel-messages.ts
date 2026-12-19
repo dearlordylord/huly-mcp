@@ -151,15 +151,13 @@ const toTelegramMessageResult = (message: TelegramMessageProjection, markupUrlCo
     operation: "listExternalChannelMessages",
     entity: "Telegram message content"
   }).pipe(
-    Effect.map(
-      (contentMarkdown): TelegramExternalChannelMessage => ({
-        id: message._id,
-        contentMarkdown,
-        direction: message.incoming ? "incoming" : "outgoing",
-        sentOn: message.sendOn,
-        ...(message.attachments === undefined ? {} : { attachmentCount: message.attachments })
-      })
-    )
+    Effect.map((contentMarkdown): TelegramExternalChannelMessage => ({
+      id: message._id,
+      contentMarkdown,
+      direction: message.incoming ? "incoming" : "outgoing",
+      sentOn: message.sendOn,
+      ...(message.attachments === undefined ? {} : { attachmentCount: message.attachments })
+    }))
   )
 
 const listTelegramMessages = (

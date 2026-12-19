@@ -5,7 +5,6 @@ MCP_PACKAGE_NAME="@firfi/huly-mcp"
 CLI_PACKAGE_NAME="@firfi/huly-cli"
 RELEASE_BRANCH="master"
 CHANGES_DIR=".changeset"
-CHANGES_VERSION="2.30.0"
 EVIDENCE_WORKFLOW="prepare-release-evidence.yml"
 PACKAGE_SMOKE_WORKFLOW="package-smoke.yml"
 
@@ -205,10 +204,10 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 node_version="$(node -p 'process.versions.node')"
-if [[ "$node_version" != "22.22.2" && "$node_version" != "24.15.0" ]]; then
-  echo "Refusing production release under Node $node_version; expected 22.22.2 or 24.15.0." >&2
+if [[ "$node_version" != "22.23.5" && "$node_version" != "24.22.3" ]]; then
+  echo "Refusing production release under Node $node_version; expected 22.23.5 or 24.22.3." >&2
   echo "Run the release with the preferred certified runtime:" >&2
-  echo "  mise exec node@24.15.0 -- pnpm local-release" >&2
+  echo "  mise exec node@24.22.3 -- pnpm local-release" >&2
   exit 1
 fi
 
@@ -224,7 +223,7 @@ show_dist_tags "$CLI_PACKAGE_NAME" true
 
 pending_changeset="$(find "$CHANGES_DIR" -maxdepth 1 -type f -name "*.md" ! -name "README.md" -print -quit)"
 if [[ -n "$pending_changeset" ]]; then
-  pnpm dlx "@changesets/cli@$CHANGES_VERSION" version
+  pnpm exec changeset version
   pnpm sync-registry-metadata
   git add package.json packages/huly-cli/package.json server.json "$CHANGES_DIR"
   stage_if_exists CHANGELOG.md packages/huly-cli/CHANGELOG.md
@@ -274,7 +273,7 @@ if [[ "$cli_needs_publish" == "true" ]]; then
 fi
 
 if [[ "$mcp_needs_publish" == "true" || "$cli_needs_publish" == "true" ]]; then
-  npm_config_ignore_scripts=true pnpm dlx "@changesets/cli@$CHANGES_VERSION" publish
+  npm_config_ignore_scripts=true pnpm exec changeset publish
 fi
 
 release_tags=()

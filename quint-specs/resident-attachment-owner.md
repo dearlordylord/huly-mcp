@@ -30,8 +30,7 @@ Reproduce with:
 pnpm exec quint typecheck quint-specs/resident-attachment-owner_test.qnt
 pnpm exec quint test quint-specs/resident-attachment-owner_test.qnt
 pnpm exec quint run quint-specs/resident-attachment-owner.qnt \
-  --invariant=safety --max-samples=1000 --max-steps=40 --backend=typescript --seed=0x53e9f3644a225 \
-  --witnesses reserved adopted fenced finished defected released time_advanced renewed expired
+  --invariant=safety --max-samples=1000 --max-steps=40 --backend=typescript --seed=0x53e9f3644a225
 ```
 
 This is sampled model safety evidence, not exhaustive verification or a replay

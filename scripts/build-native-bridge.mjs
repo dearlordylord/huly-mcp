@@ -30,7 +30,7 @@ const targets = [
 ]
 await runFile("bash", [resolve("scripts/setup-native-toolchain.sh"), "--cargo", "zigbuild", "--release", "--locked", ...targets.flatMap(({ target }) => ["--target", target])], {
   cwd: source,
-  env: { ...process.env, CARGO_INCREMENTAL: "0" },
+  env: { ...process.env, CARGO_INCREMENTAL: "0", MACOSX_DEPLOYMENT_TARGET: "13.0" },
   maxBuffer: 1024 * 1024
 })
 await mkdir(destination, { recursive: true })

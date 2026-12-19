@@ -19,7 +19,7 @@ owned request state in the implementation.
 
 ## Reproducible checks
 
-The workspace pins `@informalsystems/quint` to `0.32.0` as a development dependency.
+The workspace pins `@informalsystems/quint` to `0.35.0` as a development dependency.
 
 ```bash
 pnpm verify:resident-model

@@ -774,8 +774,7 @@ describe("calendar meeting-room composition", () => {
       expect(plan.baseTarget._id).toBe("writer")
 
       const legacyPlan = yield* withClient(writerFixture.layer, (client) => {
-        const { getSocialIds, ...legacyClient } = client
-        void getSocialIds
+        const { getSocialIds: _getSocialIds, ...legacyClient } = client
         return prepareEventMeetingRoomUpdate(legacyClient, EventId.make("event-group"), locator("room-new"))
       })
       expect(legacyPlan.baseTarget._id).toBe("writer")

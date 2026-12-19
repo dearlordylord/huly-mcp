@@ -237,8 +237,7 @@ describe("external publication core", () => {
       })
     })
     expect(outOfDateRange.state).toBe("pending")
-    const { target: omittedTarget, ...withoutTarget } = base
-    void omittedTarget
+    const { target: _omittedTarget, ...withoutTarget } = base
     const fallbackTarget = projectExternalPublicationState(withoutTarget)
     expect(fallbackTarget.state).toBe("pending")
     if (persistedFailure.state === "failed") expect(persistedFailure.failureSummary).not.toContain("failed")

@@ -2,7 +2,7 @@
   "name": "huly-mcp-ralph-sandcastle-experiment",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.29.3",
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -10,19 +10,14 @@
     "run": "tsx run.ts"
   },
   "dependencies": {
-    "@ai-hero/sandcastle": "0.8.0",
-    "effect": "^3.19.15"
+    "@ai-hero/sandcastle": "0.14.1",
+    "effect": "^3.22.5"
   },
   "devDependencies": {
-    "@effect/vitest": "latest",
-    "@types/node": "^25.1.0",
-    "tsx": "^4.21.0",
-    "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
+    "@effect/vitest": "0.30.1",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
   }
 }

@@ -66,10 +66,7 @@ export const openGenerationRegistry = Effect.fn("openGenerationRegistry")(functi
           (handle) =>
             Effect.gen(function* () {
               const original = yield* inspectPrivateFile(handle, owner)
-              yield* registryIo(async () => {
-                await handle.writeFile(encoded, "utf8")
-                await handle.sync()
-              })
+              yield* registryIo(() => handle.writeFile(encoded, "utf8"))
               yield* registryIo(() => fs.link(join(temporary, "record.json"), file))
               let consumed = false
               const retire = Effect.uninterruptible(

@@ -93,13 +93,7 @@ export const withPublishedResidentAttachment = <A, E, R>(
           (handle) =>
             Effect.gen(function* () {
               const original = yield* inspectPrivateFile(handle, owner)
-              yield* Effect.tryPromise({
-                try: async () => {
-                  await handle.writeFile(encoded, "utf8")
-                  await handle.sync()
-                },
-                catch: fileFailure
-              })
+              yield* Effect.tryPromise({ try: () => handle.writeFile(encoded, "utf8"), catch: fileFailure })
               return yield* Effect.acquireUseRelease(
                 Effect.tryPromise({
                   try: () => fs.link(path.join(temporaryDirectory, RESIDENT_PUBLICATION_FILENAME), destination),
