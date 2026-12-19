@@ -34,9 +34,11 @@ const seed = Effect.gen(function* () {
 
 const clientLayer = HulyClient.layer.pipe(Layer.provide(HulyConfigService.layer))
 
-NodeRuntime.runMain(seed.pipe(
-  Effect.flatMap(Schema.encodeUnknownEffect(ResultSchema)),
-  Effect.tap((result) => Effect.sync(() => process.stdout.write(`${JSON.stringify(result)}\n`))),
-  Effect.provide(clientLayer),
-  Effect.scoped
-))
+NodeRuntime.runMain(
+  seed.pipe(
+    Effect.flatMap(Schema.encodeUnknownEffect(ResultSchema)),
+    Effect.tap((result) => Effect.sync(() => process.stdout.write(`${JSON.stringify(result)}\n`))),
+    Effect.provide(clientLayer),
+    Effect.scoped
+  )
+)
