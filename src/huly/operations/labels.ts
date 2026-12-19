@@ -107,13 +107,13 @@ export const removeIssueLabel = (
   params: RemoveLabelParams
 ): Effect.Effect<RemoveLabelResult, RemoveIssueLabelError, HulyClient> =>
   Effect.gen(function* () {
-    const { client, issue, project } = yield* findProjectAndIssue(params)
+    const { client, issue } = yield* findProjectAndIssue(params)
 
     const labelTitle = params.label.trim()
 
     const tagRefs = yield* client.findAll<TagReference>(
       tags.class.TagReference,
-      hulyQuery<TagReference>({ attachedTo: issue._id, attachedToClass: tracker.class.Issue })
+      hulyQuery<TagReference>({ attachedTo: issue._id, attachedToClass: tracker.class.Issue, collection: "labels" })
     )
 
     const matchingRef = tagRefs.find((r) => r.title.toLowerCase() === labelTitle.toLowerCase())
@@ -122,7 +122,9 @@ export const removeIssueLabel = (
       return yield* new TagNotFoundError({ identifier: labelTitle })
     }
 
-    yield* client.removeDoc(tags.class.TagReference, project._id, matchingRef._id)
+    for (const reference of tagRefs.filter((reference) => reference.tag === matchingRef.tag)) {
+      yield* client.removeDoc(tags.class.TagReference, reference.space, reference._id)
+    }
 
     return { identifier: IssueIdentifier.make(issue.identifier), labelRemoved: true }
   })
