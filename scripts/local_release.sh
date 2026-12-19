@@ -273,7 +273,7 @@ if [[ "$cli_needs_publish" == "true" ]]; then
 fi
 
 if [[ "$mcp_needs_publish" == "true" || "$cli_needs_publish" == "true" ]]; then
-  npm_config_ignore_scripts=true pnpm exec changeset publish
+  pnpm_config_ignore_scripts=true pnpm exec changeset publish
 fi
 
 release_tags=()
