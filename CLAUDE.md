@@ -2,6 +2,8 @@
 
 Rules are reflexive: when adding a rule, apply it immediately.
 
+Write project documentation, findings registers, workflow instructions and work notes in English.
+
 ## Legacy requires evidence
 
 Keep or introduce legacy behavior only for a demonstrated current requirement. Before preserving a compatibility path, name the concrete supported consumer that needs it, verify that need, and test whether an update or ordinary client restart resolves it. Apply especially strict scrutiny to every legacy proposal; hypothetical consumers, stale specifications and "just in case" are insufficient. When no current requirement remains, remove the legacy path and update its specification and tests together.

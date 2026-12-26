@@ -1,0 +1,297 @@
+{
+  "scope": "Persist accepted source reconciliation and reusable workflow; preserve unfinished work and remove temporary checkouts. No product compatibility fixes are claimed.",
+  "acceptedInventory": {
+    "capabilities": 3846,
+    "reviewedPackets": 304,
+    "verification": {
+      "pending": 3778,
+      "failed": 25,
+      "notApplicable": 43
+    },
+    "limitation": "Mappings are recorded behaviors, not distinct product features or successful runtime tests."
+  },
+  "portablePackage": {
+    "path": "baseline-v4",
+    "sourceBaselineSha256": "85fe762a87f4a60c5ca9a2e0ee5af5b81614f5a3060ea0cfb70aeaf97a9795bd",
+    "compressedEvidenceObjects": 1486,
+    "preCompressionFilesScanned": 1491,
+    "detectorSpansRedacted": 9,
+    "postRedactionFilesScanned": 1487,
+    "postRedactionFindings": 0
+  },
+  "matrix": {
+    "path": "feature-matrix.csv",
+    "rows": 3846,
+    "exactPortableBaselineFieldComparison": true,
+    "columns": [
+      "id",
+      "behavior",
+      "huly",
+      "platform",
+      "client",
+      "verification"
+    ]
+  },
+  "cleanup": {
+    "registeredWorktreesBefore": 66,
+    "registeredWorktreesAfter": 1,
+    "remainingBranch": "master",
+    "removedWorktreeReflogCommitIdsChecked": 306,
+    "allCheckedCommitIdsReachable": true,
+    "retainedHistoricalProofFilesSecretScanned": 42,
+    "historicalProofSecretFindings": 0,
+    "privateConfigs": "Only byte-identical duplicate backups were removed; canonical ignored credentials were preserved and not committed.",
+    "archiveSnapshots": [
+      {
+        "branch": "archive/worktree-cleanup-20261226/hulymcp-format-refresh",
+        "commit": "323bde15f3fff768aacecd82e17b064d6fe5341c",
+        "scope": "Certificate JSON changes"
+      },
+      {
+        "branch": "archive/worktree-cleanup-20261226/hulymcp-huly-cohort",
+        "commit": "97dbf589c4d0b654f0164b4d1f25a68566c91bee",
+        "scope": "Package/lockfile and SDK patch experiment"
+      },
+      {
+        "branch": "archive/worktree-cleanup-20261226/hulymcp-356",
+        "commit": "d36706343393d070eed3387ebbb144e9789db552",
+        "scope": "Issue 356 working notes"
+      }
+    ],
+    "archiveLimitation": "Snapshots preserve unfinished work; they are not reviewed product merges or qualified releases.",
+    "dockerAuditHelpers": "Four never-started audit helpers remain in Created state because bounded Docker removal requests hang on host bind handling. Hung audit clients were stopped. Application services and Docker daemon were not restarted.",
+    "rawLedgerBeforeCleanup": "25G reported by du -sh; not a measurement of physical disk space reclaimed.",
+    "rawLedgerPolicy": "Remove the external intermediate ledger only after the verified portable package is committed; preserve upstream Git sources and application configuration."
+  },
+  "linuxVerification": {
+    "clone": "/tmp/hulymcp-reconciliation-persist-verify",
+    "cloneType": "standalone shared clone; not a linked worktree",
+    "head": "affd8ff2bfe6330badc1e5d3a4f78e76dba285ae",
+    "node": {
+      "path": "/home/node/.local/share/mise/installs/node/24.22.3/bin/node",
+      "version": "v24.22.3",
+      "pnpmVersion": "10.29.3"
+    },
+    "dependencySetup": {
+      "command": "PATH=/home/node/.local/share/mise/installs/node/24.22.3/bin:$PATH pnpm install --frozen-lockfile",
+      "exitCode": 0,
+      "result": "711 packages installed; Husky prepare succeeded"
+    },
+    "hooks": {
+      "core.hooksPath": ".husky/_",
+      "enabled": true
+    },
+    "syncedFiles": [
+      "CLAUDE.md",
+      "package.json",
+      "scripts/run-quality-gate.ts",
+      "scripts/upstream-reconciliation/cli.mjs",
+      "scripts/upstream-reconciliation/model.mjs",
+      "scripts/upstream-reconciliation/review.mjs",
+      "scripts/upstream-reconciliation/closure-report.mjs",
+      "scripts/upstream-reconciliation/cli.test.mjs",
+      "scripts/upstream-reconciliation/closure-report.test.mjs"
+    ],
+    "checks": [
+      {
+        "command": "PATH=/home/node/.local/share/mise/installs/node/24.22.3/bin:$PATH pnpm test:upstream-reconciliation",
+        "exitCode": 0,
+        "tests": 21,
+        "passed": 21,
+        "failed": 0,
+        "executedIn": [
+          "canonical",
+          "linux clone"
+        ]
+      },
+      {
+        "command": "PATH=/home/node/.local/share/mise/installs/node/24.22.3/bin:$PATH pnpm exec oxlint scripts/upstream-reconciliation/{cli,model,review,closure-report,portable-check}.mjs scripts/upstream-reconciliation/{cli,closure-report}.test.mjs",
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 6,
+        "executedIn": "linux clone"
+      },
+      {
+        "command": "PATH=/home/node/.local/share/mise/installs/node/24.22.3/bin:$PATH node node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit",
+        "exitCode": 0,
+        "result": "no diagnostics",
+        "executedIn": "linux clone before mechanical lint-only edits"
+      },
+      {
+        "command": "PATH=/home/node/.local/share/mise/installs/node/24.22.3/bin:$PATH pnpm typecheck:effect",
+        "exitCode": 0,
+        "result": "1586 files checked; 0 errors, 0 warnings, 0 messages",
+        "executedIn": "linux clone before mechanical lint-only edits"
+      }
+    ],
+    "runnerFix": {
+      "scope": [
+        "scripts/upstream-reconciliation/model.mjs",
+        "scripts/upstream-reconciliation/cli.mjs",
+        "scripts/upstream-reconciliation/cli.test.mjs",
+        "scripts/upstream-reconciliation/portable-check.mjs",
+        "scripts/upstream-reconciliation/closure-report.mjs",
+        "scripts/upstream-reconciliation/closure-report.test.mjs"
+      ],
+      "behavior": "stored accepted baseline plan digest and receipt binding are validated before advance/check use; modified baseline is refused without mutation; mechanical lint fixes remove unused declaration and sort object destructuring",
+      "canonicalFocusedTests": {
+        "exitCode": 0,
+        "passed": 21,
+        "failed": 0
+      },
+      "linuxCloneFocusedTests": {
+        "exitCode": 0,
+        "passed": 21,
+        "failed": 0
+      },
+      "linuxCloneOxlint": {
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 6
+      },
+      "issue": "https://github.com/dearlordylord/huly-mcp/issues/363"
+    }
+  },
+  "independentReview": {
+    "schema": "independent-portable-reconciliation-review/v1",
+    "verdict": "PASS",
+    "scope": "Core runner, project workflow instructions, package quality-gate wiring, accepted portable baseline and isolated replay.",
+    "frozenPackage": {
+      "path": "docs/verification/upstream-reconciliation/baseline-v4",
+      "freezeSha256": "61a075101eb9bdbae442d5745eb4b0c9a0b4093a6425ec62003e1d8293105cdc",
+      "manifestSha256": "5292f8a29d4d8a18cd21750b13da67672dd5a926834fb8997e2752ac5c788d7a",
+      "portableBaselineSha256": "b0510f8e411cad9d41a885c612d7c8ebab95acab94310af3e5ea4c10b82ae713",
+      "referenceMapSha256": "5a5da7a7e9cacd9e7377b114d9287299097aabc382d512780d8cfe58227fa6ba",
+      "counts": {
+        "capabilities": 3846,
+        "packets": 304,
+        "originalEvidencePaths": 1490,
+        "compressedEvidenceObjects": 1486
+      }
+    },
+    "reviewedHashes": {
+      "scripts/upstream-reconciliation/cli.mjs": "019cd148f59ec7c58670d68b36beb94c399c9947461370e5184d3aab9b60e5f7",
+      "scripts/upstream-reconciliation/model.mjs": "b0f33056329771a2cfaaef123584d3d80074b93164aa197eb84d65db30b65ae0",
+      "scripts/upstream-reconciliation/review.mjs": "01be6f23b49461c4108e4523b607ad3cc15215d7e7176d6e4846dc7a32e32085",
+      "scripts/upstream-reconciliation/closure-report.mjs": "a78556354dc00dc5b3ad11539795692f40cee4997300dca4eb81f268598a4f44",
+      "scripts/upstream-reconciliation/cli.test.mjs": "d86440df5652593d0493548d28c78e38f1b38b8c4ee8acbf8b507d97975e9127",
+      "scripts/upstream-reconciliation/closure-report.test.mjs": "5d8172d9802fb5d4b1139e6f0efaf352a6203059d2df3063e3a7e740f4d0db97",
+      "scripts/upstream-reconciliation/portable-check.mjs": "4d209072e6bfad1cde8aed8a5f9273ed4e5693172b95b5bc9f3be7b64c4c5ecc",
+      "package.json": "e51bb9e069b493769ffdd4ee61de4b130174f103b6c43ab3769771e527376699",
+      "scripts/run-quality-gate.ts": "489e4212cd6ee77c7549f423614df3922a6077c48286e08ee94a0fd612870c65",
+      "CLAUDE.md": "03b2886956c73c82ec7077d0991b4dce8a8f6ea6aa3517296428e2ade1006aed"
+    },
+    "runnerReview": {
+      "baselineIntegrityRegression": "Pass. A reproduced tampered baseline is rejected by advance with Plan integrity mismatch and remains byte-identical; regression also verifies check refuses it.",
+      "priorFalseAcceptance": "Reproduced before fix: tampered prior snapshot advanced as zero packets and accept promoted it. Fixed in reviewed core.",
+      "suite": {
+        "command": "pnpm test:upstream-reconciliation",
+        "hostNode": "20.20.1 (engine warning only)",
+        "result": "21/21 passed",
+        "exitCode": 0
+      },
+      "isolatedSuite": {
+        "command": "node --test scripts/upstream-reconciliation/*.test.mjs",
+        "node": "24.22.2",
+        "result": "21/21 passed",
+        "exitCode": 0
+      }
+    },
+    "relocatedReplay": {
+      "containerId": "d03079fa85a591e3326a5dd79375cab4cbf6f0077d5809e96bb125f2b37b6293",
+      "image": "node:24-bookworm sha256:087a47239071fc43868067cccb9d68f1a2b30aeb0042a4bc4b687481820e0516",
+      "network": "none",
+      "projectPath": "/project",
+      "sourcePaths": [
+        "/sources/huly",
+        "/sources/platform",
+        "/sources/client"
+      ],
+      "absentOriginalPaths": [
+        "/workspace",
+        "/tmp/huly-platform-compat-upstream"
+      ],
+      "sourcePins": {
+        "huly": "a1dd19d4f7699e8b8d9e0dbeb610c7884b6255bc",
+        "platform": "a0f9483895740464c825fdd63b7bb95d8d7e7e9f",
+        "client": "affd8ff2bfe6330badc1e5d3a4f78e76dba285ae"
+      },
+      "command": "node scripts/upstream-reconciliation/portable-check.mjs /state/config.json",
+      "result": {
+        "advancePackets": 0,
+        "checkedPackets": 0,
+        "acceptedPackets": 0,
+        "capabilitiesRetained": 3846,
+        "evidenceObjectsVerified": 1486
+      },
+      "receiptEvidencePathJoin": {
+        "references": 15688,
+        "uniquePaths": 1366,
+        "unmapped": 0
+      }
+    },
+    "secretScan": {
+      "fullPackageMetadata": {
+        "scanner": "Gitleaks 8.30.0",
+        "result": "no findings",
+        "findings": 0
+      },
+      "frozenOriginals": {
+        "files": 1491,
+        "findings": 9,
+        "rule": "generic-api-key",
+        "action": "redacted in packaged copies only"
+      },
+      "frozenUncompressedPackagedCopies": {
+        "files": 1487,
+        "findings": 0
+      }
+    },
+    "acceptedStateComparison": "Root independently compared original and portable baseline: plan and all non-evidence fields unchanged; all 15,688 evidence references mapped exactly.",
+    "limitations": [
+      "Source reconciliation acceptance is not live product compatibility certification.",
+      "The isolated replay used pinned Git object databases and local runner operations only; it made no network or product calls."
+    ],
+    "blockers": []
+  },
+  "sourceRepositories": [
+    {
+      "name": "huly",
+      "origin": "https://github.com/hcengineering/platform.git",
+      "commit": "a1dd19d4f7699e8b8d9e0dbeb610c7884b6255bc"
+    },
+    {
+      "name": "platform",
+      "origin": "https://github.com/Platform-Collective/platform.git",
+      "commit": "a0f9483895740464c825fdd63b7bb95d8d7e7e9f"
+    },
+    {
+      "name": "client",
+      "origin": "https://github.com/dearlordylord/huly-mcp.git",
+      "commit": "affd8ff2bfe6330badc1e5d3a4f78e76dba285ae"
+    }
+  ],
+  "reproduction": {
+    "instructions": "Clone these repositories with the pinned commits and their ancestor history available. Configure their local paths as described in docs/upstream-reconciliation.md, then invoke the portable verifier from the client repository root. The archived source pins intentionally precede the persistence commit.",
+    "command": "node scripts/upstream-reconciliation/portable-check.mjs /local/config.json"
+  },
+  "sourceBaselineComparison": {
+    "sourceBaselineHashMatches": true,
+    "planUnchanged": true,
+    "allNonEvidenceReceiptFieldsUnchanged": true,
+    "evidenceReferencesRewrittenAndCompared": 15688
+  },
+  "finalExecutableSha256": {
+    "scripts/upstream-reconciliation/cli.mjs": "019cd148f59ec7c58670d68b36beb94c399c9947461370e5184d3aab9b60e5f7",
+    "scripts/upstream-reconciliation/cli.test.mjs": "d86440df5652593d0493548d28c78e38f1b38b8c4ee8acbf8b507d97975e9127",
+    "scripts/upstream-reconciliation/closure-report.mjs": "a78556354dc00dc5b3ad11539795692f40cee4997300dca4eb81f268598a4f44",
+    "scripts/upstream-reconciliation/closure-report.test.mjs": "5d8172d9802fb5d4b1139e6f0efaf352a6203059d2df3063e3a7e740f4d0db97",
+    "scripts/upstream-reconciliation/model.mjs": "b0f33056329771a2cfaaef123584d3d80074b93164aa197eb84d65db30b65ae0",
+    "scripts/upstream-reconciliation/portable-check.mjs": "4d209072e6bfad1cde8aed8a5f9273ed4e5693172b95b5bc9f3be7b64c4c5ecc",
+    "scripts/upstream-reconciliation/review.mjs": "01be6f23b49461c4108e4523b607ad3cc15215d7e7176d6e4846dc7a32e32085"
+  },
+  "freezeProvenance": "portable-package-freeze-v1.json records the original review input. Package data stayed unchanged; finalExecutableSha256 binds the final scripts after unused-local and destructuring-order lint corrections.",
+  "qualificationScope": "Focused reconciliation tests, direct native TypeScript and Effect diagnostics, staged secret scan, and isolated portability checks. No fresh whole-product compatibility certification is claimed.",
+  "archivedLogWhitespace": "Original historical logs were kept byte-for-byte. Whitespace checks pass for the other staged files; raw log whitespace was not rewritten.",
+  "independentReviewSourceSha256": "c49e5eb1a2e73198ea672f9acd4c595108e732bcf019175386bfcc6bff0c0bf2"
+}

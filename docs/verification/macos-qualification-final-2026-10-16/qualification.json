@@ -1,0 +1,109 @@
+{
+  "verdict": "PASS",
+  "issue": 293,
+  "issueState": "CLOSED, completed at2026-10-16T05:44:08Z (verified GitHub API)",
+  "merge": "90b700064ff8c253aee2d9b54fbabaca56b2620f",
+  "runtimeCandidate": "530153382fca2315e8914c412d802c40937979ec",
+  "environment": {
+    "macOS": "27.0 build26A428 arm64",
+    "node": "25.6.1 /opt/homebrew/bin/node",
+    "pnpm": "10.29.3",
+    "actualHost": "Codex app-server0.163.0",
+    "CLI": "0.51.1",
+    "MCP": "0.53.1",
+    "Huly": "localhost8087 test-workspace, authentication and reads"
+  },
+  "matrix": [
+    {
+      "id": "acceptance-1",
+      "result": "PASS",
+      "claim": "Explicit OS selection, retained backend, separate metadata, no plaintext native token",
+      "evidence": "macos-pr319-review-2026-10-16/qualification.log; upgrade-final.json"
+    },
+    {
+      "id": "acceptance-2",
+      "result": "PASS",
+      "claim": "Packed password login/save, native CLI and actual Codex stdio reads, replacement and logout",
+      "evidence": "macos-pr319-review-2026-10-16/qualification.log; 319-mcp-handshake/host-fixed2.log; 319-mcp-handshake/fixed-logout.log"
+    },
+    {
+      "id": "acceptance-3",
+      "result": "PASS",
+      "claim": "Denied import preserves credential; locked/unavailable CLI and actual Codex produce typed actionable failures; deletion refuses uncertain state",
+      "evidence": "macos-pr318-qualification-final-2026-10-15/qualification.log; macos-pr319-review-2026-10-16/locked-serial.log; macos-pr319-review-2026-10-16/unavailable-host.log"
+    },
+    {
+      "id": "acceptance-4",
+      "result": "PASS",
+      "claim": "Real macOS native CRUD, lock/unavailable and recovery, user-confirmed OS Cancel, local Huly CLI/Codex use",
+      "evidence": "macos-pr318-retest-2026-10-15/native-probe.log; macos-pr318-qualification-final-2026-10-15.md; macos-pr319-review-2026-10-16/qualification.log"
+    },
+    {
+      "id": "acceptance-5",
+      "result": "PASS",
+      "claim": "OS recommendation, file support and environment injection distinction documented; Windows unchanged",
+      "evidence": "docs/local-authentication.md at90b70006"
+    },
+    {
+      "id": "acceptance-6",
+      "result": "PASS",
+      "claim": "Existing native/file/environment configurations survive actual in-place code replacement; existing HTTP/config/parity checks pass",
+      "evidence": "upgrade-final.json; 319-mcp-handshake/check-all.log"
+    },
+    {
+      "id": "acceptance-7",
+      "result": "PASS",
+      "claim": "Schema/redaction/typed-error/ports standards and spec reviews found no remaining issues",
+      "evidence": "319-mcp-handshake/receipt.json"
+    },
+    {
+      "id": "acceptance-8",
+      "result": "PASS",
+      "claim": "Final local full gate5475 tests, all coverage>=99%, focused local-Huly native/file/env and actual host evidence, native macOS CI complete gate",
+      "evidence": "319-mcp-handshake/check-all.log; GitHub run38855704659 attempt2"
+    },
+    {
+      "id": "research-update-no-migration",
+      "result": "PASS",
+      "claim": "Both executable hashes changed in same installation; native/file credentials verified without login or backend/reference mutation",
+      "evidence": "upgrade-final.json"
+    },
+    {
+      "id": "research-os-prompts",
+      "result": "PASS",
+      "claim": "Observed OS Cancel and failed replacement preservation; OS-controlled prompts documented. No requirement or claim to suppress all system prompts",
+      "evidence": "macos-pr318-qualification-final-2026-10-15.md"
+    },
+    {
+      "id": "research-packaged-process",
+      "result": "PASS",
+      "claim": "Actual packaged CLI and Codex app-server same user/session, normal/locked/unavailable/after-upgrade access and diagnostic evidence",
+      "evidence": "host-upgrade-final.log; macos-pr319-review-2026-10-16/locked-host.log; macos-pr319-review-2026-10-16/unavailable-host.log"
+    },
+    {
+      "id": "research-session-and-secrets",
+      "result": "PASS",
+      "claim": "Same-user/session requirement and explicit injected environment alternative documented; native JSON contains only nonsecret refs, no native token/key cache",
+      "evidence": "docs/local-authentication.md at90b70006; macos-pr319-review-2026-10-16/qualification.log"
+    },
+    {
+      "id": "research-backend-sentinel",
+      "result": "PASS",
+      "claim": "Native metadata/backend shape, token/password file inspection, normal/failure preservation and recovery",
+      "evidence": "macos-pr319-review-2026-10-16/qualification.log; macos-pr318-qualification-final-2026-10-15.md"
+    }
+  ],
+  "qualificationMethod": "Combined receipts: unchanged native write/denial/fallback behaviors retain earlier executed evidence; changed unavailable deletion and diagnostic behavior requalified on319; final runtime requalified for normal Codex handshake and actual in-place executable replacement. Prior FAIL receipts remain historical and are not overwritten.",
+  "resolvedFindings": {
+    "F1": "Unavailable-keychain logout now fails, reference unchanged, restore recovers original credential.",
+    "F2": "Actual Codex shows diagnostic-only tool with recovery guidance for locked/unavailable/logged-out profile.",
+    "host-timeout": "Network acquisition deferred beyond handshake. Direct handshake1.05s, successful operation31.4s; actual post-upgrade host7.72s."
+  },
+  "limits": [
+    "Code replacement was real (both SHA256 changed) but package version labels stayed0.51.1/0.53.1. No claim about different Node signing identity.",
+    "OS prompt behavior remains controlled by macOS. Explicit user-confirmed Cancel is recorded; no exhaustive visual audit of every possible system prompt is claimed or required by clarified issue293.",
+    "Legacy uncertain retired-key cleanup fails conservatively and keeps the selected credential; preexisting discarded references cannot be reconstructed automatically.",
+    "No npm publication performed."
+  ],
+  "cleanup": "PASS: upgrade native/file credentials removed, profile metadata retained, owned test MCP registration disabled, original Keychain default/search list unchanged in final upgrade check."
+}

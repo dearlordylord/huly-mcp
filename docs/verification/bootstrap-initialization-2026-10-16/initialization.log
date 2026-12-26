@@ -1,0 +1,12 @@
+[PERF-init] {"name":"loadServerConfig","ms":26.849333}
+[PERF-init] {"name":"loadServerConfig","ms":49.98412499999995}
+[PERF-init] {"name":"loadServerConfig","ms":42.83304199999998}
+[PERF-init] {"name":"getWorkspaceToken","ms":56.05841699999996}
+[PERF-init] {"name":"createStorageClient","ms":0.028042000000027656}
+[PERF-init] {"name":"getWorkspaceToken","ms":63.960916999999995}
+[PERF-init] {"name":"createRestClient","ms":0.030333000000041466}
+[PERF-init] {"name":"getWorkspaceToken","ms":81.01650000000006}
+[PERF-init] {"name":"getAccountClient","ms":0.010416999999961263}
+[PERF-init] {"name":"createRestTxOperations","ms":1251.6470829999998}
+[PERF-init] {"name":"getCollaboratorClient","ms":0.02783399999998437}
+{"version":"instrumented","mode":"auto","handshakeMs":731.1444999999999,"firstReadMs":1484.25475,"warmReadMs":[22.488749999999982,25.755875000000287,19.142957999999908,21.162332999999762,27.571292000000085]}

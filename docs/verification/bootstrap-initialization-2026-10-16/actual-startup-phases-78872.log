@@ -1,0 +1,21 @@
+[PERF-wire] {"pid": 78875, "direction": "request", "method": "initialize", "ms": 7.614541100338101}
+[PERF-wire] {"pid": 78875, "direction": "response", "method": "initialize", "ms": 3533.8748750509694}
+[PERF-wire] {"pid": 78875, "direction": "request", "method": "tools/list", "ms": 3534.573083044961}
+[PERF-wire] {"pid": 78875, "direction": "response", "method": "tools/list", "ms": 3542.825375101529}
+[PERF-wire] {"pid": 78875, "direction": "request", "method": "resources/list", "ms": 3544.478416093625}
+[PERF-wire] {"pid": 78875, "direction": "request", "method": "resources/templates/list", "ms": 3544.568750075996}
+[PERF-wire] {"pid": 78875, "direction": "response", "method": "resources/templates/list", "ms": 3566.6212080977857}
+[PERF-init] {"name":"loadServerConfig","pid":78875,"ms":31.01825000000008}
+[PERF-init] {"name":"loadServerConfig","pid":78875,"ms":29.56750000000011}
+[PERF-init] {"name":"loadServerConfig","pid":78875,"ms":29.88241599999992}
+[PERF-init] {"name":"getWorkspaceToken","pid":78875,"ms":31.332875000000058}
+[PERF-init] {"name":"createStorageClient","pid":78875,"ms":0.1579580000002352}
+[PERF-init] {"name":"getWorkspaceToken","pid":78875,"ms":32.90462499999967}
+[PERF-init] {"name":"getAccountClient","pid":78875,"ms":0.015709000000242668}
+[PERF-init] {"name":"getWorkspaceToken","pid":78875,"ms":50.51783299999988}
+[PERF-init] {"name":"createRestClient","pid":78875,"ms":0.04062500000009095}
+[PERF-init] {"name":"createRestTxOperations","pid":78875,"ms":1336.1339169999997}
+[PERF-init] {"name":"getCollaboratorClient","pid":78875,"ms":0.044332999999824096}
+[PERF-wire] {"pid": 78875, "direction": "response", "method": "resources/list", "ms": 4995.420332998037}
+[PERF-wire] {"pid": 78875, "direction": "request", "method": "tools/call", "ms": 4998.431208077818}
+[PERF-wire] {"pid": 78875, "direction": "response", "method": "tools/call", "ms": 5030.4462080821395}

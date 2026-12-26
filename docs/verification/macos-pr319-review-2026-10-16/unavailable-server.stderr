@@ -1,0 +1,1 @@
+Huly MCP profile startup failed: Saved native credential is missing or its Keychain/Secret Service storage is unavailable. Restore access to the original OS storage and retry; the credential reference was retained. No file fallback was used. After recovery, restart this MCP server.

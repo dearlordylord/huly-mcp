@@ -1,0 +1,4 @@
+[PERF-wire] {"pid": 78869, "direction": "request", "method": "initialize", "ms": 6.466457969509065}
+[PERF-wire] {"pid": 78869, "direction": "response", "method": "initialize", "ms": 3511.5381659707054}
+[PERF-wire] {"pid": 78869, "direction": "request", "method": "tools/list", "ms": 3511.8159579578787}
+[PERF-wire] {"pid": 78869, "direction": "response", "method": "tools/list", "ms": 3533.2900000503287}

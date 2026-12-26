@@ -1,0 +1,11 @@
+{
+  "schema": "portable-upstream-reconciliation-baseline/v1",
+  "sourceBaselineSha256": "85fe762a87f4a60c5ca9a2e0ee5af5b81614f5a3060ea0cfb70aeaf97a9795bd",
+  "capabilities": 3846,
+  "packets": 304,
+  "uniqueOriginalPaths": 1490,
+  "uniqueObjects": 1486,
+  "sourceBytes": 549018405,
+  "redactions": 9,
+  "portableBaselineSha256": "b0510f8e411cad9d41a885c612d7c8ebab95acab94310af3e5ea4c10b82ae713"
+}

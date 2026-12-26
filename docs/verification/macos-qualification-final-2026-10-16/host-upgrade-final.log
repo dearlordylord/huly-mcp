@@ -1,0 +1,3 @@
+PASS connected to running Codex app-server and reloaded MCP config
+Host status: {"ms":7670.0761250000005,"data":[{"name":"huly-pr319-upgrade-final","status":"connected","error":null,"toolCount":606}]}
+PASS actual Codex business tool, ms=7720

@@ -1,0 +1,11 @@
+
+ RUN  v5.0.1 /private/tmp/hulymcp-macos-pr319
+
+··········MCP HTTP server listening on http://127.0.0.1:59952/mcp
+···········
+
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
+   Start at  01:07:19
+   Duration  12.87s (tests 49%, transform 35%, import 15%)
+

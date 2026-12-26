@@ -1,0 +1,89 @@
+{
+  "schema": "portable-evidence-redactions/v1",
+  "scanner": "Gitleaks 8.30.0, redacted report",
+  "findingsCount": 9,
+  "note": "Only packaged evidence copies were redacted; external originals were not changed.",
+  "findings": [
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/semantic-module-queue/unit-015/evidence.md",
+      "ruleId": "generic-api-key",
+      "line": 102,
+      "startColumn": 222,
+      "endColumn": 250,
+      "originalSha256": "bc97b98d5d3fdb347787a2279238fc7dc95b224c7fae42583eeb64545b1d0c2a",
+      "replacement": "[REDACTED:generic-api-key]"
+    },
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/semantic-module-queue/unit-040/evidence.md",
+      "ruleId": "generic-api-key",
+      "line": 48,
+      "startColumn": 91,
+      "endColumn": 133,
+      "originalSha256": "a12e8d9c5538190876af64c88c2e45461668efaf9716bbaa2f430a0841c0953d",
+      "replacement": "[REDACTED:generic-api-key]"
+    },
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/semantic-module-queue/unit-040/evidence.md",
+      "ruleId": "generic-api-key",
+      "line": 47,
+      "startColumn": 95,
+      "endColumn": 137,
+      "originalSha256": "a12e8d9c5538190876af64c88c2e45461668efaf9716bbaa2f430a0841c0953d",
+      "replacement": "[REDACTED:generic-api-key]"
+    },
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/semantic-module-queue/unit-040/evidence.md",
+      "ruleId": "generic-api-key",
+      "line": 23,
+      "startColumn": 91,
+      "endColumn": 133,
+      "originalSha256": "a12e8d9c5538190876af64c88c2e45461668efaf9716bbaa2f430a0841c0953d",
+      "replacement": "[REDACTED:generic-api-key]"
+    },
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/semantic-module-queue/unit-040/evidence.md",
+      "ruleId": "generic-api-key",
+      "line": 22,
+      "startColumn": 95,
+      "endColumn": 137,
+      "originalSha256": "a12e8d9c5538190876af64c88c2e45461668efaf9716bbaa2f430a0841c0953d",
+      "replacement": "[REDACTED:generic-api-key]"
+    },
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/wave-007-reconciliation/account-http-followup-independent-review/verdict.json",
+      "ruleId": "generic-api-key",
+      "line": 39,
+      "startColumn": 9,
+      "endColumn": 89,
+      "originalSha256": "8e174ae53c126204555c1c24986ef7ee3e92498b997a01071801a6fd265cbe3d",
+      "replacement": "[REDACTED:generic-api-key]"
+    },
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/wave-007-reconciliation/account-http-followup-independent-review/verdict.json",
+      "ruleId": "generic-api-key",
+      "line": 28,
+      "startColumn": 9,
+      "endColumn": 89,
+      "originalSha256": "8e174ae53c126204555c1c24986ef7ee3e92498b997a01071801a6fd265cbe3d",
+      "replacement": "[REDACTED:generic-api-key]"
+    },
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/wave-007-reconciliation/account-http-followup-independent-review/verdict.json",
+      "ruleId": "generic-api-key",
+      "line": 17,
+      "startColumn": 9,
+      "endColumn": 89,
+      "originalSha256": "8e174ae53c126204555c1c24986ef7ee3e92498b997a01071801a6fd265cbe3d",
+      "replacement": "[REDACTED:generic-api-key]"
+    },
+    {
+      "path": "/workspace/platform-selfhost-access/upstream-ledger/wave-007-reconciliation/localized-copy-qualification/completed-v2/packet-qualification.json",
+      "ruleId": "generic-api-key",
+      "line": 10,
+      "startColumn": 7,
+      "endColumn": 105,
+      "originalSha256": "82aac39cb650286cbbbb2b0a32226952c016691eab2d7c2087b32f773f169b8e",
+      "replacement": "[REDACTED:generic-api-key]"
+    }
+  ]
+}

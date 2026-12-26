@@ -1,0 +1,27 @@
+{
+  "candidate": "92ce675e0d758ddef18cbadb12e81175587ec95d",
+  "base": "4e761a076b24bebcfeb5d2316939cde5629dccdf",
+  "standardsFindings": 0,
+  "specFindings": 0,
+  "ci": "all green, including complete macOS gate",
+  "packedLoginReplacementInvalidReplacementRead": "passed,8 projects",
+  "unavailableCredentialLogoutAndRecovery": "passed",
+  "actualCodexUnavailableDiagnostic": "passed",
+  "normalCodexStart": "FAIL: fresh huly-pr319-recovered registration after full gate completed timed out handshake at29.999999916s; also failed during concurrent gate. Same known symptom as predecessor; cause not established.",
+  "lockedProbe": "Final fresh huly-pr319-locked host PASS: Keychain-specific diagnostic, CLI read refusal preserves metadata, original entry retained, unlock restores verified access. Earlier preparation/recovery attempts failed during concurrent gate and are retained in logs; intermediate reused cached host result is not credited.",
+  "packPreparation": "Initial premature pack had no bundles; repacked after build, all live tests use built tarballs.",
+  "qualityGate": {
+    "result": "PASS",
+    "files": 423,
+    "tests": 5472,
+    "coverage": {
+      "statements": 99.47,
+      "branches": 99,
+      "functions": 99.04,
+      "lines": 99.57
+    }
+  },
+  "decision": "Do not merge: user authorized merge only if all okay; actual intended host normal startup remains failing.",
+  "scope": "F1 unavailable logout and F2 actual Codex diagnostics passed; neither source review found blocking implementation issues. #293 remains open.",
+  "cleanup": "PASS: normal logout removed native entry/reference; disposable keychain removed; original default/search list restored; three test MCP registrations disabled with inert /usr/bin/false placeholders (running Codex retains config overlays); owned test servers terminated."
+}

@@ -1,0 +1,10 @@
+START locked real CLI and fresh actual-host checks
+PASS offline status in locked state
+{"scenario": "locked-cli-read", "exit": 1, "diagnostic": "{\"code\":\"INTEGRATION_FAILED\",\"message\":\"macOS Keychain access failed. Unlock the credential's Keychain and check the current OS user/session and search list, or explicitly inject complete environment credentials. macOS controls access prompts, including after updates. No file fallback was used.\",\"retryable\":false,\"hint\":\"Verify Huly URL, workspace, network access, and service availability.\"}", "metadataPreserved": true}
+{"scenario": "locked-actual-Codex", "exit": 0, "serverDiagnostic": "Huly MCP profile startup failed: macOS Keychain access failed. Unlock the credential's Keychain and check the current OS user/session and search list, or explicitly inject complete environment credentials. macOS controls access prompts, including after updates. No file fallback was used. After recovery, restart this MCP server.", "metadataPreserved": true}
+Recovery diagnostic: {
+  "verified": true,
+  "profile": "macos-pr319-completion"
+}
+{"scenario": "locked-restored", "exit": 0, "originalEntryExists": true}
+CLEANUP locked fixture removed; original default/search list restored

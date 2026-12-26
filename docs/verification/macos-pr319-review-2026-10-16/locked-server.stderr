@@ -1,0 +1,1 @@
+Huly MCP profile startup failed: macOS Keychain access failed. Unlock the credential's Keychain and check the current OS user/session and search list, or explicitly inject complete environment credentials. macOS controls access prompts, including after updates. No file fallback was used. After recovery, restart this MCP server.

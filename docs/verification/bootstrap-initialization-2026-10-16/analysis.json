@@ -1,0 +1,86 @@
+{
+  "scope": "Our Huly MCP process startup inside actual Codex; includes automatic MCP enumeration and first useful call. No Codex application changes.",
+  "runtimeBase": "938560796df0f6d868ecc6c1214adc0e66119569, draftPR320 with small optimizations; no production behavior changed in this investigation",
+  "actualProcessTrace": {
+    "instancesObservedDuringConfigReload": 10,
+    "instrumentation": "Separate per-launch stderr files; Node PID on every event. Transparent Python stdio relay adds startup overhead and SDK timing wrappers add small overhead. Earlier shared-file trace attempts were invalid due multiple writers and are not counted.",
+    "targetPid": 78875,
+    "initializeResponseMs": 3533.874875,
+    "toolListResponseMs": 3542.825375,
+    "resourceListRequestMs": 3544.478416,
+    "resourceListResponseMs": 4995.420333,
+    "sdkCreateRestTxOperationsMs": 1336.133917,
+    "firstBusinessToolResponseMs": 5030.446208,
+    "actualCodexOverallMs": 5218
+  },
+  "directSdkInitialization": {
+    "handshakeMs": 731.1445,
+    "firstReadMs": 1484.25475,
+    "createRestTxOperationsMs": 1251.647083,
+    "warmReadMs": [
+      22.48875,
+      25.755875,
+      19.142958,
+      21.162333,
+      27.571292
+    ]
+  },
+  "findings": [
+    {
+      "id": "eager-runtime",
+      "evidence": "src/mcp/tools/index.ts imports all604 Huly operations and constructs full tool/operation registries at import; server and builtin context modules depend on it. JSON schemas and SDK dependency graph initialize before serving MCP.",
+      "impact": "CPU and module-evaluation work repeats in every MCP process. In this reload10 contexts spawned processes simultaneously; startup CPU contention increases observed latency."
+    },
+    {
+      "id": "startup-resource-enumeration",
+      "evidence": "Actual Codex sends initialize, tools/list, resources/list and resources/templates/list before first business tool. resources/list invokes the shared client resolver.",
+      "impact": "Protocol handshake alone underestimates visible connection readiness. Automatic resource listing initializes authenticated clients and loads the workspace model."
+    },
+    {
+      "id": "workspace-model",
+      "evidence": "Pinned SDK createRestTxOperations calls getAccount(), then getModel(fullModel), then constructs TxOperations. Our adapter passes fullModel=true for authoritative metadata.",
+      "impact": "This stage alone took1.25\u20131.34s in measured runs. Config discovery/auth requests each took20\u201380ms."
+    }
+  ],
+  "priorityPlan": [
+    {
+      "order": 1,
+      "change": "Separate lightweight transport/profile/bootstrap and immutable catalog from executable Huly operation runtime; load operation implementation on demand.",
+      "successCriteria": [
+        "Measure actual Codex startup under the same parallel launch count.",
+        "Serve exact existing tools/schemas/filters and preserve unsupportedNode/config/profile diagnostics.",
+        "Measure first useful call as well; do not merely shift all delay from handshake into first operation."
+      ]
+    },
+    {
+      "order": 2,
+      "change": "Decouple startup resource catalog discovery from heavy workspace model initialization while preserving resource visibility and read semantics.",
+      "successCriteria": [
+        "Do not silently return an incomplete resource list.",
+        "Evaluate a lightweight supported project-list path or explicit asynchronous listing/update contract before changing defaults.",
+        "Keep full authoritative model for operations that rely on metadata."
+      ]
+    },
+    {
+      "order": 3,
+      "change": "Reduce repeated server discovery/auth work across Huly/storage/workspace only after the major stages are addressed.",
+      "successCriteria": [
+        "Preserve credential isolation, retry eviction and scope cleanup."
+      ]
+    }
+  ],
+  "status": "Investigation completed and root causes measured. Larger bootstrap redesign is not implemented by PR320; that PR remains a small preparatory optimization.",
+  "limits": [
+    "10 processes were observed during config reload in this active multi-context Codex session; no claim that every cold Codex launch creates10 processes.",
+    "Direct SDK and actual Codex measurements have different contention and instrumentation; not a before/after speedup comparison.",
+    "No Keychain tuning or credential cache involved in this trace; complete environment credentials injected privately by a launch wrapper."
+  ],
+  "cleanup": "Owned tracing MCP registrations disabled; no credential files or Keychain items created in this follow-up.",
+  "processCountExplanation": {
+    "loadedThreadsVerified": 10,
+    "observedMcpProcesses": 10,
+    "trigger": "The measurement harness called config/mcpServer/reload, a global refresh for loaded threads. Each loaded thread owns its MCP connection; stdio connections launch their own process. The10 processes match the10 loaded threads, including this thread.",
+    "importantLimit": "This was a global reload in a multi-thread session, not evidence that one Huly MCP process forks10 workers or every Codex startup necessarily launches10 processes.",
+    "officialReference": "https://learn.chatgpt.com/docs/app-server (config/mcpServer/reload, mcpServerStatus/list, thread/loaded/list)"
+  }
+}

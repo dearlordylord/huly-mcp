@@ -1,0 +1,3 @@
+PASS connected to running Codex app-server and reloaded MCP config
+Host status: {"ms":2786.017125,"data":[{"name":"huly-pr319-fixed-logout","status":"connected","error":null,"toolCount":1}]}
+PASS actual Codex actionable diagnostic: {"content":[{"type":"text","text":"Huly MCP profile startup failed: Selected Huly profile has no usable credentials. Run huly auth login for this profile or supply complete environment credentials. After recovery, restart this MCP server."}],"structuredContent":{"error":{"code":"PROFILE_CREDENTIALS_UNAVAILABLE","message":"Huly MCP profile startup failed: Selected Huly profile has no usable credentials. Run huly auth login for this profile or supply complete environment credentials. After recovery, restart this MCP server."}},"isError":true}

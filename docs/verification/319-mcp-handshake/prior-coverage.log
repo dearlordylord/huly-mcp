@@ -1,0 +1,196 @@
+
+> @firfi/huly-mcp@0.53.1 check-all /private/tmp/hulymcp-macos-pr319
+> tsx scripts/run-quality-gate.ts
+
+
+> @firfi/huly-mcp@0.53.1 verify-movement-fixtures /private/tmp/hulymcp-macos-pr319
+> node scripts/verify-movement-fixtures.mjs
+
+Verified 5 movement fixture scripts.
+
+> @firfi/huly-mcp@0.53.1 test:movement-process /private/tmp/hulymcp-macos-pr319
+> node --test --test-reporter=dot scripts/completion-evidence.test.mjs scripts/verify-movement-fixtures.test.mjs scripts/movement-artifact-hashes.test.mjs scripts/issue-tree-aggregates.test.mjs scripts/issue-tree-completion.test.mjs scripts/issue-tree-ledger.test.mjs scripts/integration-mcp-adapter.test.mjs scripts/issue-movement-concurrency/select-cases.test.mjs test/scripts/run-movement-certification.node.test.mjs
+
+....................
+....................
+....................
+....................
+....................
+....
+
+> @firfi/huly-mcp@0.53.1 verify:effect-cohort /private/tmp/hulymcp-macos-pr319
+> node scripts/verify-effect-cohort.mjs
+
+Verified exact Effect 4.0.0 dependency cohort and native tsgo 0.36.4 startup.
+
+> @firfi/huly-mcp@0.53.1 build /private/tmp/hulymcp-macos-pr319
+> pnpm build:mcp && pnpm build:cli
+
+
+> @firfi/huly-mcp@0.53.1 build:mcp /private/tmp/hulymcp-macos-pr319
+> PKG_VERSION=$(node -p "require('./package.json').version") NODE_ENGINE_REQUIREMENT=$(node -p "require('./package.json').engines.node") && esbuild src/launcher.ts --bundle --platform=node --format=cjs --log-level=warning --outfile=dist/index.cjs --external:ws --external:@napi-rs/keyring --external:dbus-next "--define:PKG_VERSION=\"$PKG_VERSION\"" "--define:NODE_ENGINE_REQUIREMENT=\"$NODE_ENGINE_REQUIREMENT\""
+
+
+> @firfi/huly-mcp@0.53.1 build:cli /private/tmp/hulymcp-macos-pr319
+> pnpm --filter @firfi/huly-cli build
+
+
+> @firfi/huly-cli@0.51.1 build /private/tmp/hulymcp-macos-pr319/packages/huly-cli
+> PKG_VERSION=$(node -p "require('./package.json').version") && esbuild src/index.ts --bundle --platform=node --format=cjs --log-level=warning --outfile=dist/index.cjs --external:ws --external:@napi-rs/keyring --external:dbus-next "--define:PKG_VERSION=\"$PKG_VERSION\""
+
+
+> @firfi/huly-mcp@0.53.1 typecheck /private/tmp/hulymcp-macos-pr319
+> pnpm typecheck:tsc && pnpm typecheck:effect
+
+
+> @firfi/huly-mcp@0.53.1 typecheck:tsc /private/tmp/hulymcp-macos-pr319
+> node node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit 2>&1 | grep -v ": suggestion TS" | { grep -E '^(src/|packages/|scripts/|test/|tsconfig\.json)' && exit 1 || exit 0; }
+
+
+> @firfi/huly-mcp@0.53.1 typecheck:effect /private/tmp/hulymcp-macos-pr319
+> effect-tsgo diagnostics --project tsconfig.json --strict --severity error,warning
+
+Checked 1231 files out of 1231 files. 
+0 errors, 0 warnings and 0 messages.
+
+> @firfi/huly-mcp@0.53.1 verify-schema-boundaries /private/tmp/hulymcp-macos-pr319
+> node scripts/verify-schema-boundaries.mjs
+
+
+> @firfi/huly-mcp@0.53.1 circular /private/tmp/hulymcp-macos-pr319
+> dpdm --no-warning --no-tree --no-progress --exit-code circular:1 --transform 'src/**/*.ts' 'packages/huly-cli/src/**/*.ts'
+
+- Start analyzing dependencies...
+✔ [715/715] Analyze done!
+• Circular Dependencies
+  ✅ Congratulations, no circular dependency was found in your project.
+
+
+> @firfi/huly-mcp@0.53.1 complexity /private/tmp/hulymcp-macos-pr319
+> oxlint -c oxlint.complexity.json src packages/huly-cli/src
+
+
+> @firfi/huly-mcp@0.53.1 verify-registry-metadata /private/tmp/hulymcp-macos-pr319
+> node scripts/sync-registry-metadata.mjs --check
+
+server.json is in sync with package.json
+
+> @firfi/huly-mcp@0.53.1 verify-registry-schema /private/tmp/hulymcp-macos-pr319
+> node scripts/verify-registry-schema.mjs
+
+server.json validates against https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json
+
+> @firfi/huly-mcp@0.53.1 verify-cli-integration-coverage /private/tmp/hulymcp-macos-pr319
+> node scripts/run-bundled.mjs scripts/verify-cli-integration-coverage.ts
+
+CLI live coverage is in sync: 19 behavior/risk cases, 121 directly exercised commands, 542 routes covered by shared operations plus adapter-class cases, 604 catalog routes, zero deferrals.
+
+> @firfi/huly-mcp@0.53.1 verify-sdk-parity /private/tmp/hulymcp-macos-pr319
+> node scripts/audit-sdk-parity.mjs
+
+PARTIAL: .reference/platform/models not found — skipping optional reference model area parity. Clone the Huly platform repo there to enable this check.
+SDK parity ledger covers 316 SDK model exports (covered: 137, gap: 55, ignored: 1, not-mcp-facing: 123) and 55 reference model areas
+
+> @firfi/huly-mcp@0.53.1 verify-readme /private/tmp/hulymcp-macos-pr319
+> tsx scripts/update-readme-tools.mjs --check
+
+✅ README.md is up to date with 604 native tools, 4 proxy tools, 47 categories, and 3 resource templates
+
+> @firfi/huly-mcp@0.53.1 verify-cli-readme /private/tmp/hulymcp-macos-pr319
+> node scripts/run-bundled.mjs scripts/update-cli-readme.ts --check
+
+
+> @firfi/huly-mcp@0.53.1 verify-cli-skill /private/tmp/hulymcp-macos-pr319
+> node scripts/run-bundled.mjs scripts/update-cli-skill.ts --check
+
+Huly CLI Agent Skill matches command and failure contracts.
+
+> @firfi/huly-mcp@0.53.1 verify-cli-skill-package /private/tmp/hulymcp-macos-pr319
+> node scripts/run-bundled.mjs scripts/verify-cli-skill-package.ts
+
+CLI tarball contains byte-identical generated Huly CLI Agent Skill files.
+
+> @firfi/huly-mcp@0.53.1 verify-cli-package-closure /private/tmp/hulymcp-macos-pr319
+> node scripts/run-bundled.mjs scripts/verify-cli-package-closure.ts
+
+CLI package closure verified: bundled shared registry plus the exact declared external runtime dependencies (@napi-rs/keyring, dbus-next, ws).
+
+> @firfi/huly-mcp@0.53.1 lint /private/tmp/hulymcp-macos-pr319
+> find src packages scripts test -name '*.ts' -print0 | xargs -0 oxlint --deny-warnings && dprint check && jscpd --silent src packages/huly-cli/src
+
+Duplications detection: Found [1m122[22m exact clones with [1m1116[22m(0.93%) duplicated lines in [1m704[22m (1 formats) files.
+
+> @firfi/huly-mcp@0.53.1 test:coverage /private/tmp/hulymcp-macos-pr319
+> vitest run --coverage
+
+
+ RUN  v5.0.1 /private/tmp/hulymcp-macos-pr319
+      Coverage enabled with v8
+
+······························MCP HTTP server listening on http://127.0.0.1:64241/mcp
+·MCP HTTP server listening on http://127.0.0.1:64246/mcp
+·MCP HTTP server listening on http://127.0.0.1:64249/mcp
+·MCP HTTP server listening on http://127.0.0.1:64255/mcp
+··MCP HTTP server listening on http://127.0.0.1:64260/mcp
+·MCP HTTP server listening on http://127.0.0.1:64266/mcp
+·MCP HTTP server listening on http://127.0.0.1:64270/mcp
+··MCP HTTP server listening on http://127.0.0.1:64278/mcp
+·MCP HTTP server listening on http://127.0.0.1:64281/mcp
+·MCP HTTP server listening on http://127.0.0.1:64284/mcp
+·MCP HTTP server listening on http://127.0.0.1:64288/mcp
+··MCP HTTP server listening on http://127.0.0.1:64293/mcp
+··MCP HTTP server listening on http://127.0.0.1:64297/mcp
+·MCP HTTP server listening on http://127.0.0.1:64303/mcp
+·MCP HTTP server listening on http://127.0.0.1:64305/mcp
+··MCP HTTP server listening on http://127.0.0.1:64307/mcp
+·MCP HTTP server listening on http://127.0.0.1:64312/mcp
+·MCP HTTP server listening on http://127.0.0.1:64317/mcp
+·MCP HTTP server listening on http://127.0.0.1:64322/mcp
+····MCP HTTP server listening on http://127.0.0.1:64331/mcp
+MCP HTTP server listening on http://127.0.0.1:64332/mcp
+···············{"phase":"bundle-ready","elapsedMilliseconds":0}
+{"phase":"connect-start","elapsedMilliseconds":1.6008750200271606}
+{"phase":"connect-ready","elapsedMilliseconds":105.09395897388458}
+{"phase":"list-start","elapsedMilliseconds":105.23345899581909}
+{"phase":"list-ready","elapsedMilliseconds":178.3891669511795}
+{"phase":"close-start","elapsedMilliseconds":178.57558405399323}
+{"phase":"closed","elapsedMilliseconds":183.7077499628067}
+·······················{"observerStatus":"recorded"}
+{"observerStatus":"unavailable"}
+·{"observerStatus":"unavailable"}
+{"observerStatus":"unavailable"}
+······················································································································································································································································MCP HTTP server listening on http://127.0.0.1:64478/mcp
+······················MCP HTTP server listening on http://127.0.0.1:64491/mcp
+MCP HTTP server listening on http://127.0.0.1:64494/mcp
+MCP HTTP server listening on http://127.0.0.1:64498/mcp
+MCP HTTP server listening on http://0.0.0.0:64501/mcp
+MCP HTTP server listening on http://127.0.0.1:64503/mcp
+MCP HTTP server listening on http://127.0.0.1:64504/mcp
+······························································································································································································································································································································································Warning: unknown toolset category "nonexistent_category_default_writer", ignoring. Valid categories: projects, issues, labels, tags, tag-categories, templates, comments, collaborators, milestones, documents, planner, drive, associations, hr, inventory, spaces, sdk-discovery, model-administration, security-administration, sequence-administration, storage, support, attachments, contacts, channels, mail, boards, views, cards, leads, recruiting, custom-fields, calendar, time tracking, preferences, approvals, search, activity, notifications, user-statuses, virtual-office, processes, workspace, workflow-statuses, workbench, task-management, test-management
+························································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································································
+
+ Test Files  424 passed (424)
+      Tests  5474 passed (5474)
+   Start at  01:22:03
+   Duration  73.52s (tests 47%, import 44%, transform 6%, worker 1%, setup 1%)
+
+ % Coverage report from v8
+
+=============================== Coverage summary ===============================
+Statements   : 99.45% ( 28311/28465 )
+Branches     : 98.99% ( 11969/12090 )
+Functions    : 99.02% ( 7579/7654 )
+Lines        : 99.55% ( 26038/26154 )
+================================================================================
+ERROR: Coverage for branches (98.99%) does not meet global threshold (99%)
+ ELIFECYCLE  Command failed with exit code 1.
+/private/tmp/hulymcp-macos-pr319/scripts/run-bounded-command.ts:274
+        reject(new Error(`${name} failed with ${signal ?? `exit ${code}`}`))
+               ^
+
+Error: Quality gate 'tests and coverage' failed with exit 1
+    at ChildProcess.<anonymous> (/private/tmp/hulymcp-macos-pr319/scripts/run-bounded-command.ts:274:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v25.6.1
+ ELIFECYCLE  Command failed with exit code 1.

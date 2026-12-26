@@ -1,0 +1,3 @@
+{"phase":"handshake","ms":1051.3245,"stderrBytes":0}
+{"phase":"tools","count":606,"ms":1306.216917}
+{"phase":"read","isError":false,"ms":31422.442042}

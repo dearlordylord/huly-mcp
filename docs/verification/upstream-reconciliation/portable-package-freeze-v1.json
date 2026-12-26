@@ -1,0 +1,41 @@
+{
+  "schema": "portable-upstream-reconciliation-review-freeze/v1",
+  "package": "docs/verification/upstream-reconciliation/baseline-v4",
+  "packageFiles": 1494,
+  "packageInventorySha256": "09b217a401ff9b1bbb0160ee049e7350ade948a54a995594093a77b4b5e5a589",
+  "packageManifestSha256": "5292f8a29d4d8a18cd21750b13da67672dd5a926834fb8997e2752ac5c788d7a",
+  "portableBaselineSha256": "b0510f8e411cad9d41a885c612d7c8ebab95acab94310af3e5ea4c10b82ae713",
+  "referenceMapSha256": "5a5da7a7e9cacd9e7377b114d9287299097aabc382d512780d8cfe58227fa6ba",
+  "capabilities": 3846,
+  "packets": 304,
+  "originalEvidencePaths": 1490,
+  "compressedEvidenceObjects": 1486,
+  "preCompressionScan": {
+    "path": "docs/verification/upstream-reconciliation/baseline-v4/pre-compression-secret-scan.json",
+    "sha256": "29663cd4f0c1ad72634705d849ce508ee301f0c51d2ad19b30c505c618630e42",
+    "files": 1491,
+    "findings": 9
+  },
+  "postRedactionScan": {
+    "path": "docs/verification/upstream-reconciliation/baseline-v4/post-redaction-secret-scan.json",
+    "sha256": "f79dcc2a725d05835ee0315bed1f2d4c40b765a53459a4746090a6a8d00e3800",
+    "files": 1487,
+    "findings": 0
+  },
+  "runnerDocumentationAndVerifierHashes": {
+    ".agents/skills/upstream-reconciliation/SKILL.md": "48aac1499c5c6d1d0d6f87cb9c89af0a4888819f7ef35295292f80e0d28f806b",
+    "docs/upstream-reconciliation.md": "921ed6061008613bd3e9e04a79a7527d5a9f738abb0fb5ed15fc611716012a55",
+    "docs/verification/upstream-reconciliation/functional-checkpoint.md": "8de352ffd738bb6f6d6f7c2c990858bf3ca1290f6c59ac75c81d249b570d5ec2",
+    "docs/verification/upstream-reconciliation/findings.md": "97974cc812deddc2fd495af5d0d91ba643d0b86852465006d625a19a3b7e7fe9",
+    "scripts/upstream-reconciliation/cli.mjs": "019cd148f59ec7c58670d68b36beb94c399c9947461370e5184d3aab9b60e5f7",
+    "scripts/upstream-reconciliation/cli.test.mjs": "d86440df5652593d0493548d28c78e38f1b38b8c4ee8acbf8b507d97975e9127",
+    "scripts/upstream-reconciliation/model.mjs": "b0f33056329771a2cfaaef123584d3d80074b93164aa197eb84d65db30b65ae0",
+    "scripts/upstream-reconciliation/portable-check.mjs": "3031dbe28de5ba444add2e33ea9b495e185264c7d85f2df22a74311b46c8da36"
+  },
+  "portableCheck": {
+    "result": "pass",
+    "advancePackets": 0,
+    "checkPackets": 0,
+    "isolatedAcceptPackets": 0
+  }
+}

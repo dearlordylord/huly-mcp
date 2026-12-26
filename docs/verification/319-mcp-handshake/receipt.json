@@ -1,0 +1,37 @@
+{
+  "base": "92ce675e0d758ddef18cbadb12e81175587ec95d",
+  "problem": "Normal stdio startup waited for all Huly network clients before MCP handshake, allowing endpoint delays to exceed Codex startup deadline.",
+  "fix": "Parse configuration once at startup and reuse the typed service; acquire network clients through existing operation resolver on demand.",
+  "regression": "Real HTTP endpoint receives zero requests during legacy/current handshake and listing, then receives requests for list_projects and returns a safe tool error. Old code failed with8/17 requests before discovery.",
+  "host": "Fresh actual Codex registrations fixed2/fixed3 connect and list_projects succeed at10.922/8.155 seconds. Direct SDK handshake1.051s,list1.306s,live read31.422s demonstrates network wait no longer delays handshake.",
+  "profileFailure": "Fresh actual Codex post-logout session exposes only diagnostic tool, actionable message,2.786 seconds.",
+  "review": {
+    "standards": 0,
+    "spec": 0
+  },
+  "qualityGate": {
+    "result": "PASS",
+    "files": 424,
+    "tests": 5475,
+    "coverage": {
+      "statements": 99.47,
+      "branches": 99,
+      "functions": 99.03,
+      "lines": 99.57
+    }
+  },
+  "limitations": [
+    "No claim that remote Huly operations become faster; their existing timeout/error behavior remains.",
+    "Legacy uncertain retired-key cleanup limitation from PR319 remains conservative and #293 is not automatically closed."
+  ],
+  "cleanup": "Owned native credential removed via CLI; test MCP entries disabled; no disposable keychain used in this retry. Temporary debug instrumentation only in throwaway build plugin, absent from source.",
+  "candidate": "53015338",
+  "earlierRuns": [
+    "Initial new regression red for both protocol versions.",
+    "Intermediate gates rejected complexity9, type-only import, branch coverage98.99; corrected without weakening gates.",
+    "One final-candidate run failed unchanged resistant-descendant test at5s; focused11/11 and full5475/5475 retry passed."
+  ],
+  "ci": "PASS all checks at530153382fca2315e8914c412d802c40937979ec, including macOS native-keychain complete gate on attempt2.",
+  "merge": "90b700064ff8c253aee2d9b54fbabaca56b2620f",
+  "mergedAt": "2026-10-16T05:44:07Z"
+}

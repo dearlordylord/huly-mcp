@@ -1,0 +1,51 @@
+
+ RUN  v5.0.1 /private/tmp/hulymcp-macos-pr319
+
+xx
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |boundaries| test/mcp/stdio-startup-network.test.ts > completes 2025-06-18 stdio discovery before connecting to Huly
+AssertionError: expected 8 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 8
+
+ ❯ test/mcp/stdio-startup-network.test.ts:54:24
+     52|       const listed = await client.listTools()
+     53|       expect(listed.tools.some((tool) => tool.name === "list_projects"…
+     54|       expect(requests).toBe(0)
+       |                        ^
+     55|       const result = await client.callTool({ name: "list_projects", ar…
+     56|       expect(requests).toBeGreaterThan(0)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |boundaries| test/mcp/stdio-startup-network.test.ts > completes 2026-07-28 stdio discovery before connecting to Huly
+AssertionError: expected 17 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 17
+
+ ❯ test/mcp/stdio-startup-network.test.ts:54:24
+     52|       const listed = await client.listTools()
+     53|       expect(listed.tools.some((tool) => tool.name === "list_projects"…
+     54|       expect(requests).toBe(0)
+       |                        ^
+     55|       const result = await client.callTool({ name: "list_projects", ar…
+     56|       expect(requests).toBeGreaterThan(0)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  01:06:56
+   Duration  8.08s (tests 94%, import 3%, transform 2%)
+

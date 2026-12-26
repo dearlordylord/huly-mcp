@@ -1,0 +1,14 @@
+{
+  "before": {
+    "huly-cli": "af724d5989cbb2b6efcf634e11c1e0586ed1a87f547700b70077691e5e0803e3",
+    "huly-mcp": "680e9263360d41b5649e17389a4a1c53b4a69311214c0d162d59b87ba79a3be0"
+  },
+  "after": {
+    "huly-cli": "9bc84cd9b74b4d6f4bf46419bc548e93107cfe5b4a5861bc8aea901484c71029",
+    "huly-mcp": "929cbe9d8be41502b980859bb639f42a6552f934e2f20c96330ecd0fe4b40663"
+  },
+  "nativeFileEnv": "PASS",
+  "profilesUnchanged": true,
+  "nativeReferenceUnchanged": true,
+  "projectCount": 8
+}
