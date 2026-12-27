@@ -6,7 +6,8 @@ const compiler = spawn(process.execPath, ["node_modules/@typescript/native/bin/t
 })
 
 createInterface({ input: compiler.stdout, crlfDelay: Infinity }).on("line", (line) => {
-  if (!/\(\d+,\d+\): suggestion TS\d+:/.test(line)) process.stdout.write(`${line}\n`)
+  const category = /(?:^|\(\d+,\d+\): )(\w+) TS\d+:/.exec(line)?.[1]
+  if (category !== "suggestion") process.stdout.write(`${line}\n`)
 })
 
 compiler.on("close", (status) => {
