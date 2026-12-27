@@ -39,7 +39,7 @@
     "build:mcp": "pnpm build:native && pnpm verify-tool-catalog && node scripts/build-mcp.mjs",
     "build:cli": "pnpm --filter @firfi/huly-cli build",
     "typecheck": "pnpm typecheck:tsc && pnpm typecheck:effect",
-    "typecheck:tsc": "node node_modules/@typescript/native/bin/tsc -p tsconfig.json --noEmit 2>&1 | grep -v \": suggestion TS\" | { grep -E '^(src/|packages/|scripts/|test/|tsconfig\\.json)' && exit 1 || exit 0; }",
+    "typecheck:tsc": "node scripts/typecheck-tsc.mjs",
     "typecheck:effect": "effect-tsgo diagnostics --project tsconfig.json --strict --severity error,warning",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
