@@ -1,5 +1,11 @@
 # @firfi/huly-mcp
 
+## 0.57.2
+
+### Patch Changes
+
+- Preserve native TypeScript compiler failures and retain error diagnostics containing suggestion-like text in the typecheck gate.
+
 ## 0.57.1
 
 ### Patch Changes
