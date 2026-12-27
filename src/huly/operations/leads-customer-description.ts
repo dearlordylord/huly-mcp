@@ -53,10 +53,7 @@ const customerDescriptionRef = Effect.fn("Lead.customerDescriptionRef")(function
   return (yield* customerMixinWriteAttributes(rawMixin)).customerDescription
 })
 
-const clearedPlan = (
-  customer: HulyCustomer,
-  existing: MarkupBlobRef | null | undefined
-): PreparedCustomerDescription =>
+const clearedPlan = (customer: HulyCustomer, existing: MarkupBlobRef | null | undefined): PreparedCustomerDescription =>
   existing === undefined || existing === null ? { _tag: "unchanged" } : { _tag: "clear", customer }
 
 export const prepareCustomerDescription = Effect.fn("Lead.prepareCustomerDescription")(function* (

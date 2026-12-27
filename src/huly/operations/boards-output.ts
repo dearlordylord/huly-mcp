@@ -79,17 +79,15 @@ export const boardCardDetail = (
     operation: "getBoardCard",
     entity: "board card description"
   }).pipe(
-    Effect.map(
-      (description): BoardCardDetail => ({
-        ...boardCardSummary(resolvedBoard, card, statusName, taskTypeName, assigneeName),
-        description,
-        members: memberNames.map((name) => PersonName.make(name)),
-        location: card.location || undefined,
-        cover: coverOrUndefined(card.cover),
-        startDate: card.startDate ?? undefined,
-        createdOn: card.createdOn
-      })
-    )
+    Effect.map((description): BoardCardDetail => ({
+      ...boardCardSummary(resolvedBoard, card, statusName, taskTypeName, assigneeName),
+      description,
+      members: memberNames.map((name) => PersonName.make(name)),
+      location: card.location || undefined,
+      cover: coverOrUndefined(card.cover),
+      startDate: card.startDate ?? undefined,
+      createdOn: card.createdOn
+    }))
   )
 
 export const descriptionFromMarkdown = (

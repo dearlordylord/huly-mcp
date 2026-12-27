@@ -138,10 +138,8 @@ const combineNavigation = (parts: ReadonlyArray<NavigationProjection | undefined
 const countNavigationItemsWithoutIds = (parts: ReadonlyArray<NavigationProjection | undefined>): Count =>
   Count.make(parts.reduce((count, part) => count + (part?.spaces ?? []).filter(({ id }) => id === undefined).length, 0))
 
-const compareApplicationAliases = (
-  left: WorkbenchApplicationAlias,
-  right: WorkbenchApplicationAlias
-): SortComparison => (left === right ? SORT_EQUAL : left < right ? SORT_BEFORE : SORT_AFTER)
+const compareApplicationAliases = (left: WorkbenchApplicationAlias, right: WorkbenchApplicationAlias): SortComparison =>
+  left === right ? SORT_EQUAL : left < right ? SORT_BEFORE : SORT_AFTER
 
 const applicationSummary = (
   application: ApplicationProjection,

@@ -188,6 +188,16 @@ describe("CLI input merging", () => {
     }
   })
 
+  it("uses the first repeated profile flag for connection selection", async () => {
+    const parsed = await runCliEffect(
+      parseCliCommandLine(getTool("list_issues"), cliCommandCatalog.list_issues, ["--profile=first", "--profile=last"])
+    )
+
+    expect(parsed.options.filter((option) => option._tag === "GlobalOption" && option.name === "profile")).toEqual([
+      { _tag: "GlobalOption", name: "profile", value: "first" }
+    ])
+  })
+
   it("preserves a text value that resembles an unknown long option", async () => {
     const invocation = await invoke("list_issues", ["--project", "--not-a-registered-option"])
 

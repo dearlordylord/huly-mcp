@@ -73,8 +73,13 @@ export interface PostHogTelemetryDependencies {
 }
 
 const defaultDependencies: PostHogTelemetryDependencies = {
-  createClient: () =>
-    new PostHog(POSTHOG_API_KEY, { host: "https://us.i.posthog.com", flushAt: 10, flushInterval: 60000 }),
+  createClient: () => {
+    const client = new PostHog(POSTHOG_API_KEY, { host: "https://us.i.posthog.com", flushAt: 10, flushInterval: 60000 })
+    // PostHog logs delivery failures to stderr unless an error listener handles them.
+    // Telemetry delivery must leave the CLI's JSON error stream intact.
+    client.on("error", () => {})
+    return client
+  },
   createSessionId: () => crypto.randomUUID(),
   writeDebug: (message) => {
     writeStderrLine(message)

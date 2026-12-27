@@ -329,8 +329,11 @@ const createTestLayerWithMocks = (config: MockConfig) => {
       // Apply sorting if specified in options
       const opts = options as { sort?: Record<string, number>; lookup?: Record<string, unknown> } | undefined
       const idFilter = queryField(query, "_id")
-      let result =
-        idFilter === undefined ? [...issues] : issues.filter((issue) => matchesQueryValue(issue._id, idFilter))
+      let result = issues.filter(
+        (issue) =>
+          (queryField(query, "space") === undefined || issue.space === queryField(query, "space")) &&
+          (idFilter === undefined || matchesQueryValue(issue._id, idFilter))
+      )
       if (opts?.sort?.modifiedOn !== undefined) {
         // SortingOrder.Descending = -1, Ascending = 1
         const direction = opts.sort.modifiedOn
@@ -422,6 +425,8 @@ const createTestLayerWithMocks = (config: MockConfig) => {
       const attachedToClassFilter = queryField(query, "attachedToClass")
       const filtered = tagReferences.filter(
         (tr) =>
+          (queryField(query, "space") === undefined || matchesQueryValue(tr.space, queryField(query, "space"))) &&
+          (queryField(query, "collection") === undefined || tr.collection === queryField(query, "collection")) &&
           (attachedToFilter === undefined || matchesQueryValue(tr.attachedTo, attachedToFilter)) &&
           tr.attachedToClass === attachedToClassFilter
       )
@@ -716,6 +721,7 @@ describe("listIssues", () => {
         const tagReferences = [
           makeTagReference({
             _id: docRef<TagReference>("tag-ref-bug"),
+            space: core.space.Workspace,
             attachedTo: labelledIssue._id,
             title: "Bug",
             color: 4
@@ -750,7 +756,12 @@ describe("listIssues", () => {
           issues: [otherIssue, matchingIssue],
           statuses,
           tagReferences: [
-            makeTagReference({ attachedTo: matchingIssue._id, title: "Needs Review", color: 6 }),
+            makeTagReference({
+              attachedTo: matchingIssue._id,
+              space: core.space.Workspace,
+              title: "Needs Review",
+              color: 6
+            }),
             makeTagReference({
               _id: docRef<TagReference>("tag-ref-other"),
               attachedTo: otherIssue._id,
@@ -770,6 +781,33 @@ describe("listIssues", () => {
         expect(result[0]?.labels).toEqual([{ title: "Needs Review", color: 6 }])
         expect(captureQuery.query?._id).toEqual({ $in: [matchingIssue._id] })
         expect(captureQuery.options?.limit).toBe(1)
+      })
+    )
+
+    it.effect("ignores foreign project labels and their malformed metadata", () =>
+      Effect.gen(function* () {
+        const project = makeProject()
+        const ownIssue = makeIssue()
+        const foreignIssue = makeIssue({
+          _id: docRef<HulyIssue>("foreign-issue"),
+          space: docRef<HulyProject>("foreign-project"),
+          identifier: "OTHER-1"
+        })
+        const malformed = makeTagReference({ attachedTo: foreignIssue._id, space: core.space.Workspace, title: "Bug" })
+        Reflect.deleteProperty(malformed, "title")
+        const diagnostics = yield* makeDiagnosticsScope
+        const result = yield* listIssues({ project: projectIdentifier("TEST"), label: "Bug" }).pipe(
+          Effect.provide(
+            createTestLayerWithMocks({
+              projects: [project],
+              issues: [ownIssue, foreignIssue],
+              tagReferences: [malformed]
+            })
+          ),
+          Effect.provideService(Diagnostics, diagnostics.service)
+        )
+        expect(result).toEqual([])
+        expect(yield* diagnostics.drainWarnings).toEqual([])
       })
     )
 
@@ -793,7 +831,7 @@ describe("listIssues", () => {
         )
 
         expect(result).toEqual([])
-        expect(captureQuery.query).toBeUndefined()
+        expect(captureQuery.query).toEqual({ space: project._id })
       })
     )
 
@@ -1499,6 +1537,7 @@ describe("getIssue", () => {
           tagReferences: [
             makeTagReference({
               _id: docRef<TagReference>("tag-ref-z-valid-color"),
+              space: core.space.Workspace,
               attachedTo: issue._id,
               title: "bug",
               color: 8
@@ -3171,12 +3210,13 @@ describe("addLabel", () => {
       })
     )
 
-    it.effect("returns labelAdded=false when label already attached (idempotent)", () =>
+    it.effect("returns labelAdded=false when workspace label already attached (idempotent)", () =>
       Effect.gen(function* () {
         const project = makeProject({ identifier: "TEST" })
         const issue = makeIssue({ identifier: "TEST-1", number: 1 })
         const existingTag = makeTagElement({ _id: "tag-existing" as Ref<TagElement>, title: "Bug" })
         const existingRef = makeTagReference({
+          space: core.space.Workspace,
           attachedTo: "issue-1" as Ref<Doc>,
           attachedToClass: tracker.class.Issue,
           title: "Bug",
@@ -3211,6 +3251,7 @@ describe("addLabel", () => {
         const project = makeProject({ identifier: "TEST" })
         const issue = makeIssue({ identifier: "TEST-1", number: 1 })
         const existingRef = makeTagReference({
+          space: core.space.Workspace,
           attachedTo: "issue-1" as Ref<Doc>,
           attachedToClass: tracker.class.Issue,
           title: "Bug"

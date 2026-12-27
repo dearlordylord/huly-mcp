@@ -69,10 +69,7 @@ const cardStatusEntry = (
         (status) => ({ status: status.id })
       )
 
-const cardAssigneeEntry = (
-  client: HulyClient["Service"],
-  params: UpdateBoardCardParams
-): CardUpdateEntry<"assignee"> =>
+const cardAssigneeEntry = (client: HulyClient["Service"], params: UpdateBoardCardParams): CardUpdateEntry<"assignee"> =>
   params.assignee === undefined
     ? Effect.succeed({})
     : params.assignee === null

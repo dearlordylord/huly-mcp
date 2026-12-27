@@ -30,10 +30,7 @@ const snapshotAbsentField = <T extends MeetingDocument, U extends object>(
   snapshot: U
 ): U | object => (absent ? (updateTouchesField(update, field) ? snapshot : {}) : {})
 
-const snapshotExternalParticipants = (
-  event: HulyEvent,
-  update: DocumentUpdate<HulyEvent>
-): DocumentUpdate<HulyEvent> =>
+const snapshotExternalParticipants = (event: HulyEvent, update: DocumentUpdate<HulyEvent>): DocumentUpdate<HulyEvent> =>
   event.externalParticipants === undefined
     ? {}
     : snapshotField(update, "externalParticipants", { externalParticipants: [...event.externalParticipants] })

@@ -119,17 +119,14 @@ export const listRecurringEvents = (
 
     const summaries = yield* Effect.all(
       events.map((event) =>
-        Effect.map(
-          Effect.all(event.rules.map(hulyRuleToRule)),
-          (rules): RecurringEventSummary => ({
-            eventId: EventId.make(event.eventId),
-            title: recurringEventTitle(event.title),
-            originalStartTime: Timestamp.make(event.originalStartTime),
-            rules,
-            timeZone: optionalTimeZoneId(event.timeZone),
-            modifiedOn: optionalTimestamp(event.modifiedOn)
-          })
-        )
+        Effect.map(Effect.all(event.rules.map(hulyRuleToRule)), (rules): RecurringEventSummary => ({
+          eventId: EventId.make(event.eventId),
+          title: recurringEventTitle(event.title),
+          originalStartTime: Timestamp.make(event.originalStartTime),
+          rules,
+          timeZone: optionalTimeZoneId(event.timeZone),
+          modifiedOn: optionalTimestamp(event.modifiedOn)
+        }))
       )
     )
 

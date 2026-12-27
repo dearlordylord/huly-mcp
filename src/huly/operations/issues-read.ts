@@ -317,7 +317,16 @@ export const listIssues = (
     const labelFilterContext =
       labelFilter === undefined
         ? undefined
-        : { index: yield* loadIssueLabelIndex(client, project._id), label: labelFilter }
+        : {
+            index: yield* loadIssueLabelIndex(
+              client,
+              project._id,
+              (yield* client.findAll<IssueWithLookup>(tracker.class.Issue, hulyQuery(query), {
+                projection: { _id: 1 }
+              })).map((issue) => issue._id)
+            ),
+            label: labelFilter
+          }
     const matchingIssueIds =
       labelFilterContext === undefined
         ? undefined

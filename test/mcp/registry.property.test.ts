@@ -108,15 +108,13 @@ const annotationsArbitrary = fc
     },
     { requiredKeys: [] }
   )
-  .map(
-    (annotations): ToolAnnotations => ({
-      ...(annotations.destructiveHint === undefined ? {} : { destructiveHint: annotations.destructiveHint }),
-      ...(annotations.idempotentHint === undefined ? {} : { idempotentHint: annotations.idempotentHint }),
-      ...(annotations.openWorldHint === undefined ? {} : { openWorldHint: annotations.openWorldHint }),
-      ...(annotations.readOnlyHint === undefined ? {} : { readOnlyHint: annotations.readOnlyHint }),
-      ...(annotations.title === undefined ? {} : { title: annotations.title })
-    })
-  )
+  .map((annotations): ToolAnnotations => ({
+    ...(annotations.destructiveHint === undefined ? {} : { destructiveHint: annotations.destructiveHint }),
+    ...(annotations.idempotentHint === undefined ? {} : { idempotentHint: annotations.idempotentHint }),
+    ...(annotations.openWorldHint === undefined ? {} : { openWorldHint: annotations.openWorldHint }),
+    ...(annotations.readOnlyHint === undefined ? {} : { readOnlyHint: annotations.readOnlyHint }),
+    ...(annotations.title === undefined ? {} : { title: annotations.title })
+  }))
 
 const toolDefinition = (name: string, inputSchema: object, annotations?: ToolAnnotations): ToolDefinition => ({
   ...createToolDefinition({

@@ -8,7 +8,7 @@ import { ColorCode, IssueId, NonEmptyString, TagReferenceId } from "../../domain
 import { IssueLabelMetadataDegradedWarningCode } from "../../domain/schemas/tool-warnings.js"
 import type { HulyClient, HulyClientError } from "../client.js"
 import { Diagnostics } from "../diagnostics.js"
-import { tags, tracker } from "../huly-plugins.js"
+import { core, tags, tracker } from "../huly-plugins.js"
 import { hulyQuery, type StrictDocumentQuery } from "./query-helpers.js"
 import { toRef } from "./sdk-boundary.js"
 
@@ -184,7 +184,7 @@ export const loadIssueLabelIndex = (
 
     const diagnostics = yield* Diagnostics
     const baseQuery: StrictDocumentQuery<TagReference> = {
-      space,
+      space: { $in: [space, core.space.Workspace] },
       attachedToClass: tracker.class.Issue,
       collection: "labels"
     }

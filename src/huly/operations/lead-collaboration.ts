@@ -184,15 +184,13 @@ export const listLeadLabelDefinitions = Effect.fn("LeadCollaboration.listLabelDe
 ) {
   const page = yield* listTagsPage({ targetClass: LEAD_LABEL_TARGET_CLASS, ...params })
   return {
-    labels: page.tags.map(
-      (label): ModuleLabelDefinition => ({
-        id: label.id,
-        title: label.title,
-        description: label.description,
-        color: label.color,
-        ...(label.refCount === undefined ? {} : { refCount: label.refCount })
-      })
-    ),
+    labels: page.tags.map((label): ModuleLabelDefinition => ({
+      id: label.id,
+      title: label.title,
+      description: label.description,
+      color: label.color,
+      ...(label.refCount === undefined ? {} : { refCount: label.refCount })
+    })),
     total: page.total,
     truncated: page.tags.length < page.total
   }

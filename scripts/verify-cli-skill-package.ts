@@ -50,7 +50,7 @@ const program = Effect.acquireUseRelease(
       if (pnpm === undefined) {
         return yield* new CliSkillPackageError({ message: "pnpm executable is unavailable." })
       }
-      yield* run(process.execPath, [pnpm, "--filter", "@firfi/huly-cli", "pack", "--pack-destination", directory])
+      yield* run(pnpm, ["--filter", "@firfi/huly-cli", "pack", "--pack-destination", directory])
       const fileNames = yield* Effect.tryPromise({
         try: () => fs.readdir(directory),
         catch: () => new CliSkillPackageError({ message: "Could not inspect packed CLI artifacts." })

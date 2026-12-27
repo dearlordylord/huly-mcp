@@ -131,11 +131,9 @@ const fieldBooleanOption = (
 ): Flag.Flag<ReadonlyArray<ParsedCliOption>> =>
   Flag.Boolean(optionName).pipe(
     Flag.withDefault(false),
-    Flag.map(
-      (value): ReadonlyArray<ParsedCliOption> => [
-        { _tag: "BooleanFieldOption", fieldName: field.fieldName, optionName, value }
-      ]
-    ),
+    Flag.map((value): ReadonlyArray<ParsedCliOption> => [
+      { _tag: "BooleanFieldOption", fieldName: field.fieldName, optionName, value }
+    ]),
     Flag.withDescription(fieldBooleanHelp(spec, rootSchema, field, required))
   )
 

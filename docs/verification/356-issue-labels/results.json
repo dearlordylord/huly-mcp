@@ -1,0 +1,27 @@
+{
+  "cli_duplicate_after": {
+    "identifier": "C356A-1",
+    "labels": []
+  },
+  "cli_duplicate_remove": {
+    "identifier": "C356A-1",
+    "labelRemoved": true
+  },
+  "mcp_duplicate_after": {
+    "identifier": "M356A-1",
+    "labels": [
+      {
+        "title": "mcp356-project",
+        "color": 0
+      },
+      {
+        "title": "mcp356-workspace",
+        "color": 0
+      }
+    ]
+  },
+  "mcp_duplicate_remove": {
+    "identifier": "M356A-1",
+    "labelRemoved": true
+  }
+}

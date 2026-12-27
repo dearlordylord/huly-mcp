@@ -1,0 +1,27 @@
+{
+  "baseCommit": "a768e20d",
+  "candidateCommit": "f26a8763",
+  "issue": "M356A-1",
+  "base": {
+    "labels": [],
+    "filteredIdentifiers": []
+  },
+  "candidate": {
+    "labels": [
+      {
+        "title": "mcp356-shell",
+        "color": 0
+      },
+      {
+        "title": "mcp356-workspace",
+        "color": 0
+      }
+    ],
+    "filteredIdentifiers": [
+      "M356A-1"
+    ]
+  },
+  "surface": "public MCP ordinary stdio",
+  "hulyVersion": "0.7.409 per integration setup, not independently established by this read",
+  "limitation": "Synthesized workspace attachment. Does not verify UI behavior or reported version 0.7.426."
+}

@@ -436,15 +436,13 @@ const templateChildCreateParams = (
     operation: "createIssueFromTemplate",
     entity: "issue template child description"
   }).pipe(
-    Effect.map(
-      (description): CreateIssueWithResolvedAssigneeParams => ({
-        project: params.project,
-        title: child.title,
-        priority: priorityToString(child.priority),
-        resolvedAssignee: null,
-        ...(description === undefined ? {} : { description })
-      })
-    )
+    Effect.map((description): CreateIssueWithResolvedAssigneeParams => ({
+      project: params.project,
+      title: child.title,
+      priority: priorityToString(child.priority),
+      resolvedAssignee: null,
+      ...(description === undefined ? {} : { description })
+    }))
   )
 
 const templateChildUpdate = (child: HulyIssueTemplateChild): DocumentUpdate<HulyIssue> => ({

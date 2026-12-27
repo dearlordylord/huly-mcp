@@ -1,5 +1,11 @@
 # @firfi/huly-cli
 
+## 0.55.1
+
+### Patch Changes
+
+- eac1636: Refresh runtime dependencies, including credential storage and telemetry, and update the build and test tooling.
+
 ## 0.55.0
 
 ### Minor Changes
