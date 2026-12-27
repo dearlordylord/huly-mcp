@@ -97,7 +97,7 @@
     "bench:resident-builds": "node scripts/bench-resident-builds.mjs",
     "setup:native": "bash scripts/setup-native-toolchain.sh",
     "reconcile:upstream": "node scripts/upstream-reconciliation/cli.mjs",
-    "test:upstream-reconciliation": "node --test scripts/upstream-reconciliation/*.test.mjs"
+    "test:upstream-reconciliation": "node --test --test-reporter=dot scripts/upstream-reconciliation/*.test.mjs"
   },
   "bin": {
     "huly-mcp": "./dist/index.cjs"
