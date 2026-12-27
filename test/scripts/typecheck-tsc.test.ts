@@ -40,7 +40,7 @@ describe("typecheck:tsc", { timeout: 15_000 }, () => {
   })
 
   it("reports errors outside the usual source directories", () => {
-    const result = runTypecheck('const value: "expected" = "text: suggestion TS1234: wrong"')
+    const result = runTypecheck('const value: "expected" = "text(1,2): suggestion TS1234: wrong"')
     expect(result.status).toBeGreaterThan(0)
     expect(result.stdout).toContain("error TS2322")
   })
