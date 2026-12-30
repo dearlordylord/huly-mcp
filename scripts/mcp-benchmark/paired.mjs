@@ -6,6 +6,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
 import { Schema } from "effect"
+import { encodePairedReport } from "./paired-report.mjs"
 import { packageVersions } from "./provenance.mjs"
 import { pairOrder, spread, TaskManifest, WorkerReport } from "./paired-tasks.mjs"
 
@@ -104,8 +105,11 @@ export const runPairs = async ({ root, baselineRoot, manifestPath, output, repet
     report.failures.push({ error: error.stack ?? String(error), phase: "paired driver" })
     throw error
   } finally {
-    await writeFile(output, JSON.stringify(report, null, 2) + "\n")
-    await rm(directory, { recursive: true, force: true })
+    try {
+      await writeFile(output, encodePairedReport(report) + "\n")
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
   }
 }
 

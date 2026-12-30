@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { Schema } from "effect"
+import { Call, Discovery } from "./schemas.mjs"
 
 const Name = Schema.NonEmptyString
 const Request = Schema.Struct({
@@ -56,7 +57,7 @@ export const WorkerReport = Schema.Struct({
     gap: Schema.optionalKey(Name),
     coldTiming: Schema.Array(Timing),
     timing: Schema.Array(Timing),
-    discovery: Schema.optionalKey(Schema.Record(Schema.String, Schema.Json)),
-    calls: Schema.Array(Schema.Record(Schema.String, Schema.Json))
+    discovery: Schema.optionalKey(Discovery),
+    calls: Schema.Array(Call)
   }))
 })

@@ -1,6 +1,6 @@
 import { PackageVersions } from "./provenance.mjs"
 import { Schema } from "effect"
-import { ClientKindSchema, ToolExposureModeSchema, ToolModeConfigSchema } from "../../src/mcp/tool-mode.js"
+import { ClientKindSchema, ToolExposureModeSchema, ToolModeConfigSchema } from "../../src/mcp/tool-mode.ts"
 
 const Count = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)))
 const Digest = Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-f0-9]{64}$/)))
@@ -31,7 +31,7 @@ const Profile = Schema.Struct({
   strict: Schema.Boolean,
   scoped: Schema.Boolean
 })
-const Discovery = Schema.Struct({
+export const Discovery = Schema.Struct({
   profile: Profile,
   exposure: Exposure,
   listedNames: Names,
@@ -43,7 +43,7 @@ const Discovery = Schema.Struct({
 const Read = Schema.StructWithRest(Schema.Struct({ method: Schema.String }), [
   Schema.Record(Schema.String, Schema.Json)
 ])
-const Call = Schema.Struct({
+export const Call = Schema.Struct({
   label: Schema.String,
   name: Schema.String,
   arguments: Schema.Record(Schema.String, Schema.Json),
