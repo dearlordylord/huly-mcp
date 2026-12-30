@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { createRequire } from "node:module"
@@ -130,7 +130,7 @@ test("expanded manifest keeps complete independent facts and production invocati
 })
 
 
-test("baseline bundle keeps old production and service identity with current observer contracts", async () => {
+test("baseline bundle canonicalizes aliased roots and keeps old production with current observer contracts", async () => {
   const { build } = createRequire(import.meta.url)("esbuild")
   const directory = await mkdtemp(path.join(tmpdir(), "paired-source-"))
   const root = path.join(directory, "candidate")
@@ -157,8 +157,12 @@ test("baseline bundle keeps old production and service identity with current obs
       import { Service, marker, cliMarker } from "./runtime.mjs"
       export const observation = { contract, marker, cliMarker, sameService: Service === FixtureService }
     `)
+    const rootAlias = path.join(directory, "candidate-alias")
+    const baselineAlias = path.join(directory, "baseline-alias")
+    await symlink(root, rootAlias, "dir")
+    await symlink(baselineRoot, baselineAlias, "dir")
     const outfile = path.join(directory, "baseline.cjs")
-    const bundle = async () => build({ entryPoints: [entry], outfile, bundle: true, platform: "node", format: "cjs", logLevel: "silent", plugins: [baselineSourcePlugin({ root, baselineRoot })] })
+    const bundle = async () => build({ entryPoints: [entry], outfile, bundle: true, platform: "node", format: "cjs", logLevel: "silent", plugins: [baselineSourcePlugin({ root: rootAlias, baselineRoot: baselineAlias })] })
     await bundle()
     assert.deepEqual(createRequire(import.meta.url)(outfile).observation, { contract: "current-only-contract", marker: "baseline", cliMarker: "baseline-cli", sameService: true })
     await put(root, "packages/huly-cli/src/new-cli.ts", 'export const newCli = "current-only-cli"')
