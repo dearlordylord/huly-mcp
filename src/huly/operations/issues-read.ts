@@ -64,7 +64,7 @@ type GetIssueError = HulyClientError | HulyDataInvalidError | ProjectNotFoundErr
 
 type IssueWithLookup = WithLookup<HulyIssue> & { $lookup?: { assignee?: Person } }
 
-const resolveStatusName = (statuses: ReadonlyArray<WorkflowStatus>, statusId: Ref<Status>): StatusName => {
+export const resolveStatusName = (statuses: ReadonlyArray<WorkflowStatus>, statusId: Ref<Status>): StatusName => {
   const statusDoc = statuses.find((s) => s._id === statusId)
   return statusDoc?.name ?? StatusName.make("Unknown")
 }
@@ -279,7 +279,7 @@ const issueDetailMetricFields = (issue: ScheduledIssue) => ({
 
 const issueDetailProjection = (
   issue: ScheduledIssue,
-  params: GetIssueParams,
+  project: ProjectIdentifier,
   statusName: string,
   person: Person | undefined,
   description: string | undefined,
@@ -298,7 +298,7 @@ const issueDetailProjection = (
     assignee: person?.name,
     ...issueDetailRelationshipFields(issue, person, component, milestone, creator),
     labels,
-    project: params.project,
+    project,
     ...issueDetailMetricFields(issue),
     modifiedOn: issue.modifiedOn,
     createdOn: issue.createdOn
@@ -399,38 +399,61 @@ export const listIssues = (
  */
 export const getIssue = (params: GetIssueParams): Effect.Effect<Issue, GetIssueError, HulyClient | Diagnostics> =>
   Effect.gen(function* () {
-    const requested = yield* findProjectWithStatuses(params.project)
-    const { client } = requested
-    const issue = yield* findIssueBySelector(client, requested.project, params.identifier, "workspace")
-    const { project, statuses } = yield* actualIssueWorkflow(requested, issue)
-    const statusName = resolveStatusName(statuses, issue.status)
-    const person = yield* loadIssueAssignee(client, issue)
-    const description = yield* loadIssueDescription(client, issue)
-
-    const labelIndex = yield* loadIssueLabelIndex(client, project._id, [issue._id])
-    const componentIndex = yield* loadIssueComponentIndex(client, project, [issue])
-    const milestoneIndex = yield* loadIssueMilestoneIndex(client, project, [issue])
-    const creatorIndex = yield* loadIssueCreatorIndex(client, [issue])
-    const milestone = milestoneForIssue(milestoneIndex, issue)
-    const creator = creatorForIssue(creatorIndex, issue)
-
-    const projected = issueDetailProjection(
-      issue,
-      { ...params, project: ProjectIdentifier.make(project.identifier) },
-      statusName,
-      person,
-      description,
-      labelsForIssue(labelIndex, issue._id),
-      componentForIssue(componentIndex, issue),
-      milestone,
-      creator
-    )
-    return yield* parseIssue(projected).pipe(
-      Effect.mapError(
-        (parseError) => new HulyDataInvalidError({ operation: "getIssue", entity: "issue", cause: parseError })
-      )
-    )
+    const resolved = yield* resolveIssueDetail(params)
+    return yield* readResolvedIssueDetail(resolved)
   })
+
+export const resolveIssueDetail = Effect.fn("resolveIssueDetail")(function* (
+  params: GetIssueParams
+): Effect.fn.Return<ResolvedIssueDetail, GetIssueError, HulyClient | Diagnostics> {
+  const requested = yield* findProjectWithStatuses(params.project)
+  const issue = yield* findIssueBySelector(requested.client, requested.project, params.identifier, "workspace")
+  const workflow = yield* actualIssueWorkflow(requested, issue)
+  return { ...workflow, issue }
+})
+
+// Internal authenticated SDK handles and workflow rows are retained for reads, never serialized.
+export interface ResolvedIssueDetail {
+  readonly client: HulyClient["Service"]
+  readonly issue: HulyIssue
+  readonly project: HulyProject
+  readonly statuses: ReadonlyArray<WorkflowStatus>
+}
+
+export const readResolvedIssueDetail = Effect.fn("readResolvedIssueDetail")(function* ({
+  client,
+  issue,
+  project,
+  statuses
+}: ResolvedIssueDetail): Effect.fn.Return<Issue, HulyClientError | HulyDataInvalidError, Diagnostics> {
+  const statusName = resolveStatusName(statuses, issue.status)
+  const person = yield* loadIssueAssignee(client, issue)
+  const description = yield* loadIssueDescription(client, issue)
+
+  const labelIndex = yield* loadIssueLabelIndex(client, project._id, [issue._id])
+  const componentIndex = yield* loadIssueComponentIndex(client, project, [issue])
+  const milestoneIndex = yield* loadIssueMilestoneIndex(client, project, [issue])
+  const creatorIndex = yield* loadIssueCreatorIndex(client, [issue])
+  const milestone = milestoneForIssue(milestoneIndex, issue)
+  const creator = creatorForIssue(creatorIndex, issue)
+
+  const projected = issueDetailProjection(
+    issue,
+    ProjectIdentifier.make(project.identifier),
+    statusName,
+    person,
+    description,
+    labelsForIssue(labelIndex, issue._id),
+    componentForIssue(componentIndex, issue),
+    milestone,
+    creator
+  )
+  return yield* parseIssue(projected).pipe(
+    Effect.mapError(
+      (parseError) => new HulyDataInvalidError({ operation: "getIssue", entity: "issue", cause: parseError })
+    )
+  )
+})
 
 const actualIssueWorkflow = Effect.fn("getIssue.actualWorkflow")(function* (
   requested: ProjectWorkflowData,

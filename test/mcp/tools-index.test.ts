@@ -52,12 +52,12 @@ const noopStorageClient: HulyStorageOperations = {
 }
 
 describe("CATEGORY_NAMES", () => {
-  it("preserves the certified 605-operation registry cardinality", () => {
-    expect(toolRegistry.definitions).toHaveLength(605)
-    expect(toolRegistry.tools.size).toBe(605)
-    expect(operationRegistry.definitions).toHaveLength(605)
-    expect(operationRegistry.operations.size).toBe(605)
-    expect(new Set(toolRegistry.definitions.map((tool) => tool.name)).size).toBe(605)
+  it("preserves the certified 606-operation registry cardinality", () => {
+    expect(toolRegistry.definitions).toHaveLength(606)
+    expect(toolRegistry.tools.size).toBe(606)
+    expect(operationRegistry.definitions).toHaveLength(606)
+    expect(operationRegistry.operations.size).toBe(606)
+    expect(new Set(toolRegistry.definitions.map((tool) => tool.name)).size).toBe(606)
   })
 
   it.effect("contains expected categories", () =>

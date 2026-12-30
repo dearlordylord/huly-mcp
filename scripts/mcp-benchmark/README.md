@@ -223,3 +223,17 @@ establish production latency, billed savings or real client-session behavior.
 receipt boundaries and the scoped campaign's quality-before-fixture sequencing.
 The discovery campaign also reuses the stock coordinator's receipt, fingerprint,
 lock, finite timeout and process-custody contracts.
+
+## Bounded issue context
+
+`candidate-working-context` checks the complete bounded result against the frozen standalone detail, comment, child and relation facts. It records one invocation with independently bounded sections and bounded SDK reads. The overflowing discussion comparison records a semantic gap: oldest-first standalone comments cannot retrieve the newest discussion window. The controls remain unchanged.
+
+Measure large bodies separately with:
+
+```bash
+node scripts/run-bundled.mjs scripts/mcp-benchmark/context-bodies.mjs --measure-context-bodies
+```
+
+This additive fixture retains one full discussion body and one full description of approximately 64 KiB each, checks all facts against four equivalent standalone reads, and reports UTF-8 bytes, tokenizer estimates, invocation counts and backend reads for each profile. It does not claim production latency or billed savings. Paired timing belongs to the final campaign driver.
+
+The executable live fixture is `bash scripts/integration_test_issue_context.sh`. It checks populated, truncated and moved stable-ID reads through fresh native and proxy SDK sessions plus CLI JSON/human output. It verifies inverse predicates, backend sort/limit behavior, and uses a private ownership ledger with bounded cleanup. Live execution remains pending the authorized final certification campaign.

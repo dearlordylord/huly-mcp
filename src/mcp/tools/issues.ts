@@ -1,4 +1,10 @@
 import {
+  GetIssueContextResultSchema,
+  getIssueContextParamsJsonSchema,
+  parseGetIssueContextParams
+} from "../../domain/schemas/issue-context.js"
+import { getIssueContext } from "../../huly/operations/issue-context.js"
+import {
   addIssueRelationParamsJsonSchema,
   listIssueRelationsParamsJsonSchema,
   parseAddIssueRelationParams,
@@ -118,13 +124,25 @@ export const issueTools = [
     {
       name: "get_issue",
       description:
-        "Retrieve full details for a Huly issue including markdown description, its creator as a stable Person reference { id, name?, email? } when resolvable, its assigned milestone as { id, label } when resolvable, and deterministic attached-label summaries with title and available color. Missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial creator or label metadata is omitted with one bounded tool warning. Use this to view issue content, comments, classification, or full metadata. identifier accepts a project-local identifier/number or stable issue ID; stable IDs resolve across the workspace after movement and return the actual project. The supplied project must exist.",
+        "Retrieve full details for a Huly issue including markdown description, its creator as a stable Person reference { id, name?, email? } when resolvable, its assigned milestone as { id, label } when resolvable, and deterministic attached-label summaries with title and available color. Missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial creator or label metadata is omitted with one bounded tool warning. Use this to view issue content, classification, or full metadata. Use get_issue_context for recent discussion, children, and dependencies. identifier accepts a project-local identifier/number or stable issue ID; stable IDs resolve across the workspace after movement and return the actual project. The supplied project must exist.",
       category: CATEGORY,
       inputSchema: getIssueParamsJsonSchema,
       resultSchema: GetIssueResultSchema
     },
     parseGetIssueParams,
     getIssue
+  ),
+  defineTool(
+    {
+      name: "get_issue_context",
+      description:
+        "Prepare to work on a Huly issue in one read-only call. Returns full issue details, newest comments displayed chronologically, compact children ordered by latest modification, and independent blockedBy, blocks, relations and documents groups. Every group contains items, effective limit and hasMore; row limits preserve full text. commentLimit defaults to 10; childLimit and relationLimit default to 20; each accepts 1–50. Relation limits apply independently to each group. Direct references retain stored order; inverse blocks use ascending stable ID. identifier accepts the same project-local identifier/number or workspace-wide stable ID as get_issue, including moved IDs; the supplied project must exist. All sections use the resolved issue and actual project under the caller identity. Unavailable reference metadata retains backend IDs with bounded warnings. Authorization and SDK failures fail the operation; an inverse lookup that cannot prove completeness within 200 candidates fails explicitly.",
+      category: CATEGORY,
+      inputSchema: getIssueContextParamsJsonSchema,
+      resultSchema: GetIssueContextResultSchema
+    },
+    parseGetIssueContextParams,
+    getIssueContext
   ),
   defineTool(
     {

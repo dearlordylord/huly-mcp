@@ -151,6 +151,7 @@ const DOMAIN_FAILURE_KIND_BY_TAG = {
   HulyClassNotFoundError: "lookup",
   HulyConnectionError: "integration",
   HulyDataInvalidError: "integration",
+  IssueContextIncompleteError: "integration",
   HulyEnumAmbiguousError: "ambiguity",
   HulyEnumInUseError: "conflict",
   HulyEnumNameConflictError: "conflict",

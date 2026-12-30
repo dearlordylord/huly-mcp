@@ -41,6 +41,11 @@ export const cliCommandCatalog = {
       ]
     }
   },
+  get_issue_context: {
+    path: ["issues", "context"],
+    positional: ["project", "identifier"],
+    description: "Get bounded issue working context"
+  },
   get_issue: { path: ["issues", "get"], positional: ["project", "identifier"], description: "Get an issue" },
   create_issue: {
     path: ["issues", "create"],

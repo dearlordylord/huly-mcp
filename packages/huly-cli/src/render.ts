@@ -1,4 +1,5 @@
-import { Console, Effect, Schema } from "effect"
+import { GetIssueContextResultSchema, type GetIssueContextResult } from "../../../src/domain/schemas/issue-context.js"
+import { Console, Effect, Option, Schema } from "effect"
 
 import { SupportedAttachmentImageTypeSchema } from "../../../src/domain/schemas/attachments.js"
 import { Count } from "../../../src/domain/schemas/shared.js"
@@ -198,7 +199,29 @@ const renderObjectSummary = (result: Record<string, unknown>, options: CliRender
     .join("\n")
 }
 
+const parseContext = Schema.decodeUnknownOption(GetIssueContextResultSchema)
+const renderIssueContext = (context: GetIssueContextResult): string => {
+  const groups = [
+    ["Comments", context.comments],
+    ["Children", context.children],
+    ["Blocked by", context.relations.blockedBy],
+    ["Blocks", context.relations.blocks],
+    ["Related issues", context.relations.relations],
+    ["Documents", context.relations.documents]
+  ] as const
+  return [
+    "Issue",
+    JSON.stringify(context.issue, null, JSON_INDENT_SPACES),
+    ...groups.map(
+      ([name, group]) =>
+        `${name} (${group.items.length} shown, limit ${group.limit}, ${group.hasMore ? "more available" : "complete"})\n${group.items.length === 0 ? "No results." : group.items.map((item) => JSON.stringify(item, null, JSON_INDENT_SPACES)).join("\n")}`
+    )
+  ].join("\n\n")
+}
+
 const renderHuman = (result: unknown, options: CliRenderOptions): string => {
+  const context = parseContext(result)
+  if (Option.isSome(context)) return renderIssueContext(context.value)
   if (Array.isArray(result) && result.every(isRecord)) return renderTable(result, options)
   if (isRecord(result)) return renderObjectSummary(result, options)
   return scalarText(result)

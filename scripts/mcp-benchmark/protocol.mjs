@@ -1,3 +1,4 @@
+import { GetIssueContextResultSchema } from "../../src/domain/schemas/issue-context.js"
 import { ListIssuesResultSchema } from "../../src/domain/schemas/issues-results.js"
 import assert from "node:assert/strict"
 import { Schema } from "effect"
@@ -14,6 +15,7 @@ const resultSchemas = {
   get_tool_schema: GetToolSchemaResultSchema,
   list_issues: ListIssuesResultSchema,
   get_issue: IssueSchema,
+  get_issue_context: GetIssueContextResultSchema,
   list_comments: ListCommentsResultSchema,
   list_issue_relations: ListIssueRelationsResultSchema
 }

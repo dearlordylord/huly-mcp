@@ -1,3 +1,4 @@
+import "./context-contracts.mjs"
 import "./compact-contracts.mjs"
 import assert from "node:assert/strict"
 import { test } from "node:test"

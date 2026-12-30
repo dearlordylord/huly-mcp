@@ -5,7 +5,14 @@
  */
 import { Schema } from "effect"
 
-import { MilestoneId, MilestoneIdentifier, MilestoneLabel, ProjectIdentifier } from "../domain/schemas/shared.js"
+import {
+  Count,
+  IssueId,
+  MilestoneId,
+  MilestoneIdentifier,
+  MilestoneLabel,
+  ProjectIdentifier
+} from "../domain/schemas/shared.js"
 
 /**
  * Issue not found in the specified project.
@@ -16,6 +23,15 @@ export class IssueNotFoundError extends Schema.TaggedError<IssueNotFoundError>()
 }) {
   override get message(): string {
     return `Issue '${this.identifier}' not found in project '${this.project}'`
+  }
+}
+
+export class IssueContextIncompleteError extends Schema.TaggedError<IssueContextIncompleteError>()(
+  "IssueContextIncompleteError",
+  { issueId: IssueId, candidateLimit: Count }
+) {
+  override get message(): string {
+    return `get_issue_context could not complete the blocks section for '${this.issueId}' after inspecting ${this.candidateLimit} inverse candidates. The inspected eligible rows cannot prove overflow. No partial context was returned. Use list_issue_relations for a focused complete relation read.`
   }
 }
 

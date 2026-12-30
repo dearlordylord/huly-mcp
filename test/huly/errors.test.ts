@@ -1321,6 +1321,8 @@ describe("Huly Errors", () => {
               return `storage-config:${error.field}`
             case "HulyConnectionError":
               return "connection"
+            case "IssueContextIncompleteError":
+              return `context-incomplete:${error.issueId}:${error.candidateLimit}`
             case "HulyDataInvalidError":
               return `data-invalid:${error.operation}:${error.entity}`
             case "HulyUnavailableError":
