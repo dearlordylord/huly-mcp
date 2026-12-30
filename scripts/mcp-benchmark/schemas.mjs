@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { ClientKindSchema, ToolExposureModeSchema, ToolModeConfigSchema } from "../../src/mcp/tool-mode.js"
 
 const Count = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)))
 const Digest = Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-f0-9]{64}$/)))
@@ -13,9 +14,9 @@ const WireFields = {
   responseSha256: Digest
 }
 const Exposure = Schema.Struct({
-  configuredMode: Schema.Literals(["auto", "proxy", "native"]),
-  resolvedMode: Schema.Literals(["proxy", "native"]),
-  clientKind: Schema.String,
+  configuredMode: ToolModeConfigSchema,
+  resolvedMode: ToolExposureModeSchema,
+  clientKind: ClientKindSchema,
   proxyOutputStrict: Schema.Boolean,
   visibleToolCount: Count,
   nativeVisibleToolCount: Count,
@@ -25,7 +26,7 @@ const Exposure = Schema.Struct({
 const Profile = Schema.Struct({
   name: Schema.String,
   client: Schema.String,
-  mode: Schema.Literals(["auto", "proxy", "native"]),
+  mode: ToolModeConfigSchema,
   strict: Schema.Boolean,
   scoped: Schema.Boolean
 })

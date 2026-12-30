@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { measurementRegressions } from "./comparison.mjs"
 import { loadFixture } from "./fixture.mjs"
 import { parseEnvelope, parseMeasuredDefinitions, parseMeasuredToolResponse, parseToolResponse } from "./protocol.mjs"
-import { StructuredMetric } from "./schemas.mjs"
+import { Report, StructuredMetric } from "./schemas.mjs"
 
 const envelope = (result) => JSON.stringify({ jsonrpc: "2.0", id: "benchmark-1", result })
 
@@ -114,4 +114,34 @@ test("serialized structured metrics require their digest", () => {
   const metrics = { utf8Bytes: 12, tokens: 3, sha256: "a".repeat(64) }
   assert.deepEqual(Schema.decodeUnknownSync(StructuredMetric)(metrics), metrics)
   assert.throws(() => Schema.decodeUnknownSync(StructuredMetric)({ utf8Bytes: 12, tokens: 3 }))
+})
+
+test("persisted report exposure rejects values outside production finite domains", () => {
+  const parseExposure = Schema.decodeUnknownSync(
+    Schema.fromJsonString(Report.fields.profiles.value.fields.discovery.fields.exposure)
+  )
+  const exposure = {
+    configuredMode: "auto",
+    resolvedMode: "proxy",
+    clientKind: "codex",
+    proxyOutputStrict: false,
+    visibleToolCount: 3,
+    nativeVisibleToolCount: 0,
+    proxyCandidateToolCount: 10,
+    proxyToolNames: ["search_tools", "get_tool_schema", "invoke_tool"]
+  }
+  assert.deepEqual(parseExposure(JSON.stringify(exposure)), exposure)
+  for (const [field, value] of [
+    ["clientKind", "unrecognized-client"],
+    ["configuredMode", "invalid-mode"],
+    ["resolvedMode", "auto"]
+  ]) {
+    assert.throws(() => parseExposure(JSON.stringify({ ...exposure, [field]: value })), undefined, field)
+  }
+  const parseProfile = Schema.decodeUnknownSync(
+    Schema.fromJsonString(Report.fields.profiles.value.fields.discovery.fields.profile)
+  )
+  const profile = { name: "test", client: "codex", mode: "auto", strict: false, scoped: false }
+  assert.deepEqual(parseProfile(JSON.stringify(profile)), profile)
+  assert.throws(() => parseProfile(JSON.stringify({ ...profile, mode: "invalid-mode" })))
 })
