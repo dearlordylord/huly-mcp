@@ -63,11 +63,48 @@ settings; email/password authentication remains available as a compatibility fal
 
 ## Tool Exposure Defaults
 
-By default (`HULY_TOOL_MODE=auto`), Huly MCP optimizes for current MCP clients by avoiding a 470-tool eager list. Exact `claude-code` sessions receive native Huly tools. Codex, Cursor, Windsurf, Copilot, OpenCode, Claude AI/Desktop-style clients, and unknown clients receive a small proxy surface: `list_tool_categories`, `search_tools`, `get_tool_schema`, and `invoke_tool`.
+By default (`HULY_TOOL_MODE=auto`), Huly MCP optimizes for current MCP clients by keeping the full registry out of the default eager list. Exact `claude-code` sessions receive native Huly tools. Codex, Cursor, Windsurf, Copilot, OpenCode, Claude AI/Desktop-style clients, and unknown clients receive a small proxy surface: `list_tool_categories`, `search_tools`, `get_tool_schema`, and `invoke_tool`.
 
 `search_tools` returns five concise matches by default and accepts `limit` from 1 through 50. Exact literal tool names return one scoped match. Spaced names such as `get issue` rank first, and searches still use full metadata. Previews retain mutation intent; use `get_tool_schema` for full descriptions and invoke directly when arguments are known.
 
 Exact native tool names still dispatch when a client calls them directly, but many clients only call tools returned by `tools/list`. Set `HULY_TOOL_MODE=native` to make every Huly tool appear first-class, or use `TOOLSETS` / `TOOLS` to pin frequently used native tools while keeping proxy discovery available.
+
+
+### Choosing an issue read
+
+| Need | Operation |
+| --- | --- |
+| Select issues with stable IDs and a small result | `list_issues` with `view: "compact"` |
+| Read creator, milestone and label summaries | `list_issues` with `view: "summary"` (the default) |
+| Read one issue's full details | `get_issue` |
+| Prepare to work on an issue | `get_issue_context`, including recent discussion, compact children and dependency groups |
+
+For open work, pass `state: "open"`; add an assignee in the same call. `state: "closed"` selects completed and cancelled categories. `state: "all"` applies no category filter. An explicit state cannot be combined with `status` or `statusCategory`. Lists return at most 50 rows by default, or 200 with an explicit limit; a limited list may be incomplete.
+
+When the tool and arguments are known, invoke directly. A proxy invocation for assigned open work is:
+
+```json
+{"toolName":"list_issues","arguments":{"project":"HULY","state":"open","assignee":"agent@example.com","view":"compact"}}
+```
+
+For bounded working context, invoke `get_issue_context` with:
+
+```json
+{"project":"HULY","identifier":"HULY-42","commentLimit":10,"childLimit":20,"relationLimit":20}
+```
+
+Each context group returns its effective `limit` and `hasMore`. Recent comments are selected newest first and displayed chronologically. Text bodies are preserved, so row limits do not bound response bytes. Stable issue IDs remain reusable after movement.
+
+Use `get_tool_schema` when input constraints are uncertain. Its default response includes the exact input schema and full description. Request `{"toolName":"list_issues","includeOutputSchema":true}` when you also need the complete registered output schema.
+
+The CLI uses the same operations:
+
+```bash
+huly issues list --project HULY --state open --assignee agent@example.com --view compact --json
+huly issues list --project HULY --view summary
+huly issues get HULY HULY-42 --json
+huly issues context HULY HULY-42 --comment-limit 10 --child-limit 20 --relation-limit 20
+```
 
 <details>
 <summary>Codex</summary>

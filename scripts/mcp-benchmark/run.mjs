@@ -11,6 +11,7 @@ import { assertEqual, assertSuccess, hash, tokenizerProvenance } from "./measure
 import { catalogFingerprint, makeRuntime, profiles } from "./runtime.mjs"
 import { addPathAccounting } from "./paths.mjs"
 import { schemaLookupBudget } from "./schema-lookup.mjs"
+import { packageVersions } from "./provenance.mjs"
 import { Report } from "./schemas.mjs"
 import { pairedListScenario, readScenarios, searchCases, summaryMetrics } from "./scenarios.mjs"
 
@@ -51,6 +52,7 @@ const runBenchmark = async () => {
     provenance: {
       sourceRevision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
       catalogSha256: catalogFingerprint(),
+      packageVersions: await packageVersions(),
       node: process.versions.node,
       platform: process.platform,
       arch: process.arch,

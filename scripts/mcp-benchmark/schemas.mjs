@@ -1,3 +1,4 @@
+import { PackageVersions } from "./provenance.mjs"
 import { Schema } from "effect"
 import { ClientKindSchema, ToolExposureModeSchema, ToolModeConfigSchema } from "../../src/mcp/tool-mode.js"
 
@@ -109,6 +110,7 @@ export const Report = Schema.Struct({
   control: Schema.Literal("mcp-discovery-issue-reads-v1"),
   provenance: Schema.Struct({
     sourceRevision: Schema.String,
+    packageVersions: Schema.optionalKey(PackageVersions),
     catalogSha256: Digest,
     node: Schema.String,
     platform: Schema.String,

@@ -1,3 +1,4 @@
+import { receiveTimed } from "./timing.mjs"
 import assert from "node:assert/strict"
 import { Context, Effect, Exit, Layer, References } from "effect"
 import { McpProtocol } from "effect/ai"
@@ -23,7 +24,7 @@ export const profiles = [
   { name: "strict-issues", client: "codex-cli", mode: "auto", strict: true, scoped: true }
 ]
 export const catalogFingerprint = () => hash(JSON.stringify(toolRegistry.definitions))
-export const makeRuntime = async (fixture, profile, { fail = false } = {}) => {
+export const makeRuntime = async (fixture, profile, { fail = false, observeTiming } = {}) => {
   const port = makeFixturePort(fixture, { fail })
   const context = await Effect.runPromise(
     Layer.build(Layer.merge(port.layer, HulyStorageClient.testLayer({}))).pipe(Effect.scoped)
@@ -81,7 +82,7 @@ export const makeRuntime = async (fixture, profile, { fail = false } = {}) => {
   const request = async (method, params) => {
     const actualParams = { ...params, _meta: meta }
     const envelope = { jsonrpc: "2.0", id: "benchmark-1", method, params: actualParams }
-    const response = await app.handler(
+    const receive = () => app.handler(
       new Request("http://benchmark.invalid/mcp", {
         method: "POST",
         headers: {
@@ -95,8 +96,11 @@ export const makeRuntime = async (fixture, profile, { fail = false } = {}) => {
       }),
       Context.make(References.MinimumLogLevel, "None")
     )
+    const { response, text } = observeTiming === undefined
+      ? await receive().then(async response => ({ response, text: await response.text() }))
+      : await receiveTimed(receive, sample => observeTiming({ method, ...sample }))
     assert.equal(response.status, 200, `HTTP protocol boundary ${method}`)
-    const { parsed, raw } = parseEnvelope(await response.text(), method)
+    const { parsed, raw } = parseEnvelope(text, method)
     return { result: parsed, raw, params: actualParams }
   }
   const call = async (name, args, { error = false, label = name } = {}) => {

@@ -31,6 +31,7 @@ interface QualityGate {
 const gates: ReadonlyArray<QualityGate> = [
   { args: ["verify-movement-fixtures"], name: "movement fixture preflight", timeout: MINUTE },
   { args: ["test:movement-process"], name: "movement process checks", timeout: MINUTE },
+  { args: ["test:discovery-process"], name: "discovery evidence checks", timeout: MINUTE },
   { args: ["test:upstream-reconciliation"], name: "upstream reconciliation process", timeout: MINUTE },
   { args: ["verify:effect-cohort"], name: "Effect dependency cohort", timeout: MINUTE },
   { args: ["build"], name: "build", timeout: TWO_MINUTES },

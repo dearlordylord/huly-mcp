@@ -166,3 +166,49 @@ The authored live fixture is `scripts/integration_test_issue_compact.sh`. Set
 It compares explicit summary/compact views and CLI JSON with and without each
 state selector, then checks the moved identity, human columns and help. Live
 execution is pending final certification under the combined campaign.
+
+## Advisory timing instrumentation
+
+`makeRuntime` accepts an optional `observeTiming` sink. It measures with the
+installed Effect Clock's monotonic nanoseconds from dispatch through complete
+HTTP response text receipt, before JSON parsing, codecs, tokenizer or wire size
+accounting. Failed receipts are retained. Timing remains separate from the
+repeatable serialization report and does not establish production latency or
+billed savings. The final paired driver must retain at least five alternating
+baseline/candidate repetitions, task equivalence, raw samples and failures.
+An instrumented baseline snapshot must identify its original source revision and
+exact instrumentation hashes; the frozen baseline must remain untouched.
+
+## Paired observational driver
+
+Run `pnpm bench:mcp:paired --baseline-root=/path/to/read-only-baseline --manifest=test/fixtures/mcp-benchmark/paired-tasks-v1.json --output=/path/to/paired.json`.
+The initial manifest covers discovery, schema lookup and known issue detail.
+Extend this manifest with the integrated open-list, compact and context component
+requests after their features land. Each task supplies shared expected facts and
+separate baseline/candidate request sequences and fact paths. Exact warning codes
+and error states are checked before the task contributes a timing summary. Record
+an explicit `gap` for newest comments unavailable through old bounded operations.
+The historical corpus, expectations and baseline JSON remain unchanged.
+
+The default is five paired repetitions, alternating which revision runs first.
+Each side starts in a fresh process. Raw per-request timings, separate cold
+`tools/list` receipt timings, wire/token/backend-read accounting, failures and
+per-task minimum/median/maximum milliseconds are retained. Set a finite worker
+hang guard with `--timeout-ms=120000`; repetitions below five are rejected.
+`accepted` stays false on any worker, semantic or source-freeze failure. Failed
+observations remain in the report and never contribute to timing summaries.
+
+For a Git archive without `.git`, pass `--baseline-revision=<full-source-SHA>`.
+The driver verifies every baseline source/package/lock byte against that revision's
+Git objects available in the candidate checkout before and after the run. It
+bundles the same instrumented harness against each source tree without writing
+the baseline. Provenance includes exact source and harness hashes, bundle hashes,
+control and manifest hashes, package versions and the original source revisions.
+The snapshot is observational instrumentation, not a replacement frozen baseline.
+These injected-fixture measurements are advisory offline evidence and cannot
+establish production latency, billed savings or real client-session behavior.
+
+`pnpm test:discovery-process` tests fact rejection, alternating order, timing
+receipt boundaries and the scoped campaign's quality-before-fixture sequencing.
+The discovery campaign also reuses the stock coordinator's receipt, fingerprint,
+lock, finite timeout and process-custody contracts.

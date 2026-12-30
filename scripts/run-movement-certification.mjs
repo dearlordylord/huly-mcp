@@ -172,7 +172,9 @@ export const parseArguments = args => {
   if (parsed.has('--deadline') || parsed.has('--per-suite-timeout-ms') || parsed.has('--run')) selectedPolicy(deadline, perSuiteTimeoutMs)
   return { mode: parsed.has('--run') ? 'run' : 'plan', stateDir: parsed.get('--state-dir'), deadline, perSuiteTimeoutMs, diagnostic: parsed.get('--diagnostic'), prepare: parsed.get('--prepare') }
 }
-const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mode, prepare, root, stateDir, time, environment = process.env }, ownership) => {
+const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mode, prepare, root, stateDir, time, environment = process.env, suiteInventory = suites }, ownership) => {
+  const suites = Schema.decodeUnknownSync(Schema.Array(Schema.NonEmptyString))(suiteInventory)
+  if (suites.length === 0 || new Set(suites).size !== suites.length || suites.some(suite => !/^[a-z_]+$/.test(suite))) throw new Error('Invalid certification suite inventory')
   stateDir = path.resolve(stateDir)
   const stateFile = path.join(stateDir, 'campaign.json'), receiptFile = path.join(stateDir, 'receipts.jsonl')
   const prior = await optionalFile(stateFile)
@@ -211,6 +213,7 @@ const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mod
       return { exit: 1, expired: false, plan: [], preflight: 'full-matrix-required' }
     if (!inspectPriorEnvironment(environment).supported) return { exit: 1, expired: false, plan: [], preflight: 'unsupported-prior-environment' }
     const sourceBaseline = await fingerprintSuite(root, suites[0], prepare, false, environment)
+    const campaignInputs = await preparationFingerprint(root)
     if (prepare !== undefined) {
       await dependencies(root, prepare)
       const qualityFile = path.join(stateDir, 'quality-receipts.jsonl')
@@ -243,7 +246,7 @@ const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mod
         if (!stable) return { exit: 1, expired: false, plan: [], drift: true }
       }
     }
-    if ((await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint !== sourceBaseline.fingerprint) return { exit: 1, expired: false, plan: [], drift: true }
+    if (await preparationFingerprint(root) !== campaignInputs || (await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint !== sourceBaseline.fingerprint) return { exit: 1, expired: false, plan: [], drift: true }
     const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
     const plan = []
     const accepted = new Map()
@@ -260,7 +263,7 @@ const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mod
       const result = await boundedProcess(root, `scripts/integration_test_${suite}.sh`, log, processDeadline(), time, environment)
       clean = result.clean
       ownership.clean = clean
-      const sourceStable = (await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint === sourceBaseline.fingerprint
+      const sourceStable = await preparationFingerprint(root) === campaignInputs && (await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint === sourceBaseline.fingerprint
       const inputsStable = sourceStable && (await fingerprintSuite(root, suite, prepare, true, environment)).fingerprint === fingerprint
       const evidence = parseReceipt(JSON.stringify({ suite, ...fingerprints, sourceCommit, log, logHash: hash(await readFile(log)), started, ended: time.now(), exit: result.exit, clean, inputsStable,
         ...(admission ? { diagnostic: admission } : {}) }))
@@ -269,7 +272,7 @@ const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mod
       if (result.exit !== 0 || !clean || !inputsStable) { state.expired ||= 'deadline' in state && result.exit === TIMEOUT_EXIT; return { exit: result.exit || 1, expired: state.expired, plan } }
       accepted.set(suite, fingerprint)
     }
-    if ((await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint !== sourceBaseline.fingerprint) return { exit: 1, expired: false, plan, drift: true }
+    if (await preparationFingerprint(root) !== campaignInputs || (await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint !== sourceBaseline.fingerprint) return { exit: 1, expired: false, plan, drift: true }
     for (const [suite, fingerprint] of accepted) {
       if ((await fingerprintSuite(root, suite, prepare, true, environment)).fingerprint !== fingerprint) return { exit: 1, expired: false, plan, drift: true }
     }

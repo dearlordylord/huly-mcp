@@ -86,6 +86,7 @@
     "verify-readme": "tsx scripts/update-readme-tools.mjs --check",
     "verify-movement-fixtures": "node scripts/verify-movement-fixtures.mjs",
     "test:movement-process": "node --test --test-concurrency=2 --test-reporter=dot scripts/completion-evidence.test.mjs scripts/verify-movement-fixtures.test.mjs scripts/movement-artifact-hashes.test.mjs scripts/issue-tree-aggregates.test.mjs scripts/issue-tree-completion.test.mjs scripts/issue-tree-ledger.test.mjs scripts/integration-mcp-adapter.test.mjs scripts/issue-movement-concurrency/select-cases.test.mjs test/scripts/run-movement-certification.node.test.mjs",
+    "integration:discovery": "node scripts/run-discovery-certification.mjs",
     "integration:movement": "node scripts/run-movement-certification.mjs --prepare scripts/prepare-movement-certification.sh",
     "verify:request-client-model": "bash scripts/verify-request-client-model.sh",
     "verify:resident-launch-model": "python3 scripts/verify-resident-launch-model.py",
@@ -99,7 +100,9 @@
     "reconcile:upstream": "node scripts/upstream-reconciliation/cli.mjs",
     "test:upstream-reconciliation": "node --test --test-reporter=dot scripts/upstream-reconciliation/*.test.mjs",
     "bench:mcp": "node scripts/run-bundled.mjs scripts/mcp-benchmark/run.mjs",
-    "bench:mcp:check": "node scripts/mcp-benchmark/check.mjs"
+    "bench:mcp:check": "node scripts/mcp-benchmark/check.mjs",
+    "bench:mcp:paired": "node scripts/mcp-benchmark/paired.mjs",
+    "test:discovery-process": "node --test scripts/mcp-benchmark/timing.test.mjs scripts/mcp-benchmark/paired.test.mjs test/scripts/run-discovery-certification.node.test.mjs"
   },
   "bin": {
     "huly-mcp": "./dist/index.cjs"

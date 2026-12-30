@@ -914,3 +914,16 @@ supervisor exit zero and the final receipt, including the exact backend
 `waitpid` exit 0 and empty managed namespace. The upstream managed adapter must
 close with exit 0 before backend retirement. Retain failed attempts and
 unresolved cleanup evidence.
+
+### Discovery and issue-read campaign
+
+`pnpm integration:discovery --plan` validates the five fixture paths for
+`search_discovery`, `issue_state`, `issue_compact`, `issue_context`, and
+`tool_scope`. `--run` requires the same finite timeout policy flags as movement
+certification. This entrypoint uses the existing coordinator, worktree lock,
+receipts, process custody and quality grants. Its preparation runs ordinary
+`pnpm check-all` before any fixture writes, or verifies an unchanged successful
+quality receipt. It does not select or replace the stock movement inventory.
+Complete the final source freeze before launching. A failed fixture remains
+blocked without a recorded diagnostic; missing replies never authorize mutation
+replay. Live evidence is pending until the final integrated candidate is run.

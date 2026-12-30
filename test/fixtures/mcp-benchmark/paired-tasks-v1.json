@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "task": "discover-known-issue",
+      "profile": "auto-codex",
+      "expectedFacts": {
+        "firstMatch": "get_issue"
+      },
+      "baseline": {
+        "requests": [
+          {
+            "name": "search_tools",
+            "arguments": {
+              "query": "get_issue"
+            },
+            "error": false,
+            "warnings": []
+          }
+        ],
+        "facts": {
+          "firstMatch": {
+            "call": 0,
+            "path": [
+              "structuredContent",
+              "result",
+              "matches",
+              0,
+              "name"
+            ]
+          }
+        }
+      },
+      "candidate": {
+        "requests": [
+          {
+            "name": "search_tools",
+            "arguments": {
+              "query": "get_issue"
+            },
+            "error": false,
+            "warnings": []
+          }
+        ],
+        "facts": {
+          "firstMatch": {
+            "call": 0,
+            "path": [
+              "structuredContent",
+              "result",
+              "matches",
+              0,
+              "name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "task": "schema-lookup",
+      "profile": "auto-codex",
+      "expectedFacts": {
+        "tool": "get_issue"
+      },
+      "baseline": {
+        "requests": [
+          {
+            "name": "get_tool_schema",
+            "arguments": {
+              "toolName": "get_issue"
+            },
+            "error": false,
+            "warnings": []
+          }
+        ],
+        "facts": {
+          "tool": {
+            "call": 0,
+            "path": [
+              "structuredContent",
+              "result",
+              "name"
+            ]
+          }
+        }
+      },
+      "candidate": {
+        "requests": [
+          {
+            "name": "get_tool_schema",
+            "arguments": {
+              "toolName": "get_issue"
+            },
+            "error": false,
+            "warnings": []
+          }
+        ],
+        "facts": {
+          "tool": {
+            "call": 0,
+            "path": [
+              "structuredContent",
+              "result",
+              "name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "task": "known-issue-detail",
+      "profile": "auto-claude-code",
+      "expectedFacts": {
+        "detail": {
+          "issueId": "68e3b780a4f90c2e6100045c",
+          "identifier": "CTX-1",
+          "title": "Prepare deployment checklist",
+          "description": "Read the checklist and resolve dependencies before deployment.",
+          "status": "In progress",
+          "priority": "high",
+          "assignee": "Alex Morgan",
+          "assigneeRef": {
+            "id": "68e3b780a4f90c2e61000437",
+            "name": "Alex Morgan"
+          },
+          "creator": {
+            "id": "68e3b780a4f90c2e61000437",
+            "name": "Alex Morgan",
+            "email": "alex@example.invalid"
+          },
+          "labels": [],
+          "project": "CTX",
+          "subIssues": 3,
+          "estimation": 2,
+          "modifiedOn": 1760000000000,
+          "createdOn": 1750000000000
+        }
+      },
+      "baseline": {
+        "requests": [
+          {
+            "name": "get_issue",
+            "arguments": {
+              "project": "CTX",
+              "identifier": "CTX-1"
+            },
+            "error": false,
+            "warnings": []
+          }
+        ],
+        "facts": {
+          "detail": {
+            "call": 0,
+            "path": [
+              "structuredContent",
+              "result"
+            ]
+          }
+        }
+      },
+      "candidate": {
+        "requests": [
+          {
+            "name": "get_issue",
+            "arguments": {
+              "project": "CTX",
+              "identifier": "CTX-1"
+            },
+            "error": false,
+            "warnings": []
+          }
+        ],
+        "facts": {
+          "detail": {
+            "call": 0,
+            "path": [
+              "structuredContent",
+              "result"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
