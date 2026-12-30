@@ -1,6 +1,10 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { readFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import { createRequire } from "node:module"
+import { baselineSourcePlugin } from "./baseline-source.mjs"
 import { Schema } from "effect"
 import { loadFixture } from "./fixture.mjs"
 import { checkFacts, pairOrder, spread, TaskManifest } from "./paired-tasks.mjs"
@@ -122,5 +126,43 @@ test("expanded manifest keeps complete independent facts and production invocati
         if (name === "list_comments") assert.equal((proxy ? request.arguments.arguments : request.arguments).limit, 50)
       }
     }
+  }
+})
+
+
+test("baseline bundle keeps old production and service identity with current observer contracts", async () => {
+  const { build } = createRequire(import.meta.url)("esbuild")
+  const directory = await mkdtemp(path.join(tmpdir(), "paired-source-"))
+  const root = path.join(directory, "candidate")
+  const baselineRoot = path.join(directory, "baseline")
+  const put = async (tree, file, text) => {
+    const target = path.join(tree, file)
+    await mkdir(path.dirname(target), { recursive: true })
+    await writeFile(target, text)
+  }
+  try {
+    for (const [tree, marker] of [[root, "candidate"], [baselineRoot, "baseline"]]) {
+      await put(tree, "src/service.ts", `export class Service {}; export const marker = "${marker}"`)
+      await put(tree, "src/production.ts", 'export { Service, marker } from "./service.js"')
+    }
+    await put(root, "src/new-contract.ts", 'export const contract = "current-only-contract"')
+    await put(root, "scripts/mcp-benchmark/protocol.mjs", 'export { contract } from "../../src/new-contract.js"')
+    await put(root, "scripts/mcp-benchmark/fixture.mjs", 'export { Service } from "../../src/service.js"')
+    await put(root, "scripts/mcp-benchmark/runtime.mjs", 'export { Service, marker } from "../../src/production.js"')
+    const entry = path.join(root, "scripts/mcp-benchmark/entry.mjs")
+    await put(root, "scripts/mcp-benchmark/entry.mjs", `
+      import { contract } from "./protocol.mjs"
+      import { Service as FixtureService } from "./fixture.mjs"
+      import { Service, marker } from "./runtime.mjs"
+      export const observation = { contract, marker, sameService: Service === FixtureService }
+    `)
+    const outfile = path.join(directory, "baseline.cjs")
+    const bundle = async () => build({ entryPoints: [entry], outfile, bundle: true, platform: "node", format: "cjs", logLevel: "silent", plugins: [baselineSourcePlugin({ root, baselineRoot })] })
+    await bundle()
+    assert.deepEqual(createRequire(import.meta.url)(outfile).observation, { contract: "current-only-contract", marker: "baseline", sameService: true })
+    await put(root, "scripts/mcp-benchmark/runtime.mjs", 'export { Service, marker } from "../../src/production.js"; export { contract } from "../../src/new-contract.js"')
+    await assert.rejects(bundle, /Cannot read file.*baseline.*new-contract/)
+  } finally {
+    await rm(directory, { recursive: true, force: true })
   }
 })

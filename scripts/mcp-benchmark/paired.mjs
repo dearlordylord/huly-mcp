@@ -6,6 +6,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
 import { Schema } from "effect"
+import { baselineSourcePlugin } from "./baseline-source.mjs"
 import { encodePairedReport } from "./paired-report.mjs"
 import { packageVersions } from "./provenance.mjs"
 import { pairOrder, spread, TaskManifest, WorkerReport } from "./paired-tasks.mjs"
@@ -62,9 +63,7 @@ export const runPairs = async ({ root, baselineRoot, manifestPath, output, repet
     for (const side of ["baseline", "candidate"]) {
       const outfile = path.join(directory, `${side}.cjs`)
       await build({ entryPoints: [path.join(root, "scripts/mcp-benchmark/paired-worker.mjs")], outfile, bundle: true, platform: "node", format: "cjs", external: ["ws", "@napi-rs/keyring", "dbus-next"], nodePaths: [path.join(root, "node_modules")],
-        plugins: side === "candidate" ? [] : [{ name: "read-only-baseline-source", setup(builder) {
-          builder.onResolve({ filter: /^\.\.\/\.\.\/src\// }, args => ({ path: path.join(baselineRoot, args.path.slice(6)).replace(/\.js$/, ".ts") }))
-        } }]
+        plugins: side === "candidate" ? [] : [baselineSourcePlugin({ root, baselineRoot })]
       })
       bundles[side] = { path: outfile, sha256: digest(await readFile(outfile)) }
     }

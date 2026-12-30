@@ -213,7 +213,11 @@ For a Git archive without `.git`, pass `--baseline-revision=<full-source-SHA>`.
 The driver verifies every baseline source/package/lock byte against that revision's
 Git objects available in the candidate checkout before and after the run. It
 bundles the same instrumented harness against each source tree without writing
-the baseline. Provenance includes exact source and harness hashes, bundle hashes,
+the baseline. Only `protocol.mjs` imports current source contracts to parse both
+revisions, including additive candidate-only payloads. Runtime registry, dispatch,
+operations and fixture service ports resolve against the selected production
+revision; missing baseline production modules fail bundling without fallback.
+Provenance includes exact source and harness hashes, bundle hashes,
 control and manifest hashes, package versions and the original source revisions.
 The snapshot is observational instrumentation, not a replacement frozen baseline.
 These injected-fixture measurements are advisory offline evidence and cannot

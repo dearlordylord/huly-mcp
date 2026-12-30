@@ -29,7 +29,6 @@ test('discovery campaign runs only its approved inventory after quality preparat
     await assert.rejects(readFile(path.join(options.stateDir, 'receipts.jsonl')), { code: 'ENOENT' })
     const qualities = await readFile(path.join(options.stateDir, 'quality-receipts.jsonl'), 'utf8')
     assert.equal(qualities.trim().split('\n').length, 1)
-    // The real preparer verifies a scoped grant instead of repeating check-all.
     await writeFile(path.join(root, 'order'), '')
     const environment = { ...options.environment, ISSUE_STATE_PROJECT: 'private-state-project', ISSUE_STATE_ASSIGNEE: 'private-assignee', ISSUE_COMPACT_PROJECT: 'private-compact-project', ISSUE_COMPACT_MOVED_ID: 'private-moved-id' }
     const result = await runDiscoveryCertification({ ...options, environment, mode: 'run' })
