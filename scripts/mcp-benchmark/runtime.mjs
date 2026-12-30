@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { Context, Effect, Exit, Layer, References, Schema } from "effect"
+import { Context, Effect, Exit, Layer, References } from "effect"
 import { McpProtocol } from "effect/ai"
 import * as McpServer from "effect/ai/McpServer"
 import * as HttpRouter from "effect/http/HttpRouter"
@@ -14,6 +14,7 @@ import { makeToolCategory } from "../../src/mcp/tools/registry.js"
 import { createNoopTelemetry } from "../../src/telemetry/noop.js"
 import { makeFixturePort } from "./fixture.mjs"
 import { hash, makeMeasure } from "./measure.mjs"
+import { parseEnvelope, parseMeasuredDefinitions, parseMeasuredToolResponse, parseToolResponse } from "./protocol.mjs"
 
 export const profiles = [
   { name: "auto-codex", client: "codex-cli", mode: "auto", strict: false, scoped: false },
@@ -95,23 +96,16 @@ export const makeRuntime = async (fixture, profile, { fail = false } = {}) => {
       Context.make(References.MinimumLogLevel, "None")
     )
     assert.equal(response.status, 200, `HTTP protocol boundary ${method}`)
-    const decoded = Schema.decodeUnknownSync(
-      Schema.fromJsonString(
-        Schema.Struct({
-          jsonrpc: Schema.Literal("2.0"),
-          id: Schema.String,
-          result: Schema.Record(Schema.String, Schema.Json)
-        })
-      )
-    )(await response.text())
-    assert.equal(decoded.id, "benchmark-1")
-    return { result: decoded.result, params: actualParams }
+    const { parsed, raw } = parseEnvelope(await response.text(), method)
+    return { result: parsed, raw, params: actualParams }
   }
   const call = async (name, args, { error = false, label = name } = {}) => {
     const before = port.reads.length
-    const { result: response, params } = await request("tools/call", { name, arguments: args })
+    const { result, raw, params } = await request("tools/call", { name, arguments: args })
+    const response = parseToolResponse(result, name, args)
+    const measured = parseMeasuredToolResponse(raw)
     assert.equal(response.isError === true, error, `${label}: unexpected error state ${JSON.stringify(response)}`)
-    const structured = response.structuredContent?.result
+    const structured = measured.structuredContent?.result
     calls.push({
       label,
       name,
@@ -121,18 +115,18 @@ export const makeRuntime = async (fixture, profile, { fail = false } = {}) => {
       sdkReadCount: port.reads.length - before,
       modelReadCount: port.reads.slice(before).filter((read) => read.method === "findAllInModel").length,
       backendReadCount: port.reads.slice(before).filter((read) => read.method !== "findAllInModel").length,
-      ...wire("tools/call", params, response),
-      textRepresentation: size(response.content),
+      ...wire("tools/call", params, raw),
+      textRepresentation: size(measured.content),
       ...(structured === undefined
         ? {}
-        : { structuredResult: size(structured), structuredSha256: hash(JSON.stringify(structured)) }),
+        : { structuredResult: { ...size(structured), sha256: hash(JSON.stringify(structured)) } }),
       warningCodes: (response.structuredContent?.warnings ?? []).map((warning) => warning.code),
       isError: response.isError === true
     })
     return response
   }
   const list = async () => {
-    const { result, params } = await request("tools/list", {})
+    const { result, raw, params } = await request("tools/list", {})
     const tools = result.tools
     return {
       profile,
@@ -140,10 +134,10 @@ export const makeRuntime = async (fixture, profile, { fail = false } = {}) => {
       listedNames: tools.map((tool) => tool.name),
       count: tools.length,
       namesDescriptionInput: size(
-        tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
+        parseMeasuredDefinitions(raw).map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
       ),
-      fullDefinitions: size(result),
-      ...wire("tools/list", params, result)
+      fullDefinitions: size(raw),
+      ...wire("tools/list", params, raw)
     }
   }
   return {

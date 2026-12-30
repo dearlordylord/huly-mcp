@@ -4,6 +4,7 @@ const Count = Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(0)))
 const Digest = Schema.String.pipe(Schema.check(Schema.isPattern(/^[a-f0-9]{64}$/)))
 const Names = Schema.Array(Schema.String)
 export const Metric = Schema.Struct({ utf8Bytes: Count, tokens: Count })
+export const StructuredMetric = Schema.Struct({ ...Metric.fields, sha256: Digest })
 const WireFields = {
   framing: Schema.String,
   requestUtf8Bytes: Count,
@@ -51,8 +52,7 @@ const Call = Schema.Struct({
   backendReadCount: Count,
   ...WireFields,
   textRepresentation: Metric,
-  structuredResult: Schema.optionalKey(Metric),
-  structuredSha256: Schema.optionalKey(Digest),
+  structuredResult: Schema.optionalKey(StructuredMetric),
   warningCodes: Names,
   isError: Schema.Boolean
 })
@@ -96,7 +96,13 @@ const Task = Schema.Struct({
   gap: Schema.optionalKey(Schema.String),
   paths: Schema.optionalKey(Schema.Struct({ knownTool: Path, coldDiscovery: Path }))
 })
-const Regression = Schema.Struct({ profile: Schema.String, label: Schema.String, before: Count, after: Count })
+const Regression = Schema.Struct({
+  profile: Schema.String,
+  label: Schema.String,
+  metric: Schema.String,
+  before: Count,
+  after: Count
+})
 export const Report = Schema.Struct({
   formatVersion: Schema.Literal(1),
   control: Schema.Literal("mcp-discovery-issue-reads-v1"),

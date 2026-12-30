@@ -444,7 +444,54 @@
           "_class": "document:class:Document"
         }
       ]
-    }
+    },
+    "childFacts": [
+      {
+        "issueId": "68e3b780a4f90c2e6100045f",
+        "identifier": "CTX-4",
+        "title": "Child C",
+        "status": "Ready for review",
+        "priority": "medium",
+        "creator": {
+          "id": "68e3b780a4f90c2e61000437",
+          "name": "Alex Morgan",
+          "email": "alex@example.invalid"
+        },
+        "parentIssue": "CTX-1",
+        "labels": [],
+        "modifiedOn": 1760000004000
+      },
+      {
+        "issueId": "68e3b780a4f90c2e6100045e",
+        "identifier": "CTX-3",
+        "title": "Child B",
+        "status": "Ready for review",
+        "priority": "medium",
+        "creator": {
+          "id": "68e3b780a4f90c2e61000437",
+          "name": "Alex Morgan",
+          "email": "alex@example.invalid"
+        },
+        "parentIssue": "CTX-1",
+        "labels": [],
+        "modifiedOn": 1760000003000
+      },
+      {
+        "issueId": "68e3b780a4f90c2e6100045d",
+        "identifier": "CTX-2",
+        "title": "Child A",
+        "status": "Ready for review",
+        "priority": "medium",
+        "creator": {
+          "id": "68e3b780a4f90c2e61000437",
+          "name": "Alex Morgan",
+          "email": "alex@example.invalid"
+        },
+        "parentIssue": "CTX-1",
+        "labels": [],
+        "modifiedOn": 1760000002000
+      }
+    ]
   },
   "summaryRows": [
     {

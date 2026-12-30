@@ -6,6 +6,13 @@ const run = (args) =>
     encoding: "utf8",
     maxBuffer: 20_000_000
   })
+const contracts = spawnSync(process.execPath, ["scripts/run-bundled.mjs", "scripts/mcp-benchmark/contracts.test.mjs"], {
+  encoding: "utf8",
+  maxBuffer: 20_000_000
+})
+process.stdout.write(contracts.stdout)
+process.stderr.write(contracts.stderr)
+assert.equal(contracts.status, 0, "benchmark boundary and regression contracts")
 const baseline = process.argv.slice(2).filter((arg) => arg.startsWith("--baseline="))
 const checked = run(["--check", ...baseline])
 process.stdout.write(checked.stdout)

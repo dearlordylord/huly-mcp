@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import { readFile, writeFile } from "node:fs/promises"
 import { Schema } from "effect"
 import { toolRegistry } from "../../src/mcp/tools/index.js"
+import { measurementRegressions } from "./comparison.mjs"
 import { candidateScenarios } from "./candidate-scenarios.mjs"
 import { loadFixture } from "./fixture.mjs"
 import { assertEqual, assertSuccess, hash, tokenizerProvenance } from "./measure.mjs"
@@ -203,17 +204,7 @@ const compareBaseline = (candidate, baseline) => {
       assert.equal(currentSet.top5.total, oldSet.top5.total, "recall denominator changed")
       assert.ok(currentSet.top5.hits >= oldSet.top5.hits, `top-five recall regressed ${oldProfile.name}:${oldSet.set}`)
     }
-    for (const oldCall of oldProfile.calls) {
-      const call = current.calls.find((item) => item.label === oldCall.label)
-      assert.ok(call, `missing historical scenario ${oldProfile.name}:${oldCall.label}`)
-      if (call.structuredResult?.tokens > oldCall.structuredResult?.tokens)
-        regressions.push({
-          profile: current.name,
-          label: call.label,
-          before: oldCall.structuredResult.tokens,
-          after: call.structuredResult.tokens
-        })
-    }
+    regressions.push(...measurementRegressions(current, oldProfile))
   }
   return { regressions, budgets: "feature budgets are added with #381, #382 and #384", verified: true }
 }

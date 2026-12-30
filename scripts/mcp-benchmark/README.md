@@ -69,7 +69,10 @@ budget assertion to `compareBaseline` with that feature.
 ## Accounting
 
 Each call records arguments, discovery or invocation classification, SDK reads,
-warning codes, and separate text and structured result metrics. Model-space reads
+warning codes, and separate text and structured result metrics. Each optional
+structured metric includes its payload digest. Comparison reports each increase
+in discovery definitions, wire bytes, text and structured costs, SDK reads, and
+profile or task-path call counts separately. Model-space reads
 are counted separately from backend port reads; their sum is the SDK read count.
 These are fixture port calls, not measured production network requests. The gate uses
 compact JSON of JSON-RPC `result.structuredContent.result` for default unpinned

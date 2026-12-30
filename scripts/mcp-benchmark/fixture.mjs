@@ -95,6 +95,7 @@ const Expectations = Schema.Struct({
     commentIds: Schema.Array(Schema.String),
     boundedCommentIds: Schema.Array(Schema.String),
     childIds: Schema.Array(Schema.String),
+    childFacts: Schema.Array(IssueSummarySchema),
     blockedBy: Schema.Array(Schema.String),
     blocks: Schema.Array(Schema.String),
     relations: Schema.Array(Schema.String),

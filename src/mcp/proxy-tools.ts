@@ -82,7 +82,7 @@ const ToolSearchMatchSchema = Schema.Union([
     })
   )
 ])
-const SearchToolsResultSchema = Schema.Struct({ matches: Schema.Array(ToolSearchMatchSchema) })
+export const SearchToolsResultSchema = Schema.Struct({ matches: Schema.Array(ToolSearchMatchSchema) })
 const ToolAnnotationsSchema = Schema.Struct({
   title: Schema.optionalKey(Schema.Trimmed.pipe(Schema.check(Schema.isNonEmpty()))),
   readOnlyHint: Schema.optionalKey(Schema.Boolean),
@@ -90,7 +90,7 @@ const ToolAnnotationsSchema = Schema.Struct({
   idempotentHint: Schema.optionalKey(Schema.Boolean),
   openWorldHint: Schema.optionalKey(Schema.Boolean)
 })
-const GetToolSchemaResultSchema = Schema.Struct({
+export const GetToolSchemaResultSchema = Schema.Struct({
   name: ToolName,
   category: ToolCategory,
   description: ToolDescription,

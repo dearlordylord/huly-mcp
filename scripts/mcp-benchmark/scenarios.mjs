@@ -141,6 +141,7 @@ export const readScenarios = async (runtime, expected) => {
     expected.context.childIds,
     "children recency"
   )
+  assertEqual(children, expected.context.childFacts, "children full independently expected summary facts")
   for (const group of ["blockedBy", "blocks", "relations", "documents"]) {
     assertEqual(
       relations[group].map((entry) => entry._id),
@@ -165,6 +166,7 @@ export const readScenarios = async (runtime, expected) => {
       "newest discussion selected from complete component result",
       "comment bodies",
       "children recency",
+      "child identifiers, titles, statuses, assignments and summary metadata",
       "both blocking directions",
       "documents",
       "degraded reference warning"
