@@ -1,9 +1,18 @@
 import assert from "node:assert/strict"
 import { assertEqual, assertSuccess } from "./measure.mjs"
 import { compactFacts } from "./compact-scenarios.mjs"
+import { discoveryLabelsFor } from "./paths.mjs"
 
 export const contextScenario = async (runtime, expected) => {
   const native = runtime.exposure.context.resolvedMode !== "proxy" || runtime.exposure.visibleNativeRegistry.tools.has("get_issue_context")
+  if (!native) {
+    const labels = discoveryLabelsFor("get_issue_context")
+    const found = assertSuccess(await runtime.call("search_tools", { query: "get_issue_context" }, { label: labels.search }), "context tool discovery")
+    assertEqual(found.matches.map((match) => match.name), ["get_issue_context"], "context scoped exact discovery")
+    const schema = assertSuccess(await runtime.call("get_tool_schema", { toolName: "get_issue_context" }, { label: labels.schema }), "context input contract")
+    assertEqual(schema.name, "get_issue_context", "context schema identity")
+    assert.equal(Object.hasOwn(schema, "outputSchema"), false, "context default schema excludes output")
+  }
   const args = { project: "CTX", identifier: "CTX-1", commentLimit: 10, childLimit: 20, relationLimit: 20 }
   const response = await runtime.call(native ? "get_issue_context" : "invoke_tool",
     native ? args : { toolName: "get_issue_context", arguments: args }, { label: "candidate-working-context" })

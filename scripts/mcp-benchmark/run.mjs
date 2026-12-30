@@ -9,7 +9,7 @@ import { candidateScenarios } from "./candidate-scenarios.mjs"
 import { loadFixture } from "./fixture.mjs"
 import { assertEqual, assertSuccess, hash, tokenizerProvenance } from "./measure.mjs"
 import { catalogFingerprint, makeRuntime, profiles } from "./runtime.mjs"
-import { addPathAccounting } from "./paths.mjs"
+import { addPathAccounting, discoveryLabelsFor } from "./paths.mjs"
 import { schemaLookupBudget } from "./schema-lookup.mjs"
 import { packageVersions } from "./provenance.mjs"
 import { Report } from "./schemas.mjs"
@@ -114,15 +114,16 @@ const runBenchmark = async () => {
           assertEqual(value.inputSchema, definition.inputSchema, `schema:${name}: authoritative input schema`)
           assert.equal(Object.hasOwn(value, "outputSchema"), false, `schema:${name}: default omits output schema`)
         }
+        const relationLabels = discoveryLabelsFor("list_issue_relations")
         assertSuccess(
-          await runtime.call("search_tools", { query: "list_issue_relations" }, { label: "path-search:relations" }),
+          await runtime.call("search_tools", { query: "list_issue_relations" }, { label: relationLabels.search }),
           "context relation discovery"
         )
         assertSuccess(
           await runtime.call(
             "get_tool_schema",
             { toolName: "list_issue_relations" },
-            { label: "path-schema:relations" }
+            { label: relationLabels.schema }
           ),
           "context relation schema"
         )

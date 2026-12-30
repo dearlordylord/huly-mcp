@@ -11,7 +11,14 @@ const totals = (calls) => ({
   catalogTokens: 0,
   labels: calls.map((call) => call.label)
 })
+export const discoveryLabelsFor = (tool) => {
+  const tag = tool === "list_issue_relations" ? "relations" : tool === "get_issue_context" ? "context" : undefined
+  return tag === undefined
+    ? { search: `primary:${tool}`, schema: `schema:${tool}` }
+    : { search: `path-search:${tag}`, schema: `path-schema:${tag}` }
+}
 const taskLabels = {
+  "candidate-working-context": { prefix: "candidate-working-context", tools: ["get_issue_context"] },
   "candidate-compact-30": { prefix: "candidate-compact-30", tools: ["list_issues"] },
   "candidate-summary-30": { prefix: "candidate-summary-30", tools: ["list_issues"] },
   "candidate-open": { prefix: "candidate-open:", tools: ["list_issues"] },
@@ -21,7 +28,7 @@ const taskLabels = {
   open: { prefix: "open:", tools: ["list_issues"] },
   "assigned-open": { prefix: "assigned-open:", tools: ["list_issues"] },
   "known-issue": { prefix: "known-issue", tools: ["get_issue"] },
-  "working-context": { prefix: "context:", tools: ["get_issue", "list_comments", "list_issues", "relations"] },
+  "working-context": { prefix: "context:", tools: ["get_issue", "list_comments", "list_issues", "list_issue_relations"] },
   overflow: { prefix: "overflow:", tools: ["list_comments"] },
   "paired-summary-30": { prefix: "paired-summary-30", tools: ["list_issues"] }
 }
@@ -31,12 +38,11 @@ export const addPathAccounting = (tasks, calls, discovery) =>
     if (selection === undefined) return task
     const invocations = calls.filter((call) => call.label === task.task || call.label.startsWith(selection.prefix))
     const selectedLabels = selection.tools
-      .filter((tool) => !discovery.listedNames.includes(tool === "relations" ? "list_issue_relations" : tool))
-      .flatMap((tool) =>
-        tool === "relations"
-          ? ["path-search:relations", "path-schema:relations"]
-          : [`primary:${tool}`, `schema:${tool}`]
-      )
+      .filter((tool) => !discovery.listedNames.includes(tool))
+      .flatMap((tool) => {
+        const labels = discoveryLabelsFor(tool)
+        return [labels.search, labels.schema]
+      })
     const lookup = calls.filter((call) => selectedLabels.includes(call.label))
     const known = totals(invocations)
     const cold = totals([...lookup, ...invocations])
