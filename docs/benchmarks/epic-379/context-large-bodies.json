@@ -1,0 +1,94 @@
+[
+  {
+    "profile": "auto-codex",
+    "bodyUtf8Bytes": 65536,
+    "context": {
+      "calls": 1,
+      "backendReads": 15,
+      "utf8Bytes": 134902,
+      "tokens": 23136
+    },
+    "components": {
+      "calls": 4,
+      "backendReads": 21,
+      "utf8Bytes": 134680,
+      "tokens": 23070
+    },
+    "semanticChecks": [
+      "identical complete detail/comment/child/relation facts",
+      "full description and comment bodies",
+      "large bodies measured separately from row bounds",
+      "one context invocation versus four component invocations",
+      "offline serialization/token estimates; advisory timing belongs to paired campaign"
+    ]
+  },
+  {
+    "profile": "auto-claude-code",
+    "bodyUtf8Bytes": 65536,
+    "context": {
+      "calls": 1,
+      "backendReads": 15,
+      "utf8Bytes": 134902,
+      "tokens": 23136
+    },
+    "components": {
+      "calls": 4,
+      "backendReads": 21,
+      "utf8Bytes": 134680,
+      "tokens": 23070
+    },
+    "semanticChecks": [
+      "identical complete detail/comment/child/relation facts",
+      "full description and comment bodies",
+      "large bodies measured separately from row bounds",
+      "one context invocation versus four component invocations",
+      "offline serialization/token estimates; advisory timing belongs to paired campaign"
+    ]
+  },
+  {
+    "profile": "pinned-proxy",
+    "bodyUtf8Bytes": 65536,
+    "context": {
+      "calls": 1,
+      "backendReads": 15,
+      "utf8Bytes": 134902,
+      "tokens": 23136
+    },
+    "components": {
+      "calls": 4,
+      "backendReads": 21,
+      "utf8Bytes": 134680,
+      "tokens": 23070
+    },
+    "semanticChecks": [
+      "identical complete detail/comment/child/relation facts",
+      "full description and comment bodies",
+      "large bodies measured separately from row bounds",
+      "one context invocation versus four component invocations",
+      "offline serialization/token estimates; advisory timing belongs to paired campaign"
+    ]
+  },
+  {
+    "profile": "strict-issues",
+    "bodyUtf8Bytes": 65536,
+    "context": {
+      "calls": 1,
+      "backendReads": 15,
+      "utf8Bytes": 134902,
+      "tokens": 23136
+    },
+    "components": {
+      "calls": 4,
+      "backendReads": 21,
+      "utf8Bytes": 134680,
+      "tokens": 23070
+    },
+    "semanticChecks": [
+      "identical complete detail/comment/child/relation facts",
+      "full description and comment bodies",
+      "large bodies measured separately from row bounds",
+      "one context invocation versus four component invocations",
+      "offline serialization/token estimates; advisory timing belongs to paired campaign"
+    ]
+  }
+]
