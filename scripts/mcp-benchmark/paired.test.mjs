@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { readFile } from "node:fs/promises"
 import { Schema } from "effect"
+import { loadFixture } from "./fixture.mjs"
 import { checkFacts, pairOrder, spread, TaskManifest } from "./paired-tasks.mjs"
 
 const component = { requests: [{ name: "get_issue", arguments: { issueId: "BENCH-1" }, error: false, warnings: [] }], facts: { id: { call: 0, path: ["result", "id"] } } }
@@ -86,7 +87,7 @@ test("fact sources reject malformed or ambiguous collection instructions", () =>
 
 test("expanded manifest keeps complete independent facts and production invocation paths", async () => {
   const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(TaskManifest))(await readFile(new URL("../../test/fixtures/mcp-benchmark/paired-tasks-v1.json", import.meta.url), "utf8"), { onExcessProperty: "error" })
-  const expected = JSON.parse(await readFile(new URL("../../test/fixtures/mcp-benchmark/expectations-v1.json", import.meta.url), "utf8"))
+  const { expected } = await loadFixture()
   assert.equal(manifest.tasks.length, 29)
   const compact = row => Object.fromEntries(["issueId", "identifier", "title", "status", "priority", "assignee"].filter(field => Object.hasOwn(row, field)).map(field => [field, row[field]]))
   for (const profile of ["auto-codex", "auto-claude-code", "pinned-proxy", "strict-issues"]) {

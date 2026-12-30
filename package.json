@@ -102,7 +102,7 @@
     "bench:mcp": "node scripts/run-bundled.mjs scripts/mcp-benchmark/run.mjs",
     "bench:mcp:check": "node scripts/mcp-benchmark/check.mjs",
     "bench:mcp:paired": "node scripts/mcp-benchmark/paired.mjs",
-    "test:discovery-process": "node --test scripts/mcp-benchmark/timing.test.mjs scripts/mcp-benchmark/paired.test.mjs test/scripts/run-discovery-certification.node.test.mjs"
+    "test:discovery-process": "node scripts/run-bundled.mjs scripts/mcp-benchmark/paired.test.mjs && node --test scripts/mcp-benchmark/timing.test.mjs test/scripts/run-discovery-certification.node.test.mjs"
   },
   "bin": {
     "huly-mcp": "./dist/index.cjs"
