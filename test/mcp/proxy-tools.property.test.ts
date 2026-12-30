@@ -70,6 +70,29 @@ describe("proxy tool search properties", () => {
     )
   })
 
+  it("repeated terms and separator changes cannot alter rankings", () => {
+    fc.assert(
+      fc.property(fc.array(fc.stringMatching(/^[a-z]{2,8}$/), { minLength: 2, maxLength: 6 }), (terms) => {
+        const registry = registryFromDefinitions(terms.map((term, index) => generatedTool(`${term}_fixture${index}`)))
+        const original = makeToolSearchQuery(terms.join(" "))
+        const repeated = makeToolSearchQuery([...terms, ...terms].join("---").toUpperCase())
+        expect(searchToolDefinitions(registry, repeated)).toEqual(searchToolDefinitions(registry, original))
+      }),
+      propertyTestParameters
+    )
+  })
+
+  it("literal registered names always return only that visible definition", () => {
+    fc.assert(
+      fc.property(knownToolNameArbitrary, searchLimitArbitrary, (name, limit) => {
+        expect(searchToolDefinitions(toolRegistry, makeToolSearchQuery(name), limit).map((tool) => tool.name)).toEqual([
+          name
+        ])
+      }),
+      propertyTestParameters
+    )
+  })
+
   it("strict proxy candidates are always a subset of the full registry", () => {
     fc.assert(
       fc.property(

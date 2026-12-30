@@ -1,6 +1,6 @@
-import { Effect, Schema, SchemaGetter, SchemaIssue } from "effect"
+import { Schema } from "effect"
 
-import { normalizeForComparison } from "../../utils/normalize.js"
+import { IssuePrioritySchema } from "./issue-priority.js"
 import { IssueComponentRefSchema } from "./issue-component-ref.js"
 import { clearableText } from "./clearable.js"
 import { toDraft07JsonSchema } from "./json-schema.js"
@@ -39,38 +39,10 @@ import {
 } from "./task-management.js"
 import { PositiveTimeHours, timeHoursDescription } from "./time.js"
 
+export { DEFAULT_ISSUE_PRIORITY, IssuePrioritySchema, IssuePriorityValues } from "./issue-priority.js"
+export type { IssuePriority } from "./issue-priority.js"
+
 export type IssueStatusCategoryFilter = KnownStatusCategoryValue
-
-export const IssuePriorityValues = ["urgent", "high", "medium", "low", "no-priority"] as const
-
-const IssuePriorityLiteral = Schema.Literals(IssuePriorityValues)
-
-const normalizedPriorityLookup = new Map(IssuePriorityValues.map((v) => [normalizeForComparison(v), v] as const))
-
-export const IssuePrioritySchema = Schema.String.pipe(
-  Schema.decodeTo(IssuePriorityLiteral, {
-    decode: SchemaGetter.transformEffect((input, options) => {
-      const match = normalizedPriorityLookup.get(normalizeForComparison(input))
-      return match !== undefined
-        ? Effect.succeed(match)
-        : Effect.fail(
-            new SchemaIssue.InvalidValue(
-              { message: `Expected one of: ${enumValuesDescription(IssuePriorityValues)}` },
-              input,
-              options
-            )
-          )
-    }),
-    encode: SchemaGetter.passthrough()
-  })
-).annotate({
-  title: "IssuePriority",
-  description: `Issue priority level: ${enumValuesDescription(IssuePriorityValues)}`,
-  jsonSchema: { type: "string", enum: [...IssuePriorityValues] }
-})
-
-export type IssuePriority = Schema.Schema.Type<typeof IssuePrioritySchema>
-export const DEFAULT_ISSUE_PRIORITY: IssuePriority = "no-priority"
 
 export const LabelSchema = Schema.Struct({
   title: NonEmptyString.annotate({ description: "Human-readable label title." }),
@@ -160,8 +132,17 @@ export const IssueSchema = Schema.Struct({
 
 export type Issue = Schema.Schema.Type<typeof IssueSchema>
 
+export const IssueStateSchema = Schema.Literals(["open", "closed", "all"])
+export type IssueState = Schema.Schema.Type<typeof IssueStateSchema>
+
 const ListIssuesParamsBase = Schema.Struct({
   project: ProjectIdentifier.annotate({ description: "Project identifier (e.g., 'HULY')" }),
+  state: Schema.optionalKey(
+    IssueStateSchema.annotate({
+      description:
+        "Filter workflow state: open (UnStarted, ToDo, Active), closed (Won, Lost), or all. Cannot combine with status or statusCategory. Omit to preserve existing status selection."
+    })
+  ),
   status: Schema.optional(
     StatusName.annotate({ description: "Filter by exact workflow status name. Does not accept category aliases." })
   ),
@@ -288,8 +269,13 @@ const parentScopeError = (params: ListIssuesParamsBase): string | undefined =>
     ? "Cannot provide both 'parentIssue' and 'isTopLevel: true'. parentIssue requests children; isTopLevel requests parentless issues."
     : undefined
 
+const stateSelectorError = (params: ListIssuesParamsBase): string | undefined =>
+  params.state !== undefined && (params.status !== undefined || params.statusCategory !== undefined)
+    ? "Cannot combine 'state' with 'status' or 'statusCategory'. Use state (open, closed, all), status for an exact workflow name, or statusCategory (UnStarted, ToDo, Active, Won, Lost)."
+    : undefined
+
 const listIssuesValidationError = (params: ListIssuesParamsBase): string | undefined =>
-  exclusiveListIssueFieldsError(params) ?? parentScopeError(params)
+  stateSelectorError(params) ?? exclusiveListIssueFieldsError(params) ?? parentScopeError(params)
 
 export const ListIssuesParamsSchema = ListIssuesParamsBase.pipe(
   Schema.check(Schema.makeFilter(listIssuesValidationError)),

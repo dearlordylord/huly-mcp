@@ -4,6 +4,9 @@ import { Schema } from "effect"
 import { measurementRegressions } from "./comparison.mjs"
 import { loadFixture } from "./fixture.mjs"
 import { parseEnvelope, parseMeasuredDefinitions, parseMeasuredToolResponse, parseToolResponse } from "./protocol.mjs"
+import { assertSearchBudget } from "./search-scenarios.mjs"
+
+import { schemaLookupBudget } from "./schema-lookup.mjs"
 import { Report, StructuredMetric } from "./schemas.mjs"
 
 const envelope = (result) => JSON.stringify({ jsonrpc: "2.0", id: "benchmark-1", result })
@@ -144,4 +147,60 @@ test("persisted report exposure rejects values outside production finite domains
   const profile = { name: "test", client: "codex", mode: "auto", strict: false, scoped: false }
   assert.deepEqual(parseProfile(JSON.stringify(profile)), profile)
   assert.throws(() => parseProfile(JSON.stringify({ ...profile, mode: "invalid-mode" })))
+})
+
+test("search budget rejects regressions above the exact fifty percent boundary", () => {
+  const report = (tokens) => ({ profiles: [{ name: "auto-codex", gateMetrics: { searchMedianTokens: tokens } }] })
+  assert.match(assertSearchBudget(report(50), report(100)), /minimum 0.5/u)
+  assert.throws(() => assertSearchBudget(report(50.5), report(100)), /at least 50%/u)
+  assert.throws(() => assertSearchBudget({ profiles: [] }, report(100)), /measurements required/u)
+})
+
+
+test("schema lookup budget requires the frozen sample and reports opt-in separately", () => {
+  const calls = Array.from({ length: 5 }, (_, index) => ({
+    label: `schema:tool-${index}`,
+    arguments: { toolName: `tool-${index}` },
+    structuredResult: { tokens: 100 }
+  }))
+  const baseline = { profiles: [{ name: "auto-codex", calls }] }
+  const candidate = (tokens) => ({ profiles: [{ name: "auto-codex", calls: [
+    ...calls.map((call) => ({ ...call, structuredResult: { tokens } })),
+    ...calls.map((call) => ({ ...call, label: call.label.replace("schema:", "schema-output:") }))
+  ] }] })
+  assert.deepEqual(schemaLookupBudget(candidate(50), baseline).schemaLookup, {
+    baselineMedianTokens: 100,
+    defaultMedianTokens: 50,
+    optInMedianTokens: 100,
+    reduction: 0.5,
+    calls: calls.map((call) => ({ name: call.arguments.toolName, baselineTokens: 100, defaultTokens: 50, optInTokens: 100 }))
+  })
+  assert.throws(() => schemaLookupBudget(candidate(51), baseline), /at least 50%/)
+  assert.throws(() => schemaLookupBudget({ profiles: [{ name: "auto-codex", calls }] }, baseline), /missing default or opt-in/)
+  assert.throws(() => schemaLookupBudget(candidate(50), { profiles: [{ name: "auto-codex", calls: calls.slice(1) }] }), /frozen five-tool/)
+})
+
+test("state selectors reject conflicts and unknown alternatives in native and proxy calls", async () => {
+  const { makeRuntime, profiles } = await import("./runtime.mjs")
+  const { fixture } = await loadFixture()
+  for (const profile of profiles.slice(0, 2)) {
+    const runtime = await makeRuntime(fixture, profile)
+    try {
+      const proxy = runtime.exposure.context.resolvedMode === "proxy"
+      for (const selectors of [
+        { state: "all", status: "Incoming" },
+        { state: "open", statusCategory: "Active" },
+        { state: "closed", status: "Shipped" },
+        { state: "pending" }
+      ]) {
+        const args = { project: "BENCH", ...selectors }
+        const result = await runtime.call(proxy ? "invoke_tool" : "list_issues",
+          proxy ? { toolName: "list_issues", arguments: args } : args, { error: true })
+        const text = JSON.stringify(result)
+        for (const alternative of ["open", "closed", "all"]) assert.ok(text.includes(alternative))
+      }
+    } finally {
+      await runtime.close()
+    }
+  }
 })

@@ -119,6 +119,8 @@ export const plannerTools = [
   defineTool(
     {
       name: "delete_todo",
+      searchSummary:
+        "Delete a Planner ToDo by ID or human locator. Destructive; deleting the last open issue ToDo can change its issue status through Huly automation.",
       description:
         "Delete a Planner ToDo by raw todoId or human locator, including a document attachment locator. This is destructive; deleting the last open issue ToDo can cause Huly classic issue status automation, while document ToDos do not change issue counters.",
       category: CATEGORY,

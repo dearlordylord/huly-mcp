@@ -37,6 +37,12 @@ const renderedHelp = (argv: ReadonlyArray<string>, terminalColumns: unknown = 80
   Option.getOrThrow(Option.flatMap(parsedHelpRequest(argv, terminalColumns), renderCliHelp))
 
 describe("CLI command tree", () => {
+  it("documents state selection in generated issue list help", () => {
+    const help = renderedHelp(["issues", "list", "--help"], 120)
+    expect(help).toContain("--state")
+    for (const state of ["open", "closed", "all"]) expect(help).toContain(state)
+  })
+
   it("accepts private-auth help without obtaining credentials", async () => {
     await expect(runCommand(["auth", "import-token", "--help"])).resolves.toBeUndefined()
   })

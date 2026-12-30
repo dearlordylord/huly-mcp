@@ -1,15 +1,26 @@
 import { describe, it } from "@effect/vitest"
-import type { Attribute, Class, Doc, FindResult, PersonId, Ref, Space, Status } from "@hcengineering/core"
+import type {
+  Attribute,
+  Class,
+  Doc,
+  FindResult,
+  PersonId,
+  Ref,
+  Space,
+  Status,
+  StatusCategory
+} from "@hcengineering/core"
 import { type Issue as HulyIssue, type Project as HulyProject, TimeReportDayType } from "@hcengineering/tracker"
 import { Effect, Result, Schema } from "effect"
 import { expect } from "vitest"
 
 import { type ListIssuesInput, ListIssuesParamsSchema } from "../../../src/domain/schemas/issues.js"
 import { HulyClient, type HulyClientOperations } from "../../../src/huly/client.js"
-import { core, tracker } from "../../../src/huly/huly-plugins.js"
+import { core, task, tracker } from "../../../src/huly/huly-plugins.js"
 import { listIssues as listIssuesOperation } from "../../../src/huly/operations/issues.js"
 import { projectIdentifier } from "../../helpers/brands.js"
 import { withDiagnostics } from "../../helpers/diagnostics.js"
+import { docRef } from "../../helpers/huly-sdk.js"
 import { assertExists } from "../../../src/utils/assertions.js"
 import { listIssuesParams } from "../../helpers/parsed-params.js"
 
@@ -116,6 +127,102 @@ const expectParseFailure = (result: Result.Result<unknown, Schema.SchemaError>):
 describe("listIssues filters", () => {
   const project = makeProject({ identifier: "TEST" })
   const statuses = [makeStatus({ _id: "status-open" as Ref<Status>, name: "Open" })]
+
+  describe("state", () => {
+    it("preserves omission and rejects explicit undefined", () => {
+      const parse = Schema.decodeUnknownResult(ListIssuesParamsSchema)
+      const omitted = parse({ project: "TEST" })
+      expect(Result.isSuccess(omitted)).toBe(true)
+      if (Result.isSuccess(omitted)) expect(Object.hasOwn(omitted.success, "state")).toBe(false)
+      expect(expectParseFailure(parse({ project: "TEST", state: undefined }))).toContain("state")
+    })
+
+    it.each(["open", "closed", "all"])("rejects %s with either status selector", (state) => {
+      for (const selector of [{ status: "Open" }, { statusCategory: "Active" }]) {
+        const result = Schema.decodeUnknownResult(ListIssuesParamsSchema)({ project: "TEST", state, ...selector })
+        expect(expectParseFailure(result)).toContain("open, closed, all")
+      }
+    })
+
+    it("rejects an unknown state with valid alternatives", () => {
+      const result = Schema.decodeUnknownResult(ListIssuesParamsSchema)({ project: "TEST", state: "pending" })
+      const message = expectParseFailure(result)
+      for (const value of ["open", "closed", "all"]) expect(message).toContain(value)
+    })
+
+    for (const state of ["open", "closed"] as const) {
+      it.effect(`compiles ${state} from localized project statuses into one pre-limit union`, () =>
+        Effect.gen(function* () {
+          const workflow = [
+            makeStatus({ name: "À planifier", category: task.statusCategory.UnStarted }),
+            makeStatus({ name: "Prêt", category: task.statusCategory.ToDo }),
+            makeStatus({ name: "En cours", category: task.statusCategory.Active }),
+            makeStatus({ name: "En revue", category: task.statusCategory.Active }),
+            makeStatus({ name: "Terminé", category: task.statusCategory.Won }),
+            makeStatus({ name: "Annulé", category: task.statusCategory.Lost })
+          ].map((status, index) => ({ ...status, _id: docRef<Status>(status._id + index) }))
+          const capture: MockConfig["captureIssueQuery"] = {}
+          yield* listIssues({
+            project: projectIdentifier("TEST"),
+            state,
+            limit: 2,
+            titleSearch: "work",
+            hasAssignee: true
+          }).pipe(
+            Effect.provide(createTestLayer({ projects: [project], statuses: workflow, captureIssueQuery: capture })),
+            withDiagnostics
+          )
+          expect(capture.query?.status).toEqual({
+            $in: workflow.slice(state === "open" ? 0 : 4, state === "open" ? 4 : 6).map((status) => status._id)
+          })
+          expect(capture.query?.title).toEqual({ $like: "%work%" })
+          expect(capture.query?.assignee).toEqual({ $ne: null })
+          expect(capture.options?.limit).toBe(2)
+          expect(capture.options?.sort).toEqual({ modifiedOn: -1 })
+        })
+      )
+
+      it.effect(`${state} fails with typed invalid data when metadata is incomplete`, () =>
+        Effect.gen(function* () {
+          for (const status of [
+            makeStatus(),
+            makeStatus({ category: docRef<StatusCategory>("task:statusCategory:Custom") })
+          ]) {
+            const error = yield* listIssues({ project: projectIdentifier("TEST"), state }).pipe(
+              Effect.provide(createTestLayer({ projects: [project], statuses: [status] })),
+              withDiagnostics,
+              Effect.flip
+            )
+            expect(error._tag).toBe("HulyDataInvalidError")
+          }
+        })
+      )
+
+      it.effect(`${state} returns empty without reading issues when no status matches`, () =>
+        Effect.gen(function* () {
+          const capture: MockConfig["captureIssueQuery"] = {}
+          const result = yield* listIssues({ project: projectIdentifier("TEST"), state }).pipe(
+            Effect.provide(createTestLayer({ projects: [project], statuses: [], captureIssueQuery: capture })),
+            withDiagnostics
+          )
+          expect(result).toEqual([])
+          expect(capture.query).toBeUndefined()
+        })
+      )
+    }
+
+    it.effect("all bypasses category metadata and preserves the unfiltered query", () =>
+      Effect.gen(function* () {
+        const capture: MockConfig["captureIssueQuery"] = {}
+        yield* listIssues({ project: projectIdentifier("TEST"), state: "all" }).pipe(
+          Effect.provide(createTestLayer({ projects: [project], statuses, captureIssueQuery: capture })),
+          withDiagnostics
+        )
+        expect(capture.query?.status).toBeUndefined()
+        expect(capture.options?.limit).toBe(50)
+      })
+    )
+  })
 
   describe("titleRegex", () => {
     it.effect("builds $regex query", () =>

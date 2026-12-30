@@ -92,6 +92,8 @@ export const projectTools = [
   defineTool(
     {
       name: "delete_project",
+      searchSummary:
+        "Permanently delete a Huly project. Issues, milestones and components become orphaned. This action cannot be undone.",
       description:
         "Permanently delete a Huly project. All issues, milestones, and components in this project will be orphaned. This action cannot be undone.",
       category: CATEGORY,

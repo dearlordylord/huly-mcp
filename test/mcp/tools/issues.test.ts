@@ -19,6 +19,14 @@ const requiredSchemaFields = (schema: unknown): ReadonlyArray<unknown> => {
 }
 
 describe("issue tool contracts", () => {
+  it("exposes one-call state filtering and limited-result semantics", () => {
+    const tool = issueTool("list_issues")
+    const input = JSON.stringify(tool.inputSchema)
+    for (const value of ["state", "open", "closed", "all"]) expect(input).toContain(value)
+    expect(tool.description).toContain("limited list may be incomplete")
+    expect(tool.description).toContain("state=open")
+  })
+
   it("exposes exact creator filtering and stable creator summaries", () => {
     const listIssues = issueTool("list_issues")
     const getIssue = issueTool("get_issue")

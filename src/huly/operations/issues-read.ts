@@ -15,7 +15,7 @@ import type {
   IssueSummary,
   ListIssuesParams
 } from "../../domain/schemas.js"
-import { IssueSummarySchema, parseIssue } from "../../domain/schemas/issues.js"
+import { type IssueState, IssueSummarySchema, parseIssue } from "../../domain/schemas/issues.js"
 import { IssueId, ProjectIdentifier } from "../../domain/schemas/shared.js"
 import type { HulyClient, HulyClientError } from "../client.js"
 import type { Diagnostics } from "../diagnostics.js"
@@ -74,22 +74,32 @@ const hasUnknownStatusCategory = (statuses: ReadonlyArray<WorkflowStatus>): bool
 
 const requireKnownStatusCategories = (
   statuses: ReadonlyArray<WorkflowStatus>,
-  category: IssueStatusCategoryFilter,
+  categories: ReadonlyArray<IssueStatusCategoryFilter>,
   project: ProjectIdentifier
 ): Effect.Effect<void, HulyDataInvalidError> =>
   hasUnknownStatusCategory(statuses)
     ? Effect.fail(
         new HulyDataInvalidError({
           operation: "listIssues",
-          entity: `status category metadata for project '${project}' and category '${category}'`
+          entity: `status category metadata for project '${project}' and categories '${categories.join(", ")}'`
         })
       )
     : Effect.void
 
 const statusIdsByCategory = (
   statuses: ReadonlyArray<WorkflowStatus>,
-  category: IssueStatusCategoryFilter
-): Array<Ref<Status>> => statuses.filter((status) => status.category === category).map((status) => status._id)
+  categories: ReadonlyArray<IssueStatusCategoryFilter>
+): Array<Ref<Status>> =>
+  statuses.filter((status) => categories.some((category) => status.category === category)).map((status) => status._id)
+
+const selectedStatusCategories = (
+  state: IssueState | undefined,
+  category: IssueStatusCategoryFilter | undefined
+): ReadonlyArray<IssueStatusCategoryFilter> => {
+  if (state === "open") return ["UnStarted", "ToDo", "Active"]
+  if (state === "closed") return ["Won", "Lost"]
+  return category === undefined ? [] : [category]
+}
 
 const applyStatusAndAssigneeFilters = (
   client: HulyClient["Service"],
@@ -98,9 +108,10 @@ const applyStatusAndAssigneeFilters = (
   params: ListIssuesParams
 ): Effect.Effect<boolean, ListIssuesError> =>
   Effect.gen(function* () {
-    if (params.statusCategory !== undefined) {
-      yield* requireKnownStatusCategories(statuses, params.statusCategory, params.project)
-      const matchingStatuses = statusIdsByCategory(statuses, params.statusCategory)
+    const categories = selectedStatusCategories(params.state, params.statusCategory)
+    if (categories.length > 0) {
+      yield* requireKnownStatusCategories(statuses, categories, params.project)
+      const matchingStatuses = statusIdsByCategory(statuses, categories)
       if (matchingStatuses.length === 0) return false
       query.status = { $in: matchingStatuses }
     }

@@ -274,6 +274,7 @@ export const attachmentTools = [
   defineTool(
     {
       name: "delete_drawing",
+      searchSummary: "Permanently delete a drawing. This action cannot be undone.",
       description: "Delete a drawing. This action cannot be undone.",
       category: CATEGORY,
       inputSchema: deleteDrawingParamsJsonSchema,

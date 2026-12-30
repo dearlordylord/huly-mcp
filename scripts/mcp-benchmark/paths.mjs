@@ -12,6 +12,10 @@ const totals = (calls) => ({
   labels: calls.map((call) => call.label)
 })
 const taskLabels = {
+  "candidate-open": { prefix: "candidate-open:", tools: ["list_issues"] },
+  "candidate-assigned-open": { prefix: "candidate-assigned-open:", tools: ["list_issues"] },
+  "candidate-open-combined-limit": { prefix: "candidate-open-combined-limit:", tools: ["list_issues"] },
+  "candidate-open-parent": { prefix: "candidate-open-parent:", tools: ["list_issues"] },
   open: { prefix: "open:", tools: ["list_issues"] },
   "assigned-open": { prefix: "assigned-open:", tools: ["list_issues"] },
   "known-issue": { prefix: "known-issue", tools: ["get_issue"] },
@@ -23,7 +27,7 @@ export const addPathAccounting = (tasks, calls, discovery) =>
   tasks.map((task) => {
     const selection = taskLabels[task.task]
     if (selection === undefined) return task
-    const invocations = calls.filter((call) => call.label.startsWith(selection.prefix))
+    const invocations = calls.filter((call) => call.label === task.task || call.label.startsWith(selection.prefix))
     const selectedLabels = selection.tools
       .filter((tool) => !discovery.listedNames.includes(tool === "relations" ? "list_issue_relations" : tool))
       .flatMap((tool) =>

@@ -230,6 +230,7 @@ export const inventoryTools = [
   defineTool(
     {
       name: "delete_inventory_variant",
+      searchSummary: "Delete an inventory variant/SKU by ID, exact name or SKU. Does not delete its product.",
       description:
         "Delete one inventory variant/SKU by ID, exact variant name, or exact SKU. This action does not delete its product.",
       category: CATEGORY,

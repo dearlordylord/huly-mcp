@@ -155,6 +155,7 @@ export const boardTools = [
   defineTool(
     {
       name: "archive_board",
+      searchSummary: "Archive a Huly board by ID or exact name. Hides the board without deleting cards.",
       description:
         "Archive a Huly board by board _id or exact board name. This hides the board but does not delete cards.",
       category: CATEGORY,

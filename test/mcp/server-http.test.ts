@@ -12,7 +12,8 @@ import { HulyStorageClient } from "../../src/huly/storage.js"
 import { WorkspaceClient } from "../../src/huly/workspace-client.js"
 import { HttpServerFactoryService } from "../../src/mcp/http-transport.js"
 import type { MovementStageObserver } from "../../src/mcp/movement-stage-observer.js"
-import { PROXY_TOOL_NAMES } from "../../src/mcp/proxy-tools.js"
+import { GetToolSchemaResultSchema, PROXY_TOOL_NAMES } from "../../src/mcp/proxy-tools.js"
+import { toolRegistry } from "../../src/mcp/tools/index.js"
 import type { ClientBundle } from "../../src/mcp/server.js"
 import { McpServerService } from "../../src/mcp/server.js"
 import type { HulyClientBundleError } from "../../src/runtime/client-resolver.js"
@@ -188,6 +189,65 @@ describe("McpServerService Effect HTTP integration", () => {
       const legacyBody = Schema.decodeUnknownSync(JsonRpcResponse)(await legacy.json())
       expect(legacy.status).toBe(200)
       expect(legacyBody.result?.protocolVersion).toBe("2025-06-18")
+    } finally {
+      await server.stop()
+    }
+  })
+
+  it("serves input-only and opt-in output lookups through fresh HTTP discovery", async () => {
+    const server = await startServer()
+    try {
+      const listed = await fetch(server.endpoint, modernRequest("tools/list", {}, "schema-fresh-session"))
+      const tools = Schema.decodeUnknownSync(
+        Schema.Struct({
+          result: Schema.Struct({
+            tools: Schema.Array(Schema.Struct({ name: Schema.String, inputSchema: Schema.Json }))
+          })
+        })
+      )(await listed.json()).result.tools
+      expect(tools.find((tool) => tool.name === "get_tool_schema")?.inputSchema).toMatchObject({
+        properties: { includeOutputSchema: { type: "boolean" } }
+      })
+      for (const includeOutputSchema of [undefined, false, true]) {
+        const response = await fetch(
+          server.endpoint,
+          modernRequest(
+            "tools/call",
+            {
+              name: "get_tool_schema",
+              arguments: {
+                toolName: "create_relation",
+                ...(includeOutputSchema === undefined ? {} : { includeOutputSchema })
+              }
+            },
+            "schema-fresh-session"
+          )
+        )
+        const body = Schema.decodeUnknownSync(
+          Schema.Struct({
+            result: Schema.Struct({
+              content: Schema.Array(Schema.Json),
+              structuredContent: Schema.Struct({ result: GetToolSchemaResultSchema })
+            })
+          })
+        )(await response.json()).result
+        const result = body.structuredContent.result
+        expect(response.status).toBe(200)
+        expect(result.inputSchema).toEqual(toolRegistry.tools.get("create_relation")?.inputSchema)
+        expect(Object.hasOwn(result, "outputSchema")).toBe(includeOutputSchema === true)
+        if (includeOutputSchema === true)
+          expect(result.outputSchema).toEqual(toolRegistry.tools.get("create_relation")?.outputSchema)
+        expect(body.content).toEqual([{ type: "text", text: JSON.stringify(result) }])
+      }
+      const invalid = await fetch(
+        server.endpoint,
+        modernRequest(
+          "tools/call",
+          { name: "get_tool_schema", arguments: { toolName: "list_projects", includeOutputSchema: "true" } },
+          "schema-fresh-session"
+        )
+      )
+      expect(Schema.decodeUnknownSync(JsonRpcResponse)(await invalid.json()).result).toMatchObject({ isError: true })
     } finally {
       await server.stop()
     }

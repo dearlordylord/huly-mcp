@@ -103,3 +103,43 @@ The tokenizer is the exact dev dependency `js-tiktoken@1.0.21` with bundled
 fixture and expectation hashes, catalog hash, source revision, Node, OS, and CPU
 architecture. Benchmark imports live only under `scripts`; runtime entrypoints do
 not import the tokenizer.
+
+## Search budget
+
+`#381` adds `search-ranking` scenarios through the actual proxy protocol dispatch
+and requires at least 50% savings in the frozen default Codex search median.
+The historical primary and held-out recall gates still apply to every proxy
+profile. The added scenarios check tracker intent, scoped literal matches,
+default five results, Unicode preview lengths, and preserved mutation warnings.
+No historical fixture, expectation or baseline is rewritten. `pnpm bench:mcp:check`
+runs these checks and the existing deterministic comparison and negative controls.
+
+The read-only stdio scenario `bash scripts/integration_test_search_discovery.sh`
+checks full, pinned and strict discovery against the built server. It is authored
+for the final authorized integration campaign; offline benchmark checks do not
+constitute live Huly certification.
+
+## Input-focused schema lookup budget
+
+The five frozen `schema:` calls now measure default input-focused lookup. Each
+must omit the `outputSchema` key while preserving the exact registered input
+schema and full metadata. Additive `schema-output:` calls pass
+`includeOutputSchema: true` and compare the complete result to its registry entry.
+Both representations still pass the production result codec and text parity
+checks. The default auto-Codex median must be at most half its frozen v1 median.
+The comparison reports each tool's baseline, default and opt-in tokens, both
+medians and the unrounded reduction. Opt-in cost is reported separately and is
+excluded from the default median. Historical controls and negative controls remain
+unchanged; added opt-in calls remain visible in the profile counts.
+
+## State filtering
+
+State candidates append one-call open and assigned-open scenarios without changing
+historical controls. Each compares complete summary rows with the frozen union
+facts and asserts one issue selection using all four open status IDs. Additional
+candidates combine state with assignee, creator, label, milestone, title and parent
+filters under a global limit. Call records retain every SDK read, including model
+status reads and summary enrichment. Live MCP/CLI parity is executable through
+`scripts/integration_test_issue_state.sh` with `ISSUE_STATE_PROJECT` and
+`ISSUE_STATE_ASSIGNEE` set to the final certification fixture. Live execution remains
+part of the combined epic campaign.

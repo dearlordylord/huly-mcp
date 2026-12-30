@@ -82,6 +82,8 @@ export const hrDepartmentTools = [
   defineTool(
     {
       name: "delete_department",
+      searchSummary:
+        "Preview department deletion. execute=true and exact previewed descendant/Staff counts permanently delete descendants and clear Staff assignments.",
       description:
         "Preview destructive impact by default. Execution requires execute=true plus exact previewed descendant and assigned-Staff counts; Huly then cascades descendant deletion and clears affected Staff assignments.",
       category: CATEGORY,

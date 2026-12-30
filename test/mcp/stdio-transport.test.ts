@@ -5,6 +5,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio"
 import { Schema } from "effect"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+import { toolRegistry } from "../../src/mcp/tools/index.js"
+import { GetToolSchemaResultSchema } from "../../src/mcp/proxy-tools.js"
 import { buildIsolatedStdioServer } from "../helpers/stdio-build.js"
 import { testStdioEnvironment } from "../helpers/stdio-environment.js"
 
@@ -100,6 +102,49 @@ describe("MCP 2026-07-28 stdio transport with 2025 compatibility", () => {
         expect(tools.tools.map((tool) => tool.name)).toContain("get_huly_context")
       } finally {
         await transport.close()
+      }
+    }
+  )
+
+  it(
+    "publishes the schema opt-in to fresh sessions and preserves exact lookup payloads over stdio",
+    { timeout: SPAWNED_PROCESS_TEST_TIMEOUT_MS },
+    async () => {
+      for (const includeOutputSchema of [undefined, false, true]) {
+        const transport = new StdioClientTransport({
+          command: process.execPath,
+          args: [builtServerPath],
+          env: testStdioEnvironment(),
+          stderr: "pipe"
+        })
+        const client = new Client(
+          { name: "schema-fresh-session", version: "1.0.0" },
+          { versionNegotiation: { mode: { pin: protocolVersion } } }
+        )
+        try {
+          await client.connect(transport)
+          const listed = await client.listTools()
+          expect(listed.tools.find((tool) => tool.name === "get_tool_schema")?.inputSchema).toMatchObject({
+            properties: { includeOutputSchema: { type: "boolean" } }
+          })
+          const response = await client.callTool({
+            name: "get_tool_schema",
+            arguments: {
+              toolName: "create_relation",
+              ...(includeOutputSchema === undefined ? {} : { includeOutputSchema })
+            }
+          })
+          const parsed = Schema.decodeUnknownSync(Schema.Struct({ result: GetToolSchemaResultSchema }))(
+            response.structuredContent
+          ).result
+          expect(parsed.inputSchema).toEqual(toolRegistry.tools.get("create_relation")?.inputSchema)
+          expect(Object.hasOwn(parsed, "outputSchema")).toBe(includeOutputSchema === true)
+          if (includeOutputSchema === true)
+            expect(parsed.outputSchema).toEqual(toolRegistry.tools.get("create_relation")?.outputSchema)
+          expect(response.content).toEqual([{ type: "text", text: JSON.stringify(parsed) }])
+        } finally {
+          await transport.close()
+        }
       }
     }
   )

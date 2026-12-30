@@ -3,7 +3,7 @@ import { Schema } from "effect"
 import catalogData from "./catalog.json" with { type: "json" }
 import type { McpToolName } from "./eager.js"
 import { toolGroupLoaders, type ToolGroupName } from "./group-loaders.js"
-import { ToolCategory, ToolDescription } from "./registry.js"
+import { ToolCategory, ToolDescription, ToolSearchSummary } from "./registry.js"
 
 const CatalogEnvelopeSchema = Schema.Struct({ encoding: Schema.Literal("gzip-base64"), data: Schema.String })
 const envelope = Schema.decodeUnknownSync(CatalogEnvelopeSchema)(catalogData)
@@ -39,6 +39,7 @@ export const ToolCatalogSchema = Schema.Array(
     group: GroupSchema,
     name: NameSchema,
     description: ToolDescription,
+    searchSummary: Schema.optionalKey(ToolSearchSummary),
     category: ToolCategory,
     inputSchema: JsonObject,
     outputSchema: OutputSchema,

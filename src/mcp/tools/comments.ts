@@ -59,6 +59,7 @@ export const commentTools = [
   defineTool(
     {
       name: "delete_comment",
+      searchSummary: "Permanently delete a comment from a Huly issue. This action cannot be undone.",
       description: "Delete a comment from a Huly issue. This action cannot be undone.",
       category: CATEGORY,
       inputSchema: deleteCommentParamsJsonSchema,

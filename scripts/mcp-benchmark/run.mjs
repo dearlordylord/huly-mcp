@@ -3,12 +3,14 @@ import { execFileSync } from "node:child_process"
 import { readFile, writeFile } from "node:fs/promises"
 import { Schema } from "effect"
 import { toolRegistry } from "../../src/mcp/tools/index.js"
+import { assertSearchBudget } from "./search-scenarios.mjs"
 import { measurementRegressions } from "./comparison.mjs"
 import { candidateScenarios } from "./candidate-scenarios.mjs"
 import { loadFixture } from "./fixture.mjs"
 import { assertEqual, assertSuccess, hash, tokenizerProvenance } from "./measure.mjs"
 import { catalogFingerprint, makeRuntime, profiles } from "./runtime.mjs"
 import { addPathAccounting } from "./paths.mjs"
+import { schemaLookupBudget } from "./schema-lookup.mjs"
 import { Report } from "./schemas.mjs"
 import { pairedListScenario, readScenarios, searchCases, summaryMetrics } from "./scenarios.mjs"
 
@@ -108,7 +110,7 @@ const runBenchmark = async () => {
           assert.equal(value.name, name)
           assert.equal(value.description, definition.description)
           assertEqual(value.inputSchema, definition.inputSchema, `schema:${name}: authoritative input schema`)
-          assertEqual(value.outputSchema, definition.outputSchema, `schema:${name}: registered output schema`)
+          assert.equal(Object.hasOwn(value, "outputSchema"), false, `schema:${name}: default omits output schema`)
         }
         assertSuccess(
           await runtime.call("search_tools", { query: "list_issue_relations" }, { label: "path-search:relations" }),
@@ -153,7 +155,7 @@ const runBenchmark = async () => {
       if (profile.name === "auto-claude-code") tasks.push(await pairedListScenario(runtime, expected))
       if (negative === "missing-case") runtime.calls.pop()
       const historicalInvocationCount = runtime.calls.filter((call) => call.kind === "invocation").length
-      for (const scenario of candidateScenarios) tasks.push(await scenario(runtime, expected))
+      for (const scenario of candidateScenarios) tasks.push(...await scenario(runtime, expected))
 
       const expectedReadCalls = profile.name === "auto-claude-code" ? 13 : 12
       assert.equal(
@@ -206,7 +208,7 @@ const compareBaseline = (candidate, baseline) => {
     }
     regressions.push(...measurementRegressions(current, oldProfile))
   }
-  return { regressions, budgets: "feature budgets are added with #381, #382 and #384", verified: true }
+  return { regressions, budgets: JSON.stringify({ search: assertSearchBudget(candidate, baseline), ...schemaLookupBudget(candidate, baseline) }), verified: true }
 }
 
 const main = async () => {
