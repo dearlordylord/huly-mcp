@@ -8,7 +8,7 @@ import { checkFacts, TaskManifest } from "./paired-tasks.mjs"
 const main = async () => {
   const [manifestPath, side] = process.argv.slice(2)
   assert.ok(side === "baseline" || side === "candidate", "benchmark side required")
-  const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(TaskManifest))(await readFile(manifestPath, "utf8"))
+  const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(TaskManifest))(await readFile(manifestPath, "utf8"), { onExcessProperty: "error" })
   const { fixture } = await loadFixture()
   const tasks = []
   for (const task of manifest.tasks) {
@@ -19,6 +19,7 @@ const main = async () => {
       const coldTiming = timing.filter(sample => sample.method === "tools/list")
       const responses = []
       for (const request of task[side].requests) {
+        assert.ok(discovery.listedNames.includes(request.name), `${task.task}: ${request.name} must be model-visible in this profile`)
         const response = await runtime.call(request.name, request.arguments, { error: request.error })
         assert.deepEqual((response.structuredContent?.warnings ?? []).map(warning => warning.code), request.warnings, `${task.task}: warnings`)
         responses.push(response)

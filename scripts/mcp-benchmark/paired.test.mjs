@@ -51,3 +51,75 @@ test("paired report encodes accepted observations and retains every failure vari
     { ...report, pairs: [{ ...report.pairs[0], observations: [{ side: "baseline", tasks: [{ ...report.pairs[0].observations[0].tasks[0], calls: [{}] }] }] }] }
   ]) assert.throws(() => encodePairedReport(malformed))
 })
+
+test("collected facts compare complete merged arrays and newest full bodies", () => {
+  const rows = [{ id: "new", modifiedOn: 3, body: "complete new body" }, { id: "middle", modifiedOn: 2, body: "complete middle body" }, { id: "old", modifiedOn: 1, body: "complete old body" }]
+  const collected = { ...task, expectedFacts: { rows }, baseline: { ...component, facts: { rows: { sources: [{ call: 0, path: ["rows"] }, { call: 1, path: ["rows"] }, { call: 2, path: ["rows"] }], orderBy: { field: "modifiedOn", direction: "descending" } } } } }
+  const responses = [{ rows: [rows[2]] }, { rows: [rows[0]] }, { rows: [rows[1]] }]
+  checkFacts(collected, "baseline", responses)
+  for (const wrong of [
+    [{ rows: [] }, responses[1], responses[2]],
+    [{ rows: [rows[2], rows[2]] }, responses[1], responses[2]],
+    [responses[0], { rows: [{ ...rows[0], body: "truncated" }] }, responses[2]],
+    [responses[0], { rows: [{ ...rows[0], unexpected: true }] }, responses[2]],
+    [responses[0], { rows: {} }, responses[2]]
+  ]) assert.throws(() => checkFacts(collected, "baseline", wrong))
+  const bounded = { ...task, expectedFacts: { rows: rows.slice(0, 2).toReversed().map(({ id, body }) => ({ id, body })) }, baseline: { ...component, facts: { rows: { sources: [{ call: 0, path: ["rows"] }], tail: 2, fields: ["id", "body"] } } } }
+  checkFacts(bounded, "baseline", [{ rows: rows.toReversed() }])
+  assert.throws(() => checkFacts(bounded, "baseline", [{ rows }]))
+  assert.throws(() => checkFacts(bounded, "baseline", [{ rows: [null] }]), /projection requires/)
+  const exact = { ...bounded, expectedFacts: { rows }, baseline: { ...component, facts: { rows: { sources: [{ call: 0, path: ["rows"] }] } } } }
+  checkFacts(exact, "baseline", [{ rows }])
+  assert.throws(() => checkFacts(exact, "baseline", [{ rows: rows.toReversed() }]))
+})
+
+test("fact sources reject malformed or ambiguous collection instructions", () => {
+  for (const source of [
+    { sources: [] }, { sources: [{ call: -1, path: [] }] },
+    { sources: [{ call: 0, path: [] }], tail: 0 },
+    { sources: [{ call: 0, path: [] }], fields: [] },
+    { sources: [{ call: 0, path: [] }], orderBy: { field: "id", direction: "sideways" } },
+    { call: 0, path: [], sources: [{ call: 0, path: [] }] },
+    { call: 0, path: [], unexpected: true }
+  ]) assert.throws(() => checkFacts({ ...task, baseline: { ...component, facts: { id: source } } }, "baseline", [[]]))
+})
+
+test("expanded manifest keeps complete independent facts and production invocation paths", async () => {
+  const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(TaskManifest))(await readFile(new URL("../../test/fixtures/mcp-benchmark/paired-tasks-v1.json", import.meta.url), "utf8"), { onExcessProperty: "error" })
+  const expected = JSON.parse(await readFile(new URL("../../test/fixtures/mcp-benchmark/expectations-v1.json", import.meta.url), "utf8"))
+  assert.equal(manifest.tasks.length, 29)
+  const compact = row => Object.fromEntries(["issueId", "identifier", "title", "status", "priority", "assignee"].filter(field => Object.hasOwn(row, field)).map(field => [field, row[field]]))
+  for (const profile of ["auto-codex", "auto-claude-code", "pinned-proxy", "strict-issues"]) {
+    const tasks = manifest.tasks.filter(task => task.profile === profile)
+    assert.deepEqual(tasks.map(task => task.task), [...(profile === "auto-claude-code" ? [] : ["discover-known-issue", "schema-default", "schema-output-opt-in"]), "open", "assigned-open", "known-issue-detail", "compact-list-30", "working-context"])
+    for (const task of tasks) {
+      if (task.task === "open" || task.task === "assigned-open") {
+        const ids = task.task === "open" ? expected.openIds : expected.assignedOpenIds
+        assert.deepEqual(task.expectedFacts.rows, ids.map(id => expected.summaryRows.find(row => row.issueId === id)))
+        assert.equal(task.baseline.requests.length, 3)
+        assert.equal(task.candidate.requests.length, 1)
+      }
+      if (task.task === "known-issue-detail") {
+        assert.deepEqual(task.expectedFacts.detail, expected.context.detail)
+        assert.equal(task.baseline.requests.length, 1)
+        assert.equal(task.candidate.requests.length, 1)
+      }
+      if (task.task === "working-context") {
+        assert.equal(task.baseline.requests.length, 4)
+        assert.equal(task.candidate.requests.length, 1)
+        assert.deepEqual(task.expectedFacts.comments, expected.context.commentFacts.slice(-10))
+        assert.deepEqual(task.expectedFacts.children, expected.context.childFacts.map(compact))
+        for (const [group, rows] of Object.entries(expected.context.relationFacts)) assert.deepEqual(task.expectedFacts[group], rows)
+        assert.match(task.gap, /oldest ten of fifteen/)
+      }
+      for (const side of ["baseline", "candidate"]) for (const request of task[side].requests) {
+        const name = request.name === "invoke_tool" ? request.arguments.toolName : request.name
+        if (["search_tools", "get_tool_schema"].includes(name)) continue
+        const proxy = ["auto-codex", "strict-issues"].includes(profile) || (profile === "pinned-proxy" && !["list_issues", "get_issue"].includes(name))
+        assert.equal(request.name, proxy ? "invoke_tool" : name)
+        assert.equal(request.error, false)
+        if (name === "list_comments") assert.equal((proxy ? request.arguments.arguments : request.arguments).limit, 50)
+      }
+    }
+  }
+})

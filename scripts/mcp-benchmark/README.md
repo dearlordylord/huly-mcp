@@ -182,12 +182,23 @@ exact instrumentation hashes; the frozen baseline must remain untouched.
 ## Paired observational driver
 
 Run `pnpm bench:mcp:paired --baseline-root=/path/to/read-only-baseline --manifest=test/fixtures/mcp-benchmark/paired-tasks-v1.json --output=/path/to/paired.json`.
-The initial manifest covers discovery, schema lookup and known issue detail.
-Extend this manifest with the integrated open-list, compact and context component
-requests after their features land. Each task supplies shared expected facts and
-separate baseline/candidate request sequences and fact paths. Exact warning codes
+The manifest covers discovery, default and opt-in schema lookup, open and assigned
+open lists, known issue detail, thirty compact rows and bounded working context.
+It runs 29 applicable task/profile pairs. Native Claude Code omits proxy-only
+discovery/schema tasks. Codex uses invoke_tool; pinned list_issues/get_issue remain
+first-class calls. Strict issue scope uses its actual proxy-only exposure.
+Each task supplies shared expected facts and separate baseline/candidate request
+sequences and fact paths. Collected facts merge complete arrays, sort old status
+categories by modification time, select the newest comments, and project summary
+children to compact fields. Whole arrays are compared, including order and full
+bodies; extra or missing rows fail. Exact warning codes
 and error states are checked before the task contributes a timing summary. Record
 an explicit `gap` for newest comments unavailable through old bounded operations.
+The equivalent context control reads all fifteen comments with limit 50 and then
+selects the newest ten. The old limit-ten path cannot establish equivalent savings.
+The baseline has no per-group limit/hasMore metadata; the dedicated candidate
+context scenario verifies those contracts. Large-body stress evidence is separate
+from the frozen fixture used by this manifest.
 The historical corpus, expectations and baseline JSON remain unchanged.
 
 The default is five paired repetitions, alternating which revision runs first.
