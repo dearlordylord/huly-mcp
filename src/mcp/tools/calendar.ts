@@ -99,6 +99,7 @@ export const calendarTools = [
   defineTool(
     {
       name: "list_calendars",
+      searchSummary: "List writable, non-hidden calendar targets for creating events.",
       description:
         "List writable, non-hidden calendars that can be used as create_event or create_recurring_event targets. Use this before creating events when you need to choose a target calendarId explicitly.",
       category: CATEGORY,

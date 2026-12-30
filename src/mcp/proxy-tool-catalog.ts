@@ -322,8 +322,8 @@ const toolRank = (tool: ToolDefinition, tokens: ReadonlyArray<string>, normalize
     Number(normalizedName(tool.name) === normalizedQuery),
     wholeHits(tokens, coverage),
     wholeHits(tokens, nameTerms),
-    partialNameHits / Math.max(nameTokens.length, 1),
     ...terms.slice(1).map((field) => wholeHits(tokens, field)),
+    partialNameHits / Math.max(nameTokens.length, 1),
     ...fields.slice(1).map((field) => tokens.filter((token) => field.toLowerCase().includes(token)).length)
   ]
 }

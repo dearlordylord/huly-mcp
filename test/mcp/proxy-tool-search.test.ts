@@ -46,7 +46,8 @@ describe("proxy search ranking and previews", () => {
     ["list issues", "list_issues"],
     ["open issues", "list_issues"],
     ["move issue", "move_issue"],
-    ["assign issue", "update_issue"]
+    ["assign issue", "update_issue"],
+    ["calendar", "list_calendars"]
   ])("finds the intended tracker operation for %s", (query, expected) => {
     expect(searchNames(query)).toContain(expected)
     if (query === "get issue") expect(searchNames(query)[0]).toBe("get_issue")
@@ -75,6 +76,21 @@ describe("proxy search ranking and previews", () => {
       definition("fixture_c", "A needle operation.")
     ])
     expect(searchNames("needle", registry)).toEqual(["fixture_c", "fixture_b", "fixture_a"])
+  })
+
+  it("ranks whole metadata relevance before partial-name density", () => {
+    const registry = registryOf([
+      definition("delete_label", "Delete an item."),
+      { ...definition("delete_issue_template", "Delete an item."), category: makeToolCategory("delete") }
+    ])
+    expect(searchNames("delete", registry)).toEqual(["delete_issue_template", "delete_label"])
+  })
+
+  it("preserves registry order when all relevance scores tie", () => {
+    const first = definition("delete_first", "Delete an item.")
+    const second = definition("delete_other", "Delete an item.")
+    expect(searchNames("delete", registryOf([first, second]))).toEqual(["delete_first", "delete_other"])
+    expect(searchNames("delete", registryOf([second, first]))).toEqual(["delete_other", "delete_first"])
   })
 
   it("keeps full metadata searchable beyond the returned preview", async () => {
