@@ -107,9 +107,9 @@ Profile selection and credential precedence are separate:
 
 1. CLI `--profile <name>`, then `HULY_PROFILE`, then the active CLI profile.
 2. Complete environment credentials and destination override saved credentials: `HULY_URL` and `HULY_WORKSPACE` plus either `HULY_TOKEN` or both `HULY_EMAIL` and `HULY_PASSWORD`.
-3. Otherwise, use the selected profile's saved token, URL, workspace, and optional default project. Connection timeout remains configurable through the environment.
+3. Otherwise, use the selected profile's saved token, URL, workspace, and optional default project. Connection timeout is configurable through the environment.
 
-Saved credentials are bound to the exact instance URL and workspace used at login. A URL/workspace edit or conflicting environment override requires another `huly auth login --profile <name>`; partial credential overrides fail before a saved secret is forwarded. Changing only the default project retains the credential. Older tokens without a saved destination binding require login again; files are not automatically migrated. Login stores the returned workspace token, never the password, and does not create a managed API token. Ordinary operations never prompt for missing credentials.
+Saved credentials are bound to the exact instance URL and workspace used at login. A URL/workspace edit or conflicting environment override requires another `huly auth login --profile <name>`; partial credential overrides fail before a saved secret is forwarded. Changing only the default project retains the credential. A saved token without a destination binding requires login again. Login stores the returned workspace token, never the password, and does not create a managed API token. Ordinary operations never prompt for missing credentials.
 
 To share a profile with stdio MCP, run the server under the same OS user and configuration directory:
 
@@ -125,7 +125,7 @@ To share a profile with stdio MCP, run the server under the same OS user and con
 }
 ```
 
-A profile belongs to the local OS user's configuration directory. Containers and CI may not share that directory with the terminal; use complete environment credential injection in those sessions. Injected credentials are never persisted automatically. HTTP compatibility modes continue to use their existing environment/header configuration and do not select local profiles.
+A profile belongs to the local OS user's configuration directory. Containers and CI may not share that directory with the terminal; use complete environment credential injection in those sessions. Injected credentials are never persisted automatically. HTTP uses environment or request-header configuration and does not select local profiles.
 
 Profiles are stored in the operating system's user configuration directory: `$XDG_CONFIG_HOME/huly` (or `~/.config/huly`) on Linux, `~/Library/Application Support/huly` on macOS, and `%APPDATA%\huly` on Windows. Profile metadata and credentials are separate schema-validated JSON files. On systems that support POSIX permissions, directories use mode `0700` and files use `0600`.
 
@@ -294,7 +294,7 @@ pnpm add --global @firfi/huly-cli@latest
 <!-- Generated from cliCommandCatalog and shared operation schemas. Run `pnpm update-cli-readme`. -->
 ## Complete command reference
 
-This release provides 606 native commands for 606 shared Huly operations.
+The CLI exposes 606 native commands for 606 shared Huly operations.
 
 All commands also accept `--profile <name>`, `--json`, `--input-json <object>`, and `--input-file <path>`. Explicit field flags override JSON sources. Structured fields accept JSON. Named positionals are required and are not duplicated as flags. Required non-positional inputs may instead be supplied through either JSON source.
 
