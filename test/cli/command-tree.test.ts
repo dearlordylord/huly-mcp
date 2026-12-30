@@ -40,6 +40,8 @@ describe("CLI command tree", () => {
   it("documents state selection in generated issue list help", () => {
     const help = renderedHelp(["issues", "list", "--help"], 120)
     expect(help).toContain("--state")
+    expect(help).toContain("--view")
+    for (const view of ["summary", "compact"]) expect(help).toContain(view)
     for (const state of ["open", "closed", "all"]) expect(help).toContain(state)
   })
 

@@ -59,6 +59,18 @@ describe("CLI input merging", () => {
     expect(json.input).toEqual({ project: "TEST", state: "all" })
   })
 
+  it("combines view and state independently with explicit view flag precedence", async () => {
+    const flags = await invoke("list_issues", ["--project", "TEST", "--view", "compact", "--state", "open"])
+    expect(flags.input).toEqual({ project: "TEST", view: "compact", state: "open" })
+    const json = await invoke("list_issues", [
+      "--input-json",
+      '{"project":"TEST","view":"compact"}',
+      "--view",
+      "summary"
+    ])
+    expect(json.input).toEqual({ project: "TEST", view: "summary" })
+  })
+
   it("merges JSON input first and lets positionals plus explicit options override it", async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "huly-cli-input-"))
     const descriptionPath = path.join(dir, "description.md")

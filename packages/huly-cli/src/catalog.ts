@@ -28,7 +28,8 @@ export const cliCommandCatalog = {
   list_issues: {
     path: ["issues", "list"],
     positional: [],
-    description: "List issues by state (open, closed, all) or exact status/category; limited results may be incomplete",
+    description:
+      "List issues in summary or compact view, by state or exact status/category; limited results may be incomplete",
     human: {
       columns: [
         { field: "identifier", priority: 100, reusable: true },

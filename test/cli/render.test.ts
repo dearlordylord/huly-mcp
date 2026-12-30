@@ -22,6 +22,21 @@ describe("CLI rendering", () => {
     expect(error.retryable).toBe(false)
   })
 
+  it("renders compact issue columns and preserves exact bare-array JSON", () => {
+    const result = [
+      { issueId: "stable", identifier: "NEXT-2", title: "", status: "Open", priority: "high", assignee: "A Person" }
+    ]
+    const success = { result, warnings: [] }
+    const human = renderOperationResult(success, globals, {
+      human: cliCommandCatalog.list_issues.human,
+      terminalWidth: 200,
+      color: false
+    })
+    for (const key of Object.keys(result[0] ?? {})) expect(human).toContain(key)
+    expect(human).not.toContain("labels")
+    expect(JSON.parse(renderOperationResult(success, { ...globals, json: true }))).toEqual(result)
+  })
+
   it("renders arrays as concise tables", () => {
     const output = renderOperationResult(
       {

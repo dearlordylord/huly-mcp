@@ -12,6 +12,8 @@ const totals = (calls) => ({
   labels: calls.map((call) => call.label)
 })
 const taskLabels = {
+  "candidate-compact-30": { prefix: "candidate-compact-30", tools: ["list_issues"] },
+  "candidate-summary-30": { prefix: "candidate-summary-30", tools: ["list_issues"] },
   "candidate-open": { prefix: "candidate-open:", tools: ["list_issues"] },
   "candidate-assigned-open": { prefix: "candidate-assigned-open:", tools: ["list_issues"] },
   "candidate-open-combined-limit": { prefix: "candidate-open-combined-limit:", tools: ["list_issues"] },

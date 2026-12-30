@@ -1,7 +1,8 @@
+import { ListIssuesResultSchema } from "../../src/domain/schemas/issues-results.js"
 import assert from "node:assert/strict"
 import { Schema } from "effect"
 import * as McpSchema from "effect/ai/McpSchema"
-import { IssueSchema, IssueSummarySchema } from "../../src/domain/schemas/issues.js"
+import { IssueSchema } from "../../src/domain/schemas/issues.js"
 import { ListCommentsResultSchema } from "../../src/domain/schemas/comments.js"
 import { ListIssueRelationsResultSchema } from "../../src/domain/schemas/relations.js"
 import { ToolWarningSchema } from "../../src/domain/schemas/tool-warnings.js"
@@ -11,7 +12,7 @@ const Warnings = Schema.optionalKey(Schema.Array(ToolWarningSchema))
 const resultSchemas = {
   search_tools: SearchToolsResultSchema,
   get_tool_schema: GetToolSchemaResultSchema,
-  list_issues: Schema.Array(IssueSummarySchema),
+  list_issues: ListIssuesResultSchema,
   get_issue: IssueSchema,
   list_comments: ListCommentsResultSchema,
   list_issue_relations: ListIssueRelationsResultSchema

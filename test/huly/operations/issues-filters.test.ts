@@ -24,8 +24,6 @@ import { docRef } from "../../helpers/huly-sdk.js"
 import { assertExists } from "../../../src/utils/assertions.js"
 import { listIssuesParams } from "../../helpers/parsed-params.js"
 
-const listIssues = (input: ListIssuesInput) => listIssuesOperation(listIssuesParams(input))
-
 const toFindResult = <T extends Doc>(docs: Array<T>): FindResult<T> => {
   const result = docs as FindResult<T>
   result.total = docs.length
@@ -124,7 +122,10 @@ const expectParseFailure = (result: Result.Result<unknown, Schema.SchemaError>):
   return result.failure.message
 }
 
-describe("listIssues filters", () => {
+const views: ReadonlyArray<ListIssuesInput["view"]> = [undefined, "compact"]
+describe.each(views)("listIssues filters view=%s", (view) => {
+  const listIssues = (input: ListIssuesInput) =>
+    listIssuesOperation(listIssuesParams({ ...input, ...(view === undefined ? {} : { view }) }))
   const project = makeProject({ identifier: "TEST" })
   const statuses = [makeStatus({ _id: "status-open" as Ref<Status>, name: "Open" })]
 

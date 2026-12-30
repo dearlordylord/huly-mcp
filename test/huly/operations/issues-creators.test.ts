@@ -1,3 +1,4 @@
+import { IssueSummaryArraySchema } from "../../../src/domain/schemas/issues-results.js"
 import { describe, it } from "@effect/vitest"
 import { AvatarType, type Channel, type Person, type SocialIdentity } from "@hcengineering/contact"
 import type { Attribute, Class, Doc, FindResult, PersonId as CorePersonId, Space, Status } from "@hcengineering/core"
@@ -9,7 +10,7 @@ import {
   type Project as HulyProject,
   TimeReportDayType
 } from "@hcengineering/tracker"
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import { expect } from "vitest"
 
 import type { ListIssuesInput } from "../../../src/domain/schemas/issues.js"
@@ -24,7 +25,8 @@ import { email, issueIdentifier, personName, projectIdentifier } from "../../hel
 import { corePersonId, docRef, personRef } from "../../helpers/huly-sdk.js"
 import { listIssuesParams } from "../../helpers/parsed-params.js"
 
-const listIssues = (input: ListIssuesInput) => listIssuesOperation(listIssuesParams(input))
+const listIssues = (input: ListIssuesInput) =>
+  listIssuesOperation(listIssuesParams(input)).pipe(Effect.flatMap(Schema.decodeUnknownEffect(IssueSummaryArraySchema)))
 
 const toFindResult = <T extends Doc>(docs: Array<T>): FindResult<T> => {
   // eslint-disable-next-line no-restricted-syntax -- Huly SDK FindResult is an array with attached metadata

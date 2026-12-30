@@ -8,15 +8,14 @@ import { type Ref, SortingOrder, type Status, type WithLookup } from "@hcenginee
 import { type Issue as HulyIssue, type Project as HulyProject } from "@hcengineering/tracker"
 import { Effect, Option, Schema } from "effect"
 
-import type {
-  GetIssueParams,
-  Issue,
-  IssueStatusCategoryFilter,
-  IssueSummary,
-  ListIssuesParams
-} from "../../domain/schemas.js"
-import { type IssueState, IssueSummarySchema, parseIssue } from "../../domain/schemas/issues.js"
-import { IssueId, ProjectIdentifier } from "../../domain/schemas/shared.js"
+import type { GetIssueParams, Issue, IssueStatusCategoryFilter, ListIssuesParams } from "../../domain/schemas.js"
+import { type IssueState, parseIssue } from "../../domain/schemas/issues.js"
+import {
+  IssueCompactArraySchema,
+  IssueSummaryArraySchema,
+  type ListIssuesResult
+} from "../../domain/schemas/issues-results.js"
+import { IssueId, ProjectIdentifier, StatusName } from "../../domain/schemas/shared.js"
 import type { HulyClient, HulyClientError } from "../client.js"
 import type { Diagnostics } from "../diagnostics.js"
 import type {
@@ -37,6 +36,7 @@ import { componentForIssue, loadIssueComponentIndex } from "./issue-components-r
 import { creatorForIssue, loadIssueCreatorIndex } from "./issue-creators-read.js"
 import { issueIdsMatchingLabel, labelsForIssue, loadIssueLabelIndex } from "./issue-labels-read.js"
 import { loadIssueMilestoneIndex, milestoneForIssue } from "./issue-milestones-read.js"
+import { issueCompactProjection } from "./issue-compact.js"
 import { topLevelIssueParent } from "./issues-parent.js"
 import {
   findIssueInProject,
@@ -64,9 +64,9 @@ type GetIssueError = HulyClientError | HulyDataInvalidError | ProjectNotFoundErr
 
 type IssueWithLookup = WithLookup<HulyIssue> & { $lookup?: { assignee?: Person } }
 
-const resolveStatusName = (statuses: ReadonlyArray<WorkflowStatus>, statusId: Ref<Status>): string => {
+const resolveStatusName = (statuses: ReadonlyArray<WorkflowStatus>, statusId: Ref<Status>): StatusName => {
   const statusDoc = statuses.find((s) => s._id === statusId)
-  return statusDoc?.name ?? "Unknown"
+  return statusDoc?.name ?? StatusName.make("Unknown")
 }
 
 const hasUnknownStatusCategory = (statuses: ReadonlyArray<WorkflowStatus>): boolean =>
@@ -227,12 +227,7 @@ const issueSummaryProjection = (
   const milestone = milestoneForIssue(milestoneIndex, issue)
   const creator = creatorForIssue(creatorIndex, issue)
   return {
-    issueId: IssueId.make(issue._id),
-    identifier: issue.identifier,
-    title: issue.title,
-    status: resolveStatusName(statuses, issue.status),
-    priority: priorityToString(issue.priority),
-    assignee: issue.$lookup?.assignee?.name,
+    ...issueCompactProjection(issue, resolveStatusName(statuses, issue.status)),
     ...(creator === undefined ? {} : { creator }),
     parentIssue: directParent?.identifier,
     subIssues: issue.subIssues > 0 ? issue.subIssues : undefined,
@@ -310,13 +305,31 @@ const issueDetailProjection = (
   }
 }
 
+const loadIssueLabelFilter = Effect.fnUntraced(function* (
+  client: HulyClient["Service"],
+  project: ProjectWorkflowData["project"],
+  query: StrictDocumentQuery<IssueWithLookup>,
+  label: ListIssuesParams["label"]
+) {
+  if (label === undefined) return undefined
+  const candidates = yield* client.findAll<IssueWithLookup>(tracker.class.Issue, hulyQuery(query), {
+    projection: { _id: 1 }
+  })
+  const index = yield* loadIssueLabelIndex(
+    client,
+    project._id,
+    candidates.map((issue) => issue._id)
+  )
+  return { index, label }
+})
+
 /**
  * List issues with filters.
  * Results sorted by modifiedOn descending.
  */
 export const listIssues = (
   params: ListIssuesParams
-): Effect.Effect<Array<IssueSummary>, ListIssuesError, HulyClient | Diagnostics> =>
+): Effect.Effect<ListIssuesResult, ListIssuesError, HulyClient | Diagnostics> =>
   Effect.gen(function* () {
     const { client, project, statuses } = yield* findProjectWithStatuses(params.project)
 
@@ -324,20 +337,7 @@ export const listIssues = (
 
     if (!(yield* applyIssueQueryFilters(client, query, project, statuses, params))) return []
 
-    const labelFilter = params.label
-    const labelFilterContext =
-      labelFilter === undefined
-        ? undefined
-        : {
-            index: yield* loadIssueLabelIndex(
-              client,
-              project._id,
-              (yield* client.findAll<IssueWithLookup>(tracker.class.Issue, hulyQuery(query), {
-                projection: { _id: 1 }
-              })).map((issue) => issue._id)
-            ),
-            label: labelFilter
-          }
+    const labelFilterContext = yield* loadIssueLabelFilter(client, project, query, params.label)
     const matchingIssueIds =
       labelFilterContext === undefined
         ? undefined
@@ -357,6 +357,12 @@ export const listIssues = (
       )
     )
 
+    if (params.view === "compact") {
+      return yield* Schema.decodeUnknownEffect(IssueCompactArraySchema)(
+        issues.map((issue) => issueCompactProjection(issue, resolveStatusName(statuses, issue.status)))
+      ).pipe(Effect.mapError((cause) => new HulyDataInvalidError({ operation: "listIssues", entity: "issue", cause })))
+    }
+
     const labelIndex =
       labelFilterContext === undefined
         ? yield* loadIssueLabelIndex(
@@ -371,15 +377,14 @@ export const listIssues = (
       issueSummaryProjection(issue, statuses, labelIndex, milestoneIndex, creatorIndex)
     )
 
-    // Spread: Schema decoding returns a readonly array; return type requires mutable
-    const parseIssueSummaries = Schema.decodeUnknownEffect(Schema.Array(IssueSummarySchema))
+    const parseIssueSummaries = Schema.decodeUnknownEffect(IssueSummaryArraySchema)
     const validated = yield* parseIssueSummaries(rawSummaries).pipe(
       Effect.mapError(
         (parseError) => new HulyDataInvalidError({ operation: "listIssues", entity: "issue", cause: parseError })
       )
     )
 
-    return [...validated]
+    return validated
   })
 
 /**

@@ -1,3 +1,4 @@
+import { IssueSummaryArraySchema } from "../../../src/domain/schemas/issues-results.js"
 import { describe, it } from "@effect/vitest"
 import { AvatarType, type Channel, type Person } from "@hcengineering/contact"
 import type {
@@ -43,7 +44,8 @@ import { docRef } from "../../helpers/huly-sdk.js"
 import { withDiagnostics } from "../../helpers/diagnostics.js"
 import { listIssuesParams } from "../../helpers/parsed-params.js"
 
-const listIssues = (input: ListIssuesInput) => listIssuesOperation(listIssuesParams(input))
+const listIssues = (input: ListIssuesInput) =>
+  listIssuesOperation(listIssuesParams(input)).pipe(Effect.flatMap(Schema.decodeUnknownEffect(IssueSummaryArraySchema)))
 const parseStatusMetadata = Schema.decodeUnknownEffect(StatusMetadataSchema)
 const encodeStatusMetadata = Schema.encodeEffect(StatusMetadataSchema)
 

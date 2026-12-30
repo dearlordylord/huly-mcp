@@ -143,3 +143,26 @@ status reads and summary enrichment. Live MCP/CLI parity is executable through
 `scripts/integration_test_issue_state.sh` with `ISSUE_STATE_PROJECT` and
 `ISSUE_STATE_ASSIGNEE` set to the final certification fixture. Live execution remains
 part of the combined epic campaign.
+
+## Compact list candidate
+
+The additive `candidate-summary-30` and `candidate-compact-30` invocations select
+exactly the frozen thirty paired rows. Both assert independent summary facts,
+ordered stable IDs and exact compact keys. The compact result must use at least
+40% fewer o200k_base tokens. All four exposure profiles run the pair, followed by
+paired state and metadata filters. The injected SDK port asserts that an
+unfiltered compact list performs only project, workflow status and issue reads.
+
+Read result-only savings from the pair's semantic checks. The recorded call
+metrics retain proxy wrappers and wire request/response bytes separately. Native
+schema growth remains visible in `tools/list` full definitions and output-schema
+lookup deltas against the immutable historical baseline. Additive edge contracts
+cover moved IDs, empty titles, absent metadata, omitted optional fields and
+warnings from label filtering that compact still performs.
+
+The authored live fixture is `scripts/integration_test_issue_compact.sh`. Set
+`ISSUE_COMPACT_PROJECT` to the certification fixture project and
+`ISSUE_COMPACT_MOVED_ID` to a stable issue ID already moved into that project.
+It compares explicit summary/compact views and CLI JSON with and without each
+state selector, then checks the moved identity, human columns and help. Live
+execution is pending final certification under the combined campaign.
