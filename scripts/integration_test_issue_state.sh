@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/test-telemetry-env.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/test-telemetry-env.sh" || exit 1
 source "$(dirname "${BASH_SOURCE[0]}")/integration-mcp-adapter.sh"
 : "${ISSUE_STATE_PROJECT:?Set ISSUE_STATE_PROJECT to the final certification fixture project}"
 CLI=(node packages/huly-cli/dist/index.cjs)

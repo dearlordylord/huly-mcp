@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/test-telemetry-env.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/test-telemetry-env.sh" || exit 1
 source "$(dirname "${BASH_SOURCE[0]}")/packed-cli-test-helpers.sh"
 CONTEXT_TMP=$(mktemp -d)
 chmod 700 "$CONTEXT_TMP"
