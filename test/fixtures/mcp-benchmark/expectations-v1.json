@@ -1,0 +1,1171 @@
+{
+  "version": 1,
+  "searches": [
+    {
+      "query": "list_issues",
+      "acceptable": [
+        "list_issues"
+      ]
+    },
+    {
+      "query": "open issues",
+      "acceptable": [
+        "list_issues"
+      ]
+    },
+    {
+      "query": "issue",
+      "acceptable": [
+        "get_issue",
+        "list_issues"
+      ]
+    },
+    {
+      "query": "get_issue",
+      "acceptable": [
+        "get_issue"
+      ]
+    },
+    {
+      "query": "list_comments",
+      "acceptable": [
+        "list_comments"
+      ]
+    },
+    {
+      "query": "documents",
+      "acceptable": [
+        "list_documents",
+        "get_document"
+      ]
+    },
+    {
+      "query": "move issue",
+      "acceptable": [
+        "move_issue"
+      ]
+    },
+    {
+      "query": "create issue",
+      "acceptable": [
+        "create_issue"
+      ]
+    },
+    {
+      "query": "project",
+      "acceptable": [
+        "list_projects",
+        "get_project"
+      ]
+    },
+    {
+      "query": "search",
+      "acceptable": [
+        "fulltext_search"
+      ]
+    },
+    {
+      "query": "assign issue",
+      "acceptable": [
+        "update_issue"
+      ]
+    },
+    {
+      "query": "list issues",
+      "acceptable": [
+        "list_issues"
+      ]
+    },
+    {
+      "query": "get issue",
+      "acceptable": [
+        "get_issue"
+      ]
+    },
+    {
+      "query": "find issues",
+      "acceptable": [
+        "list_issues"
+      ]
+    },
+    {
+      "query": "comments",
+      "acceptable": [
+        "list_comments"
+      ]
+    },
+    {
+      "query": "list_projects",
+      "acceptable": [
+        "list_projects"
+      ]
+    },
+    {
+      "query": "update_issue",
+      "acceptable": [
+        "update_issue"
+      ]
+    }
+  ],
+  "heldOut": [
+    {
+      "query": "list documents",
+      "acceptable": [
+        "list_documents"
+      ]
+    },
+    {
+      "query": "person email",
+      "acceptable": [
+        "list_persons",
+        "get_person"
+      ]
+    },
+    {
+      "query": "calendar",
+      "acceptable": [
+        "list_calendars",
+        "list_events"
+      ]
+    },
+    {
+      "query": "delete document",
+      "acceptable": [
+        "delete_document"
+      ]
+    },
+    {
+      "query": "update person",
+      "acceptable": [
+        "update_person"
+      ]
+    },
+    {
+      "query": "find file",
+      "acceptable": [
+        "fulltext_search"
+      ]
+    },
+    {
+      "query": "zzzzunfindableqqqq",
+      "acceptable": []
+    },
+    {
+      "query": "!!!",
+      "acceptable": []
+    },
+    {
+      "query": "create channel",
+      "acceptable": [
+        "create_channel"
+      ]
+    },
+    {
+      "query": "space",
+      "acceptable": [
+        "list_teamspaces",
+        "list_channels"
+      ]
+    }
+  ],
+  "schemaTools": [
+    "list_issues",
+    "get_issue",
+    "list_comments",
+    "list_projects",
+    "update_issue"
+  ],
+  "openIds": [
+    "68e3b780a4f90c2e61000458",
+    "68e3b780a4f90c2e61000457",
+    "68e3b780a4f90c2e61000456",
+    "68e3b780a4f90c2e61000455",
+    "68e3b780a4f90c2e61000454",
+    "68e3b780a4f90c2e61000453",
+    "68e3b780a4f90c2e61000452",
+    "68e3b780a4f90c2e61000451",
+    "68e3b780a4f90c2e61000450",
+    "68e3b780a4f90c2e6100044f",
+    "68e3b780a4f90c2e6100044e",
+    "68e3b780a4f90c2e6100044d",
+    "68e3b780a4f90c2e6100044c",
+    "68e3b780a4f90c2e6100044b",
+    "68e3b780a4f90c2e6100044a",
+    "68e3b780a4f90c2e61000449",
+    "68e3b780a4f90c2e61000448",
+    "68e3b780a4f90c2e61000447",
+    "68e3b780a4f90c2e61000446",
+    "68e3b780a4f90c2e61000445",
+    "68e3b780a4f90c2e61000444",
+    "68e3b780a4f90c2e61000443",
+    "68e3b780a4f90c2e61000442",
+    "68e3b780a4f90c2e61000441",
+    "68e3b780a4f90c2e61000440",
+    "68e3b780a4f90c2e6100043f",
+    "68e3b780a4f90c2e6100043e",
+    "68e3b780a4f90c2e6100043d",
+    "68e3b780a4f90c2e6100043c",
+    "68e3b780a4f90c2e6100043b"
+  ],
+  "assignedOpenIds": [
+    "68e3b780a4f90c2e61000457",
+    "68e3b780a4f90c2e61000455",
+    "68e3b780a4f90c2e61000453",
+    "68e3b780a4f90c2e61000451",
+    "68e3b780a4f90c2e6100044f",
+    "68e3b780a4f90c2e6100044d",
+    "68e3b780a4f90c2e6100044b",
+    "68e3b780a4f90c2e61000449",
+    "68e3b780a4f90c2e61000447",
+    "68e3b780a4f90c2e61000445",
+    "68e3b780a4f90c2e61000443",
+    "68e3b780a4f90c2e61000441",
+    "68e3b780a4f90c2e6100043f",
+    "68e3b780a4f90c2e6100043d",
+    "68e3b780a4f90c2e6100043b"
+  ],
+  "context": {
+    "issueId": "68e3b780a4f90c2e6100045c",
+    "identifier": "CTX-1",
+    "title": "Prepare deployment checklist",
+    "commentIds": [
+      "68e3b780a4f90c2e61000481",
+      "68e3b780a4f90c2e61000482",
+      "68e3b780a4f90c2e61000483",
+      "68e3b780a4f90c2e61000484",
+      "68e3b780a4f90c2e61000485",
+      "68e3b780a4f90c2e61000486",
+      "68e3b780a4f90c2e61000487",
+      "68e3b780a4f90c2e61000488",
+      "68e3b780a4f90c2e61000489",
+      "68e3b780a4f90c2e6100048a",
+      "68e3b780a4f90c2e6100048b",
+      "68e3b780a4f90c2e6100048c",
+      "68e3b780a4f90c2e6100048d",
+      "68e3b780a4f90c2e6100048e",
+      "68e3b780a4f90c2e6100048f"
+    ],
+    "boundedCommentIds": [
+      "68e3b780a4f90c2e61000486",
+      "68e3b780a4f90c2e61000487",
+      "68e3b780a4f90c2e61000488",
+      "68e3b780a4f90c2e61000489",
+      "68e3b780a4f90c2e6100048a",
+      "68e3b780a4f90c2e6100048b",
+      "68e3b780a4f90c2e6100048c",
+      "68e3b780a4f90c2e6100048d",
+      "68e3b780a4f90c2e6100048e",
+      "68e3b780a4f90c2e6100048f"
+    ],
+    "childIds": [
+      "68e3b780a4f90c2e6100045f",
+      "68e3b780a4f90c2e6100045e",
+      "68e3b780a4f90c2e6100045d"
+    ],
+    "blockedBy": [
+      "68e3b780a4f90c2e61000460"
+    ],
+    "blocks": [
+      "68e3b780a4f90c2e61000461"
+    ],
+    "relations": [
+      "68e3b780a4f90c2e61000462",
+      "68e3b780a4f90c2e61000493"
+    ],
+    "documents": [
+      "68e3b780a4f90c2e61000491"
+    ],
+    "warningCodes": [
+      "issue_relation_metadata_degraded"
+    ],
+    "detail": {
+      "issueId": "68e3b780a4f90c2e6100045c",
+      "identifier": "CTX-1",
+      "title": "Prepare deployment checklist",
+      "description": "Read the checklist and resolve dependencies before deployment.",
+      "status": "In progress",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "assigneeRef": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan"
+      },
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [],
+      "project": "CTX",
+      "subIssues": 3,
+      "estimation": 2,
+      "modifiedOn": 1760000000000,
+      "createdOn": 1750000000000
+    },
+    "commentFacts": [
+      {
+        "id": "68e3b780a4f90c2e61000481",
+        "body": "Discussion update 01",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000001000,
+        "modifiedOn": 1750000001000
+      },
+      {
+        "id": "68e3b780a4f90c2e61000482",
+        "body": "Discussion update 02",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000002000,
+        "modifiedOn": 1750000002000
+      },
+      {
+        "id": "68e3b780a4f90c2e61000483",
+        "body": "Discussion update 03",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000003000,
+        "modifiedOn": 1750000003000
+      },
+      {
+        "id": "68e3b780a4f90c2e61000484",
+        "body": "Discussion update 04",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000004000,
+        "modifiedOn": 1750000004000
+      },
+      {
+        "id": "68e3b780a4f90c2e61000485",
+        "body": "Discussion update 05",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000005000,
+        "modifiedOn": 1750000005000
+      },
+      {
+        "id": "68e3b780a4f90c2e61000486",
+        "body": "Discussion update 06",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000006000,
+        "modifiedOn": 1750000006000
+      },
+      {
+        "id": "68e3b780a4f90c2e61000487",
+        "body": "Discussion update 07",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000007000,
+        "modifiedOn": 1750000007000
+      },
+      {
+        "id": "68e3b780a4f90c2e61000488",
+        "body": "Discussion update 08",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000008000,
+        "modifiedOn": 1750000008000
+      },
+      {
+        "id": "68e3b780a4f90c2e61000489",
+        "body": "Discussion update 09",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000009000,
+        "modifiedOn": 1750000009000
+      },
+      {
+        "id": "68e3b780a4f90c2e6100048a",
+        "body": "Discussion update 10",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000010000,
+        "modifiedOn": 1750000010000
+      },
+      {
+        "id": "68e3b780a4f90c2e6100048b",
+        "body": "Discussion update 11",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000011000,
+        "modifiedOn": 1750000011000
+      },
+      {
+        "id": "68e3b780a4f90c2e6100048c",
+        "body": "Discussion update 12",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000012000,
+        "modifiedOn": 1750000012000
+      },
+      {
+        "id": "68e3b780a4f90c2e6100048d",
+        "body": "Discussion update 13",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000013000,
+        "modifiedOn": 1750000013000
+      },
+      {
+        "id": "68e3b780a4f90c2e6100048e",
+        "body": "Discussion update 14",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000014000,
+        "modifiedOn": 1750000014000
+      },
+      {
+        "id": "68e3b780a4f90c2e6100048f",
+        "body": "Discussion update 15",
+        "authorId": "68e3b780a4f90c2e61000439",
+        "createdOn": 1750000015000,
+        "modifiedOn": 1750000015000
+      }
+    ],
+    "relationFacts": {
+      "blockedBy": [
+        {
+          "identifier": "CTX-5",
+          "_id": "68e3b780a4f90c2e61000460",
+          "_class": "tracker:class:Issue"
+        }
+      ],
+      "blocks": [
+        {
+          "identifier": "CTX-6",
+          "_id": "68e3b780a4f90c2e61000461",
+          "_class": "tracker:class:Issue"
+        }
+      ],
+      "relations": [
+        {
+          "identifier": "CTX-7",
+          "_id": "68e3b780a4f90c2e61000462",
+          "_class": "tracker:class:Issue"
+        },
+        {
+          "identifier": "68e3b780a4f90c2e61000493",
+          "_id": "68e3b780a4f90c2e61000493",
+          "_class": "tracker:class:Issue"
+        }
+      ],
+      "documents": [
+        {
+          "title": "Deployment guide",
+          "teamspace": "Engineering",
+          "_id": "68e3b780a4f90c2e61000491",
+          "_class": "document:class:Document"
+        }
+      ]
+    }
+  },
+  "summaryRows": [
+    {
+      "issueId": "68e3b780a4f90c2e61000458",
+      "identifier": "BENCH-30",
+      "title": "Deliver customer workflow 30",
+      "status": "Ready for review",
+      "priority": "medium",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000030000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000457",
+      "identifier": "BENCH-29",
+      "title": "Deliver customer workflow 29",
+      "status": "Incoming",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000029000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000456",
+      "identifier": "BENCH-28",
+      "title": "Deliver customer workflow 28",
+      "status": "In progress",
+      "priority": "urgent",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000028000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000455",
+      "identifier": "BENCH-27",
+      "title": "Deliver customer workflow 27",
+      "status": "Scheduled",
+      "priority": "low",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000027000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000454",
+      "identifier": "BENCH-26",
+      "title": "Deliver customer workflow 26",
+      "status": "Ready for review",
+      "priority": "medium",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000026000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000453",
+      "identifier": "BENCH-25",
+      "title": "Deliver customer workflow 25",
+      "status": "Incoming",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000025000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000452",
+      "identifier": "BENCH-24",
+      "title": "Deliver customer workflow 24",
+      "status": "In progress",
+      "priority": "urgent",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000024000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000451",
+      "identifier": "BENCH-23",
+      "title": "Deliver customer workflow 23",
+      "status": "Scheduled",
+      "priority": "low",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000023000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000450",
+      "identifier": "BENCH-22",
+      "title": "Deliver customer workflow 22",
+      "status": "Ready for review",
+      "priority": "medium",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000022000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100044f",
+      "identifier": "BENCH-21",
+      "title": "Deliver customer workflow 21",
+      "status": "Incoming",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000021000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100044e",
+      "identifier": "BENCH-20",
+      "title": "Deliver customer workflow 20",
+      "status": "In progress",
+      "priority": "urgent",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000020000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100044d",
+      "identifier": "BENCH-19",
+      "title": "Deliver customer workflow 19",
+      "status": "Scheduled",
+      "priority": "low",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000019000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100044c",
+      "identifier": "BENCH-18",
+      "title": "Deliver customer workflow 18",
+      "status": "Ready for review",
+      "priority": "medium",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000018000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100044b",
+      "identifier": "BENCH-17",
+      "title": "Deliver customer workflow 17",
+      "status": "Incoming",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000017000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100044a",
+      "identifier": "BENCH-16",
+      "title": "Deliver customer workflow 16",
+      "status": "In progress",
+      "priority": "urgent",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000016000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000449",
+      "identifier": "BENCH-15",
+      "title": "Deliver customer workflow 15",
+      "status": "Scheduled",
+      "priority": "low",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000015000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000448",
+      "identifier": "BENCH-14",
+      "title": "Deliver customer workflow 14",
+      "status": "Ready for review",
+      "priority": "medium",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000014000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000447",
+      "identifier": "BENCH-13",
+      "title": "Deliver customer workflow 13",
+      "status": "Incoming",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000013000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000446",
+      "identifier": "BENCH-12",
+      "title": "Deliver customer workflow 12",
+      "status": "In progress",
+      "priority": "urgent",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000012000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000445",
+      "identifier": "BENCH-11",
+      "title": "Deliver customer workflow 11",
+      "status": "Scheduled",
+      "priority": "low",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000011000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000444",
+      "identifier": "BENCH-10",
+      "title": "Deliver customer workflow 10",
+      "status": "Ready for review",
+      "priority": "medium",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000010000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000443",
+      "identifier": "BENCH-9",
+      "title": "Deliver customer workflow 09",
+      "status": "Incoming",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000009000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000442",
+      "identifier": "BENCH-8",
+      "title": "Deliver customer workflow 08",
+      "status": "In progress",
+      "priority": "urgent",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000008000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000441",
+      "identifier": "BENCH-7",
+      "title": "Deliver customer workflow 07",
+      "status": "Scheduled",
+      "priority": "low",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000007000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e61000440",
+      "identifier": "BENCH-6",
+      "title": "Deliver customer workflow 06",
+      "status": "Ready for review",
+      "priority": "medium",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000006000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100043f",
+      "identifier": "BENCH-5",
+      "title": "Deliver customer workflow 05",
+      "status": "Incoming",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000005000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100043e",
+      "identifier": "BENCH-4",
+      "title": "Deliver customer workflow 04",
+      "status": "In progress",
+      "priority": "urgent",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000004000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100043d",
+      "identifier": "BENCH-3",
+      "title": "Deliver customer workflow 03",
+      "status": "Scheduled",
+      "priority": "low",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000003000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100043c",
+      "identifier": "BENCH-2",
+      "title": "Deliver customer workflow 02",
+      "status": "Ready for review",
+      "priority": "medium",
+      "assignee": "Sam Rivera",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000438",
+        "name": "Sam Rivera",
+        "email": "sam@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000002000
+    },
+    {
+      "issueId": "68e3b780a4f90c2e6100043b",
+      "identifier": "BENCH-1",
+      "title": "Deliver customer workflow 01",
+      "status": "Incoming",
+      "priority": "high",
+      "assignee": "Alex Morgan",
+      "creator": {
+        "id": "68e3b780a4f90c2e61000437",
+        "name": "Alex Morgan",
+        "email": "alex@example.invalid"
+      },
+      "labels": [
+        {
+          "title": "Customer",
+          "color": 5
+        }
+      ],
+      "milestone": {
+        "id": "68e3b780a4f90c2e61000490",
+        "label": "Winter launch"
+      },
+      "modifiedOn": 1760000001000
+    }
+  ]
+}

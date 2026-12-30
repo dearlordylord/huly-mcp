@@ -46,6 +46,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check offline MCP benchmark controls and negative controls
+        run: pnpm bench:mcp:check
+
       - name: Restore Vitest compilation cache
         id: test-transforms
         uses: actions/cache/restore@v6.1.0

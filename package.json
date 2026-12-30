@@ -97,7 +97,9 @@
     "bench:resident-builds": "node scripts/bench-resident-builds.mjs",
     "setup:native": "bash scripts/setup-native-toolchain.sh",
     "reconcile:upstream": "node scripts/upstream-reconciliation/cli.mjs",
-    "test:upstream-reconciliation": "node --test --test-reporter=dot scripts/upstream-reconciliation/*.test.mjs"
+    "test:upstream-reconciliation": "node --test --test-reporter=dot scripts/upstream-reconciliation/*.test.mjs",
+    "bench:mcp": "node scripts/run-bundled.mjs scripts/mcp-benchmark/run.mjs",
+    "bench:mcp:check": "node scripts/mcp-benchmark/check.mjs"
   },
   "bin": {
     "huly-mcp": "./dist/index.cjs"
@@ -188,6 +190,7 @@
     "fast-check": "^4.11.0",
     "husky": "^9.1.7",
     "ioredis": "6.1.0",
+    "js-tiktoken": "1.0.21",
     "jscpd": "^5.4.3",
     "lint-staged": "^17.6.2",
     "oxlint": "^1.95.0",

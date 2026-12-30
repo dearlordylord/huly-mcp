@@ -1,0 +1,51 @@
+const totals = (calls) => ({
+  discoveryCalls: calls.filter((call) => call.kind === "discovery").length,
+  invocationCalls: calls.filter((call) => call.kind === "invocation").length,
+  sdkReads: calls.reduce((sum, call) => sum + call.sdkReadCount, 0),
+  modelReads: calls.reduce((sum, call) => sum + call.modelReadCount, 0),
+  backendReads: calls.reduce((sum, call) => sum + call.backendReadCount, 0),
+  requestUtf8Bytes: calls.reduce((sum, call) => sum + call.requestUtf8Bytes, 0),
+  responseUtf8Bytes: calls.reduce((sum, call) => sum + call.responseUtf8Bytes, 0),
+  textTokens: calls.reduce((sum, call) => sum + call.textRepresentation.tokens, 0),
+  structuredResultTokens: calls.reduce((sum, call) => sum + (call.structuredResult?.tokens ?? 0), 0),
+  catalogTokens: 0,
+  labels: calls.map((call) => call.label)
+})
+const taskLabels = {
+  open: { prefix: "open:", tools: ["list_issues"] },
+  "assigned-open": { prefix: "assigned-open:", tools: ["list_issues"] },
+  "known-issue": { prefix: "known-issue", tools: ["get_issue"] },
+  "working-context": { prefix: "context:", tools: ["get_issue", "list_comments", "list_issues", "relations"] },
+  overflow: { prefix: "overflow:", tools: ["list_comments"] },
+  "paired-summary-30": { prefix: "paired-summary-30", tools: ["list_issues"] }
+}
+export const addPathAccounting = (tasks, calls, discovery) =>
+  tasks.map((task) => {
+    const selection = taskLabels[task.task]
+    if (selection === undefined) return task
+    const invocations = calls.filter((call) => call.label.startsWith(selection.prefix))
+    const selectedLabels = selection.tools
+      .filter((tool) => !discovery.listedNames.includes(tool === "relations" ? "list_issue_relations" : tool))
+      .flatMap((tool) =>
+        tool === "relations"
+          ? ["path-search:relations", "path-schema:relations"]
+          : [`primary:${tool}`, `schema:${tool}`]
+      )
+    const lookup = calls.filter((call) => selectedLabels.includes(call.label))
+    const known = totals(invocations)
+    const cold = totals([...lookup, ...invocations])
+    return {
+      ...task,
+      paths: {
+        knownTool: known,
+        coldDiscovery: {
+          ...cold,
+          discoveryCalls: cold.discoveryCalls + 1,
+          requestUtf8Bytes: cold.requestUtf8Bytes + discovery.requestUtf8Bytes,
+          responseUtf8Bytes: cold.responseUtf8Bytes + discovery.responseUtf8Bytes,
+          catalogTokens: discovery.fullDefinitions.tokens,
+          labels: ["tools/list", ...cold.labels]
+        }
+      }
+    }
+  })
