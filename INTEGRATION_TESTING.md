@@ -927,3 +927,24 @@ quality receipt. It does not select or replace the stock movement inventory.
 Complete the final source freeze before launching. A failed fixture remains
 blocked without a recorded diagnostic; missing replies never authorize mutation
 replay. Live evidence is pending until the final integrated candidate is run.
+
+
+For fixtures that need a populated project and a moved stable issue ID, first run
+`pnpm integration:discovery --prepare-only --per-suite-timeout-ms 1200000`
+with the final frozen candidate and an explicitly empty `NODE_OPTIONS` and
+`HULY_PROFILE`. This uses the same owned preparation, custody and quality receipt
+path as `--run`. Success reports `prepared-not-qualified` with every suite pending;
+it creates no live-suite receipts and does not certify the candidate. Preparation
+failure or unstable inputs cannot admit fixture bootstrap.
+
+After successful preparation, bootstrap the owned disposable fixture with the
+existing helpers, then capture the full live environment including
+`ISSUE_STATE_PROJECT`, `ISSUE_STATE_ASSIGNEE`, `ISSUE_COMPACT_PROJECT`, and
+`ISSUE_COMPACT_MOVED_ID`. Run ordinary `--run` with the same state directory and
+timeout policy. It verifies the unchanged quality receipt and runs all five suites.
+Quality evidence intentionally does not depend on live fixture configuration;
+live receipts bind these selectors through the redacted, hashed environment
+fingerprint. Never publish raw credentials, emails or fixture IDs. Changing a
+selector invalidates live receipt reuse. `--prepare-only`, `--plan` and `--run`
+are mutually exclusive; discovery owns its preparer and accepts no `--prepare`
+override. The movement CLI options and suite inventory remain unchanged.
