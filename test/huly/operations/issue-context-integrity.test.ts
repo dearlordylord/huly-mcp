@@ -97,6 +97,29 @@ describe("issue context boundary integrity", () => {
     })
   )
 
+  it.effect("selects across timestamp ties before displaying the bounded discussion chronologically", () =>
+    Effect.gen(function* () {
+      const docs = contextDocuments()
+      const root = assertExists(docs.find((doc) => doc.identifier === "CTX-1"))
+      const messages = docs.filter((doc) => doc._class === "chunter:class:ChatMessage" && doc.attachedTo === root._id)
+      const oldest = messages.filter((_, index) => index % 3 === 0)
+      const middle = messages.filter((_, index) => index % 3 === 1)
+      const newest = messages.filter((_, index) => index % 3 === 2)
+      expect([oldest.length, middle.length, newest.length]).toEqual([5, 5, 5])
+      for (const group of [
+        { createdOn: 1000, messages: oldest },
+        { createdOn: 2000, messages: middle },
+        { createdOn: 3000, messages: newest }
+      ])
+        for (const message of group.messages) message.createdOn = group.createdOn
+      const result = yield* context({ commentLimit: 7 }).pipe(Effect.provide(contextFixture(docs).layer))
+      expect(result.comments.items.map((item) => item.id)).toEqual(
+        [...middle.slice(0, 2), ...newest].map((message) => message._id)
+      )
+      expect(result.comments).toMatchObject({ limit: 7, hasMore: true })
+    })
+  )
+
   it.effect("preserves discussion without optional creation timestamps in stable ID order", () =>
     Effect.gen(function* () {
       const docs = contextDocuments()

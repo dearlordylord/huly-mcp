@@ -441,6 +441,14 @@ describe("CLI input merging", () => {
     expect(errorMessage(invalidNegation)).toContain("no-limit")
   })
 
+  it("rejects an explicit value on a negated global boolean with an actionable typed error", async () => {
+    const error = await rejected(invoke("list_issues", ["--project", "TEST", "--no-json=true"]))
+
+    expect(error).toBeInstanceOf(CliOptionParseError)
+    expect(errorMessage(error)).toContain("omit the value")
+    expect(errorMessage(error)).toContain("--json")
+  })
+
   it("reports invalid JSON for object and array-like option values", async () => {
     const error = await rejected(invoke("update_issue", ["HULY", "HULY-1", "--title", "{not json"]))
 
