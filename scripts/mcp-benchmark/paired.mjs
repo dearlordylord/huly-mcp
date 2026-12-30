@@ -20,28 +20,30 @@ const treeFiles = async (root, directory) => {
     : [path.join(directory, entry.name)]))).flat()
 }
 const hashes = async (root, files) => Object.fromEntries(await Promise.all(files.toSorted().map(async file => [file, digest(await readFile(path.join(root, file)))])))
+const sourceFiles = async root => [...await treeFiles(root, "src"), ...await treeFiles(root, "packages/huly-cli/src"), "packages/huly-cli/package.json", "package.json", "pnpm-lock.yaml"]
+const sourceDigests = values => Object.entries(values).map(([path, sha256]) => ({ path, sha256 }))
 export const sourceSnapshot = async root => ({
   sourceRevision: git(root, ["rev-parse", "HEAD"]),
-  sourceFiles: await hashes(root, [...await treeFiles(root, "src"), "package.json", "pnpm-lock.yaml"]),
-  status: git(root, ["status", "--porcelain", "--", "src", "package.json", "pnpm-lock.yaml"])
+  sourceFiles: sourceDigests(await hashes(root, await sourceFiles(root))),
+  status: git(root, ["status", "--porcelain", "--", "src", "packages/huly-cli", "package.json", "pnpm-lock.yaml"])
 })
 
-export const runPairs = async ({ root, baselineRoot, manifestPath, output, repetitions = 5, timeoutMs = 120_000, baselineRevision }) => {
+export const runPairs = async ({ root, baselineRoot, manifestPath, output, repetitions = 5, timeoutMs = 120_000, baselineRevision, observer = {} }) => {
   assert.ok(Number.isInteger(repetitions) && repetitions >= 5, "at least five paired repetitions required")
   assert.ok(Number.isInteger(timeoutMs) && timeoutMs > 0, "finite positive worker timeout required")
   assert.notEqual(path.resolve(root), path.resolve(baselineRoot), "baseline must be a separate read-only source tree")
   const manifestSource = await readFile(manifestPath, "utf8")
-  const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(TaskManifest))(manifestSource)
+  const manifest = Schema.decodeUnknownSync(Schema.fromJsonString(observer.manifestSchema ?? TaskManifest))(manifestSource)
   const taskKeys = manifest.tasks.map(task => JSON.stringify([task.task, task.profile]))
   assert.equal(new Set(taskKeys).size, taskKeys.length, "duplicate manifest task/profile")
   const baselineSource = async () => {
     if (baselineRevision === undefined) return sourceSnapshot(baselineRoot)
     assert.match(baselineRevision, /^[a-f0-9]{40}$/, "full baseline source SHA required")
-    const files = git(root, ["ls-tree", "-r", "--name-only", baselineRevision, "src", "package.json", "pnpm-lock.yaml"]).split("\n")
-    const actual = await hashes(baselineRoot, [...await treeFiles(baselineRoot, "src"), "package.json", "pnpm-lock.yaml"])
+    const files = git(root, ["ls-tree", "-r", "--name-only", baselineRevision, "src", "packages/huly-cli/src", "packages/huly-cli/package.json", "package.json", "pnpm-lock.yaml"]).split("\n")
+    const actual = await hashes(baselineRoot, await sourceFiles(baselineRoot))
     const expected = Object.fromEntries(files.map(file => [file, digest(execFileSync("git", ["-C", root, "show", `${baselineRevision}:${file}`]))]))
     assert.deepEqual(actual, expected, "observational baseline must exactly match recorded Git source objects")
-    return { sourceRevision: baselineRevision, sourceFiles: actual, status: "", evidence: "read-only observational source snapshot verified against Git objects" }
+    return { sourceRevision: baselineRevision, sourceFiles: sourceDigests(actual), status: "", evidence: "read-only observational source snapshot verified against Git objects" }
   }
   const baseline = await baselineSource()
   assert.equal(baseline.status, "", "baseline source must be clean")
@@ -51,18 +53,19 @@ export const runPairs = async ({ root, baselineRoot, manifestPath, output, repet
   const controlHashes = await hashes(root, controls)
   assert.deepEqual(await hashes(baselineRoot, controls), controlHashes, "frozen baseline controls must match exactly")
   const harnessHashes = await hashes(root, harnessFiles)
+  const observerProvenance = await observer.provenanceSnapshot?.() ?? {}
   const directory = await mkdtemp(path.join(root, "scripts/mcp-benchmark/.paired-"))
   const report = {
-    version: 1,
-    advisory: "Offline injected-fixture HTTP handler and complete body receipt only; parsing, tokenization, setup and bundling excluded. Not production latency or billed savings. Simulated client profiles, not real sessions.",
-    provenance: { baseline, candidate, harnessHashes, controlHashes, manifestSha256: digest(manifestSource), packageVersions: await packageVersions(), node: process.versions.node, platform: process.platform, arch: process.arch },
+    version: 2,
+    advisory: observer.advisory ?? "Offline injected-fixture HTTP handler through complete body receipt, including server request parsing and response encoding. Observer-side parsing/validation, tokenization, runtime construction, imports and bundling excluded. Not production latency or billed savings. Simulated client profiles, not real sessions.",
+    provenance: { baseline, candidate, harnessHashes, controlHashes, manifestSha256: digest(manifestSource), packageVersions: await packageVersions(), node: process.versions.node, platform: process.platform, arch: process.arch, ...observerProvenance },
     repetitions, accepted: false, pairs: [], failures: [], summaries: []
   }
   try {
     const bundles = {}
     for (const side of ["baseline", "candidate"]) {
       const outfile = path.join(directory, `${side}.cjs`)
-      await build({ entryPoints: [path.join(root, "scripts/mcp-benchmark/paired-worker.mjs")], outfile, bundle: true, platform: "node", format: "cjs", external: ["ws", "@napi-rs/keyring", "dbus-next"], nodePaths: [path.join(root, "node_modules")],
+      await build({ entryPoints: [path.join(root, observer.workerEntry ?? "scripts/mcp-benchmark/paired-worker.mjs")], outfile, bundle: true, platform: "node", format: "cjs", external: ["ws", "@napi-rs/keyring", "dbus-next"], nodePaths: [path.join(root, "node_modules")],
         plugins: side === "candidate" ? [] : [baselineSourcePlugin({ root, baselineRoot })]
       })
       bundles[side] = { path: outfile, sha256: digest(await readFile(outfile)) }
@@ -77,7 +80,7 @@ export const runPairs = async ({ root, baselineRoot, manifestPath, output, repet
           report.failures.push({ repetition, side, status: child.status, signal: child.signal, error: child.error?.message ?? "worker failure", stderr: child.stderr })
           continue
         }
-        const observation = Schema.decodeUnknownSync(Schema.fromJsonString(WorkerReport))(child.stdout)
+        const observation = Schema.decodeUnknownSync(Schema.fromJsonString(observer.workerSchema ?? WorkerReport))(child.stdout)
         assert.equal(observation.side, side, "worker side mismatch")
         assert.deepEqual(observation.tasks.map(task => JSON.stringify([task.task, task.profile])), taskKeys, "worker task inventory mismatch")
         pair.observations.push(observation)
@@ -95,6 +98,9 @@ export const runPairs = async ({ root, baselineRoot, manifestPath, output, repet
     assert.deepEqual(await hashes(baselineRoot, controls), controlHashes, "baseline controls changed")
     assert.deepEqual(await hashes(root, harnessFiles), harnessHashes, "harness changed during observations")
     assert.deepEqual(await sourceSnapshot(root), candidate, "candidate source changed during observations")
+    assert.deepEqual(await packageVersions(), report.provenance.packageVersions, "package versions changed during observations")
+    assert.deepEqual(await observer.provenanceSnapshot?.() ?? {}, observerProvenance, "observer/tokenizer provenance changed during observations")
+    for (const bundle of Object.values(bundles)) assert.equal(digest(await readFile(bundle.path)), bundle.sha256, "worker bundle changed during observations")
     assert.equal(report.failures.length, 0, "paired workers failed; inspect retained failure evidence")
     assert.equal(digest(await readFile(manifestPath)), digest(manifestSource), "task manifest changed during observations")
     assert.deepEqual(await hashes(root, controls), controlHashes, "candidate controls changed")
@@ -105,7 +111,7 @@ export const runPairs = async ({ root, baselineRoot, manifestPath, output, repet
     throw error
   } finally {
     try {
-      await writeFile(output, encodePairedReport(report) + "\n")
+      await writeFile(output, (observer.encodeReport ?? encodePairedReport)(report) + "\n")
     } finally {
       await rm(directory, { recursive: true, force: true })
     }

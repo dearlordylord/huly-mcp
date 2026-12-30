@@ -31,6 +31,14 @@ const toolResultSchema = (name, args) => {
   return schema
 }
 
+export const parseOperationSuccess = (name, args, value) => {
+  const codec = Schema.fromJsonString(Schema.Struct({
+    result: toolResultSchema(name, args),
+    warnings: Schema.Array(ToolWarningSchema)
+  }))
+  return Schema.decodeUnknownSync(codec)(Schema.encodeUnknownSync(codec)(value, { onExcessProperty: "error" }), { onExcessProperty: "error" })
+}
+
 export const parseEnvelope = (text, method) => {
   const envelope = Schema.decodeUnknownSync(Schema.fromJsonString(McpSchema.JsonRpcResponse))(text)
   assert.ok("result" in envelope, `unexpected JSON-RPC error for ${method}`)

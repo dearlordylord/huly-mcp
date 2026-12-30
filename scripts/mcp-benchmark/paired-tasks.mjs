@@ -18,7 +18,7 @@ const CollectedSource = Schema.Struct({
   fields: Schema.optionalKey(Schema.NonEmptyArray(Name)),
   tail: Schema.optionalKey(Schema.Int.pipe(Schema.check(Schema.isGreaterThanOrEqualTo(1))))
 })
-const FactSource = Schema.Union([ScalarSource, CollectedSource])
+export const FactSource = Schema.Union([ScalarSource, CollectedSource])
 const Component = Schema.Struct({ requests: Schema.NonEmptyArray(Request), facts: Schema.Record(Name, FactSource) })
 export const TaskManifest = Schema.Struct({
   version: Schema.Literal(1),

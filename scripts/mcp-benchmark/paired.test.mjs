@@ -31,9 +31,9 @@ test("paired report encodes accepted observations and retains every failure vari
   const baseline = Schema.decodeUnknownSync(Schema.fromJsonString((await import("./schemas.mjs")).Report))(await readFile(new URL("../../test/fixtures/mcp-benchmark/baseline-v1.json", import.meta.url), "utf8"))
   const measurement = baseline.profiles[0]
   const sha = "a".repeat(64)
-  const source = { sourceRevision: "b".repeat(40), sourceFiles: { "src/index.ts": sha }, status: "" }
+  const source = { sourceRevision: "b".repeat(40), sourceFiles: [{ path: "src/index.ts", sha256: sha }], status: "" }
   const report = {
-    version: 1, advisory: "Offline observations only", repetitions: 5, accepted: true,
+    version: 2, advisory: "Offline observations only", repetitions: 5, accepted: true,
     provenance: { baseline: { ...source, evidence: "verified Git objects" }, candidate: source, harnessHashes: { "paired.mjs": sha }, controlHashes: { "corpus.json": sha }, manifestSha256: sha, packageVersions: { effect: "4.1.7" }, node: "24", platform: "linux", arch: "arm64", bundles: { baseline: sha, candidate: sha } },
     pairs: [{ repetition: 0, order: pairOrder(0), observations: [{ side: "baseline", tasks: [{ task: "detail", profile: "auto-codex", verified: true, coldTiming: [], timing: [{ method: "tools/call", elapsedNanos: "123", received: true, status: 200 }], discovery: measurement.discovery, calls: measurement.calls }] }] }], failures: [],
     summaries: [{ task: "detail", profile: "auto-codex", side: "baseline", unit: "milliseconds", count: 1, min: 0.000123, median: 0.000123, max: 0.000123 }]
@@ -144,23 +144,27 @@ test("baseline bundle keeps old production and service identity with current obs
     for (const [tree, marker] of [[root, "candidate"], [baselineRoot, "baseline"]]) {
       await put(tree, "src/service.ts", `export class Service {}; export const marker = "${marker}"`)
       await put(tree, "src/production.ts", 'export { Service, marker } from "./service.js"')
+      await put(tree, "packages/huly-cli/src/catalog.ts", `export const cliMarker = "${marker}-cli"`)
     }
     await put(root, "src/new-contract.ts", 'export const contract = "current-only-contract"')
     await put(root, "scripts/mcp-benchmark/protocol.mjs", 'export { contract } from "../../src/new-contract.js"')
     await put(root, "scripts/mcp-benchmark/fixture.mjs", 'export { Service } from "../../src/service.js"')
-    await put(root, "scripts/mcp-benchmark/runtime.mjs", 'export { Service, marker } from "../../src/production.js"')
+    await put(root, "scripts/mcp-benchmark/runtime.mjs", 'export { Service, marker } from "../../src/production.js"; export { cliMarker } from "../../packages/huly-cli/src/catalog.js"')
     const entry = path.join(root, "scripts/mcp-benchmark/entry.mjs")
     await put(root, "scripts/mcp-benchmark/entry.mjs", `
       import { contract } from "./protocol.mjs"
       import { Service as FixtureService } from "./fixture.mjs"
-      import { Service, marker } from "./runtime.mjs"
-      export const observation = { contract, marker, sameService: Service === FixtureService }
+      import { Service, marker, cliMarker } from "./runtime.mjs"
+      export const observation = { contract, marker, cliMarker, sameService: Service === FixtureService }
     `)
     const outfile = path.join(directory, "baseline.cjs")
     const bundle = async () => build({ entryPoints: [entry], outfile, bundle: true, platform: "node", format: "cjs", logLevel: "silent", plugins: [baselineSourcePlugin({ root, baselineRoot })] })
     await bundle()
-    assert.deepEqual(createRequire(import.meta.url)(outfile).observation, { contract: "current-only-contract", marker: "baseline", sameService: true })
-    await put(root, "scripts/mcp-benchmark/runtime.mjs", 'export { Service, marker } from "../../src/production.js"; export { contract } from "../../src/new-contract.js"')
+    assert.deepEqual(createRequire(import.meta.url)(outfile).observation, { contract: "current-only-contract", marker: "baseline", cliMarker: "baseline-cli", sameService: true })
+    await put(root, "packages/huly-cli/src/new-cli.ts", 'export const newCli = "current-only-cli"')
+    await put(root, "scripts/mcp-benchmark/runtime.mjs", 'export { Service, marker } from "../../src/production.js"; export { cliMarker } from "../../packages/huly-cli/src/catalog.js"; export { newCli } from "../../packages/huly-cli/src/new-cli.js"')
+    await assert.rejects(bundle, /Cannot read file.*baseline.*new-cli/)
+    await put(root, "scripts/mcp-benchmark/runtime.mjs", 'export { Service, marker } from "../../src/production.js"; export { cliMarker } from "../../packages/huly-cli/src/catalog.js"; export { contract } from "../../src/new-contract.js"')
     await assert.rejects(bundle, /Cannot read file.*baseline.*new-contract/)
   } finally {
     await rm(directory, { recursive: true, force: true })
