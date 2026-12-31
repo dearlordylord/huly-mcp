@@ -118,6 +118,8 @@ export const leadTools = [
   defineTool(
     {
       name: "delete_funnel",
+      searchSummary:
+        "Permanently delete an archived, empty funnel. Supply observed lead, comment and attachment counts; changed counts are refused.",
       description:
         "Permanently delete an exact funnel only after it is archived and empty. First call get_funnel or archive_funnel, then pass the observed impact counts as expectedLeads, expectedComments, and expectedAttachments. Deletion fails if any count changed after that preflight snapshot.",
       category: CATEGORY,
@@ -190,6 +192,8 @@ export const leadTools = [
   defineTool(
     {
       name: "delete_lead",
+      searchSummary:
+        "Preview lead deletion impact. execute=true and exact previewed comment, attachment and label counts permanently delete the lead; changed counts are refused.",
       description:
         "Preview native lead deletion impact by default. The preview reads authoritative comment, attachment, and label relation counts. To permanently delete, pass execute=true together with the exact counts returned by the preview; deletion fails if impact changed.",
       category: CATEGORY,

@@ -117,6 +117,12 @@ in the main [Huly MCP README](../README.md#proxy-meta-tools).
 Use `/mcp` to inspect adapter status. After changing MCP configuration, run `/reload` or start a new
 Pi session so its registered tool surface is refreshed.
 
+`huly_get_tool_schema({ toolName: "list_projects" })` returns the exact input schema,
+full description, name, category, and annotations. Omitted or false
+`includeOutputSchema` omits the `outputSchema` key. Set `includeOutputSchema: true`
+only when the result contract is needed. The `invoke_tool` result contract is unchanged.
+After updating the server, start a fresh Pi session to refresh cached tool definitions.
+
 ## Verified adapter behavior
 
 This setup was exercised end to end with Pi 0.84.1, Pi MCP Adapter 2.21.2, Node.js 24, and a local

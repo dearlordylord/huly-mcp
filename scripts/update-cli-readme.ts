@@ -95,7 +95,7 @@ const generated = [
   "<!-- Generated from cliCommandCatalog and shared operation schemas. Run `pnpm update-cli-readme`. -->",
   "## Complete command reference",
   "",
-  `This release provides ${Object.keys(cliCommandCatalog).length} native commands for ${operationRegistry.operations.size} shared Huly operations.`,
+  `The CLI exposes ${Object.keys(cliCommandCatalog).length} native commands for ${operationRegistry.operations.size} shared Huly operations.`,
   "",
   "All commands also accept `--profile <name>`, `--json`, `--input-json <object>`, and `--input-file <path>`. Explicit field flags override JSON sources. Structured fields accept JSON. Named positionals are required and are not duplicated as flags. Required non-positional inputs may instead be supplied through either JSON source.",
   "",

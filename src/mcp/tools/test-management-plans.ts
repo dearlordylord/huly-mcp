@@ -137,6 +137,7 @@ export const testManagementPlansTools = [
   defineTool(
     {
       name: "delete_test_plan",
+      searchSummary: "Permanently delete a test plan. Associated test runs remain. This action cannot be undone.",
       description: "Permanently delete a test plan. This does not delete associated test runs. Cannot be undone.",
       category: CATEGORY,
       inputSchema: deleteTestPlanParamsJsonSchema,
@@ -225,6 +226,7 @@ export const testManagementPlansTools = [
   defineTool(
     {
       name: "delete_test_run",
+      searchSummary: "Permanently delete a test run. Associated test results remain. This action cannot be undone.",
       description: "Permanently delete a test run. This does not delete associated test results. Cannot be undone.",
       category: CATEGORY,
       inputSchema: deleteTestRunParamsJsonSchema,

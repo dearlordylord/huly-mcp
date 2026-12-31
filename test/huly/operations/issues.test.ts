@@ -1,3 +1,4 @@
+import { IssueSummaryArraySchema } from "../../../src/domain/schemas/issues-results.js"
 import { describe, it } from "@effect/vitest"
 import type { Channel, Person, SocialIdentity, UserProfile } from "@hcengineering/contact"
 import { SocialIdType } from "@hcengineering/core"
@@ -25,7 +26,7 @@ import {
   type Project as HulyProject,
   TimeReportDayType
 } from "@hcengineering/tracker"
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import { expect } from "vitest"
 import type { ListIssuesInput } from "../../../src/domain/schemas/issues.js"
 import { HulyClient, type HulyClientOperations } from "../../../src/huly/client.js"
@@ -65,7 +66,8 @@ import { corePersonId, docRef, spaceRef } from "../../helpers/huly-sdk.js"
 import { capturedMarkupChildNodes, capturedMarkupReferenceNodes } from "../../helpers/markup-capture.js"
 import { listIssuesParams } from "../../helpers/parsed-params.js"
 
-const listIssues = (input: ListIssuesInput) => listIssuesOperation(listIssuesParams(input))
+const listIssues = (input: ListIssuesInput) =>
+  listIssuesOperation(listIssuesParams(input)).pipe(Effect.flatMap(Schema.decodeUnknownEffect(IssueSummaryArraySchema)))
 
 // Helper to create properly typed FindResult for tests
 // FindResult<T> = T[] & { total: number; lookupMap?: Record<string, Doc> }

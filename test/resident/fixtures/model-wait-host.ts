@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline"
-import { Client } from "@modelcontextprotocol/client"
+import { Client, type Tool } from "@modelcontextprotocol/client"
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio"
 import { Schema } from "effect"
 
@@ -46,13 +46,14 @@ const main = async () => {
   let failed = false
   const read = async (
     project: Schema.Schema.Type<typeof ModelWaitCommand.cases.read>["project"],
-    abort: AbortController
+    abort: AbortController,
+    toolDefinition: Tool
   ) => {
     try {
       const reply = Schema.decodeUnknownSync(ProjectReply)(
         await client.callTool(
           { name: "get_project", arguments: { project } },
-          { timeout: RESPONSE_BOUND, signal: abort.signal }
+          { timeout: RESPONSE_BOUND, signal: abort.signal, toolDefinition }
         )
       )
       active = undefined
@@ -68,9 +69,15 @@ const main = async () => {
     if (client.getNegotiatedProtocolVersion() !== input.protocol) throw new Error("Unexpected negotiated protocol")
     stage = "discovery"
     const tools = await client.listTools(undefined, { timeout: RESPONSE_BOUND })
-    if (!tools.tools.some((tool) => tool.name === "get_project")) throw new Error("Native project tool unavailable")
+    const projectDefinition = tools.tools.find((tool) => tool.name === "get_project")
+    const contextDefinition = tools.tools.find((tool) => tool.name === "get_huly_context")
+    if (projectDefinition?.outputSchema === undefined || contextDefinition?.outputSchema === undefined)
+      throw new Error("Native model waiter tools and output schemas are required")
     stage = "context"
-    const context = await client.callTool({ name: "get_huly_context", arguments: {} }, { timeout: RESPONSE_BOUND })
+    const context = await client.callTool(
+      { name: "get_huly_context", arguments: {} },
+      { timeout: RESPONSE_BOUND, toolDefinition: contextDefinition }
+    )
     const parsed = Schema.decodeUnknownSync(ContextReply)(context.structuredContent).result
     emit(
       Schema.decodeUnknownSync(ModelWaitEvent.cases.ready)({
@@ -91,7 +98,7 @@ const main = async () => {
       } else {
         if (active !== undefined) throw new Error("Fixture already owns a request")
         const abort = new AbortController()
-        const settled = read(command.project, abort).catch((error: unknown) => {
+        const settled = read(command.project, abort, projectDefinition).catch((error: unknown) => {
           writeModelWaitFailure("read", error)
           failed = true
           emit({ _tag: "failed" })

@@ -270,6 +270,8 @@ export const driveTools = [
   defineCombinedTool(
     {
       name: "delete_drive_file_comment",
+      searchSummary:
+        "Permanently delete a comment from a Drive file by filePath or fileId. Deletes the comment, not the file.",
       description:
         "Permanently delete a comment from a Drive file resolved by filePath or fileId. Provide only one locator. This deletes the comment, not the file.",
       category: CATEGORY,
@@ -358,6 +360,8 @@ export const driveTools = [
   defineCombinedTool(
     {
       name: "delete_drive_item",
+      searchSummary:
+        "Permanently delete a Drive file with its versions, or an empty folder. Non-empty folders are refused. No archive or trash.",
       description:
         "Permanently delete a Drive item, meaning a file or folder. Files are deleted with their version records. Folders must be empty; non-empty folders fail with child count and child summaries. This is permanent deletion, not archive or trash.",
       category: CATEGORY,

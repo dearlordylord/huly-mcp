@@ -77,6 +77,8 @@ export const contactEmployeeTools = [
   defineHulyWorkspaceTool(
     {
       name: "deactivate_employee",
+      searchSummary:
+        "Preview employee deactivation or workspace removal. execute=true plus exact previewed relationship required. Deactivate keeps membership; kick removes it.",
       description:
         "Preview or execute an employee lifecycle change resolved by exact email or exact display name. action=deactivate only sets Employee.active=false and retains workspace membership; action=kick then removes the linked account from the workspace. If workspace removal fails after deactivation, the typed partial failure lists completed changes and directs a safe preview-and-retry. Preview is the default. Execution requires execute=true plus one exact expected relationship object copied from the preview: unlinked, linked-without-membership, or workspace-member. Any changed Person ID, account UUID, Employee active flag, membership, or workspace role is rejected. The authenticated employee cannot target itself.",
       category: CATEGORY,

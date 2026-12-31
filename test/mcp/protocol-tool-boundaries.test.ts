@@ -116,6 +116,6 @@ describe("protocol tool boundaries", () => {
     const registry = { tools: toolRegistry.tools, definitions: [categoryOnly, exact], handleToolCall: async () => null }
 
     const matches = searchToolDefinitions(registry, makeToolSearchQuery(exact.name), makeSearchToolLimit(2))
-    expect(matches.map((tool) => tool.name)).toEqual([exact.name, categoryOnly.name])
+    expect(matches.map((tool) => tool.name)).toEqual([exact.name])
   })
 })

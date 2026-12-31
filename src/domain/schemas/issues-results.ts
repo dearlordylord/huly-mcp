@@ -4,7 +4,7 @@ import { TransferAttributeChangeSchema } from "./issue-transfer-attributes.js"
 import { Schema } from "effect"
 
 import { TransferConflictSchema } from "./issue-transfer.js"
-import { IssueSchema, IssueSummarySchema } from "./issues.js"
+import { IssueCompactSchema, IssueSchema, IssueSummarySchema } from "./issues.js"
 import { DocId, IssueId, IssueIdentifier, UrlString } from "./shared.js"
 
 export const CreateIssueResultSchema = Schema.Struct({ identifier: IssueIdentifier, issueId: IssueId })
@@ -63,7 +63,10 @@ export const MoveIssueResultSchema = Schema.Union([
 ])
 export type MoveIssueResult = Schema.Schema.Type<typeof MoveIssueResultSchema>
 
-export const ListIssuesResultSchema = Schema.Array(IssueSummarySchema)
+export const IssueSummaryArraySchema = Schema.Array(IssueSummarySchema)
+export const IssueCompactArraySchema = Schema.Array(IssueCompactSchema)
+export const ListIssuesResultSchema = Schema.Union([IssueSummaryArraySchema, IssueCompactArraySchema])
+export type ListIssuesResult = Schema.Schema.Type<typeof ListIssuesResultSchema>
 export const GetIssueResultSchema = IssueSchema
 export const AddIssueLabelResultSchema = AddLabelResultSchema
 export const RemoveIssueLabelResultSchema = RemoveLabelResultSchema

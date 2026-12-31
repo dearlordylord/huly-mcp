@@ -45,6 +45,8 @@ export const securityAdministrationTools = [
   defineTool(
     {
       name: "create_huly_permission",
+      searchSummary:
+        "Create a Huly Permission with class/transaction constraints. Changes workspace access control; confirm=true required.",
       description: `Create a base Huly Permission with a clear human label and optional class/transaction constraints. Class accepts an exact class ID, tail name, or label. Exact labels are idempotent only when the full definition matches. ${SECURITY_WRITE_GUARD}`,
       category: CATEGORY,
       inputSchema: createHulyPermissionParamsJsonSchema,
@@ -57,6 +59,8 @@ export const securityAdministrationTools = [
   defineTool(
     {
       name: "update_huly_permission",
+      searchSummary:
+        "Update a custom Huly Permission by ID or label. Built-ins and referenced semantics are protected. Changes access control; confirm=true required.",
       description: `Update a custom Huly Permission resolved by exact ID or exact label. Namespaced built-in permissions are protected. Label/description changes are allowed on unreferenced custom permissions; semantic changes are refused while referenced by a role or SpaceType descriptor. Null clears optional constraints. ${SECURITY_WRITE_GUARD}`,
       category: CATEGORY,
       inputSchema: updateHulyPermissionParamsJsonSchema,
@@ -68,6 +72,8 @@ export const securityAdministrationTools = [
   defineTool(
     {
       name: "delete_huly_permission",
+      searchSummary:
+        "Permanently delete a custom Huly Permission by ID or label. Built-ins and referenced permissions are protected. confirm=true required.",
       description: `Permanently delete a custom Huly Permission resolved by exact ID or exact label. Namespaced built-ins are protected, and referenced permissions are refused loudly. ${SECURITY_WRITE_GUARD}`,
       category: CATEGORY,
       inputSchema: deleteHulyPermissionParamsJsonSchema,
@@ -79,6 +85,8 @@ export const securityAdministrationTools = [
   defineTool(
     {
       name: "create_space_role",
+      searchSummary:
+        "Create a Huly role and assignment attribute for a SpaceType with permissions. Changes workspace access control; confirm=true required.",
       description: `Create a Huly role definition using a SpaceType ID or exact name and permission ID or exact label values. The call creates both the attached Role and required typed-space assignment attribute, compensating if the second write fails. Workspace-scoped permissions are restricted to the stable all-spaces SpaceType. Existing exact role names are idempotent only when permission sets match. ${SECURITY_WRITE_GUARD}`,
       category: CATEGORY,
       inputSchema: createSpaceRoleParamsJsonSchema,
@@ -91,6 +99,8 @@ export const securityAdministrationTools = [
   defineTool(
     {
       name: "set_space_role_permissions",
+      searchSummary:
+        "Replace a Huly role permission set; [] clears it. Resolve by SpaceType and role ID or name. Changes access control; confirm=true required.",
       description: `Replace one existing role definition's permission set. SpaceType accepts an ID or exact name, role accepts an ID or exact name scoped to that SpaceType, and each permission accepts an ID or exact label. Pass permissions=[] to clear the role. ${SECURITY_WRITE_GUARD}`,
       category: CATEGORY,
       inputSchema: setSpaceRolePermissionsParamsJsonSchema,
@@ -115,6 +125,8 @@ export const securityAdministrationTools = [
   defineTool(
     {
       name: "set_class_collaborator_metadata",
+      searchSummary:
+        "Create or replace direct ClassCollaborators metadata for a class by ID or name. Changes workspace access control; confirm=true required.",
       description: `Create or replace direct core ClassCollaborators metadata for a class resolved by class ID, tail name, or label. fieldSelection supports all person-like fields, no fields, or exact property names validated against the class and its ancestors. Security propagation flags are normalized explicitly. ${SECURITY_WRITE_GUARD}`,
       category: CATEGORY,
       inputSchema: setClassCollaboratorMetadataParamsJsonSchema,
@@ -127,6 +139,8 @@ export const securityAdministrationTools = [
   defineTool(
     {
       name: "delete_class_collaborator_metadata",
+      searchSummary:
+        "Permanently delete direct ClassCollaborators metadata for a class. Inherited metadata is excluded. Changes access control; confirm=true required.",
       description: `Permanently delete the direct core ClassCollaborators metadata record for a class resolved by ID, tail name, or label. Inherited metadata is never selected or deleted. ${SECURITY_WRITE_GUARD}`,
       category: CATEGORY,
       inputSchema: deleteClassCollaboratorMetadataParamsJsonSchema,

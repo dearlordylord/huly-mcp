@@ -132,7 +132,7 @@ This remains useful as an opt-in mode for known-compatible stdio/session clients
 A static 4-tool approach (like [Stainless dynamic tools](https://www.stainless.com/changelog/mcp-dynamic-tools)):
 - `list_tool_categories` — browse categories
 - `search_tools` — find tools by query
-- `get_tool_schema` — fetch exact input/output schemas for selected tools
+- `get_tool_schema` — fetch the exact input schema and full metadata for a selected tool; pass `includeOutputSchema: true` to add its complete registered output schema
 - `invoke_tool` — proxy: takes `toolName` + `args`, dispatches to real handler
 
 This works with every client but loses native tool call UX (all calls go through `invoke_tool`).
@@ -264,12 +264,13 @@ Output: [
 No default side effect. In Approach D compatibility mode only, matched tools may also be enabled in `tools/list` and a notification sent.
 ```
 
-Search strategy (simple, no vector DB needed):
-- Tokenize query into keywords
-- Score each tool: exact name match > keyword in name > keyword in description > category match
-- Return top N matches (e.g., top 20) with names, descriptions, categories, and optionally compact parameter summaries
-- In static proxy mode, provide `get_tool_schema` or include the selected full input schema before `invoke_tool`
-- In dynamic mode only, enable matched tools and rely on `tools/list_changed`
+Search strategy:
+- Normalize case and token separators, deduplicate query terms, and reject blank queries. Punctuation-only queries return no matches.
+- An exact literal visible tool name returns one match. Normalized names such as `get issue` rank first, followed by distinct whole-token coverage and name, description, category, and parameter relevance. Partial names rank below whole terms. Ties keep registry order.
+- Search full metadata, but return concise descriptions of at most 160 Unicode code points, including an ellipsis when clipped. Risky or ambiguous operations use authored summaries that retain their target and mutation intent. Other tools use the first sentence. Native listing and schema lookup retain full descriptions.
+- Return five matches by default. An explicit `limit` accepts integers from 1 through 50. Each match includes its exact name, category, all required and optional parameter names, and existing invalid-schema diagnostics.
+- Proxy visibility, strict scope and native pins still control the candidate registry. Search does not enable tools or change permissions.
+- Invoke directly when arguments are known. Use `get_tool_schema` for full descriptions and the exact invocation contract when needed.
 
 ### Proxy Tool Surface And Native Pins
 
@@ -279,7 +280,7 @@ In `proxy` mode, the proxy meta-tools are always listed:
 
 - `list_tool_categories` (browse categories/toolsets)
 - `search_tools` (find tools by query)
-- `get_tool_schema` (fetch exact schema for a selected tool)
+- `get_tool_schema` (fetch exact input schema and full metadata; opt into output schema with `includeOutputSchema: true`)
 - `invoke_tool` (proxy execution)
 
 When `proxy` mode is combined with an active scope and `PROXY_OUTPUT_STRICT=false`, the scoped native Huly tools are also listed as first-class tools. This makes `TOOLSETS=issues TOOLS=fulltext_search` behave like "pin issue tools and fulltext_search natively, but keep the full Huly surface discoverable through proxy."

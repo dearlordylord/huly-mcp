@@ -58,6 +58,13 @@ it("keeps standalone direct HTTP discovery available and closes its listener on 
                 })
               })
             ).pipe(
+              Effect.flatMap((response) =>
+                response.status === 503
+                  ? Effect.tryPromise(() => response.text()).pipe(
+                      Effect.andThen(Effect.fail("Standalone HTTP listener is still starting"))
+                    )
+                  : Effect.succeed(response)
+              ),
               Effect.timeout("100 millis"),
               Effect.retry(Schedule.spaced("10 millis")),
               Effect.timeout("2 seconds")

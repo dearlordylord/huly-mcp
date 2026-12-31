@@ -3,8 +3,10 @@ import { Result, Schema } from "effect"
 import { Count } from "../domain/schemas/shared.js"
 import { createSuccessResponse, type McpToolResponse } from "./error-mapping.js"
 import { toClientCompatibleInputSchema } from "./input-schema-compat.js"
+import { toolCatalog } from "./tools/catalog.js"
 import type { ToolRegistry } from "./tools/index.js"
 import {
+  TOOL_SEARCH_PREVIEW_CODE_POINTS,
   makeToolCategory,
   makeToolDescription,
   ToolDescription,
@@ -12,7 +14,7 @@ import {
   type ToolDefinition
 } from "./tools/registry.js"
 
-const SEARCH_DEFAULT_LIMIT = 10
+const SEARCH_DEFAULT_LIMIT = 5
 export const SEARCH_MAX_LIMIT = 50
 
 const NonEmptyTrimmedText = Schema.Trimmed.pipe(Schema.check(Schema.isNonEmpty()))
@@ -291,34 +293,47 @@ export const listCategories = (registry: ToolRegistry): McpToolResponse => {
   })
 }
 
-const queryTokens = (query: string): ReadonlyArray<string> =>
-  query
+const textTokens = (text: string): ReadonlyArray<string> =>
+  text
     .toLowerCase()
-    .split(/[^a-z0-9]+/u)
+    .split(/[^\p{L}\p{N}]+/u)
     .filter((token) => token !== "")
 
-const tokenHitCount = (tokens: ReadonlyArray<string>, text: string): number => {
-  const lower = text.toLowerCase()
-  return tokens.filter((token) => lower.includes(token)).length
+const queryTokens = (query: string): ReadonlyArray<string> => [...new Set(textTokens(query))]
+
+const normalizedName = (text: string): string => queryTokens(text).join(" ")
+const wholeHits = (tokens: ReadonlyArray<string>, terms: ReadonlySet<string>): number =>
+  tokens.filter((token) => terms.has(token)).length
+
+const toolRank = (tool: ToolDefinition, tokens: ReadonlyArray<string>, normalizedQuery: string) => {
+  const params = toolParamSummary(tool)
+  const fields = [
+    tool.name,
+    `${tool.description} ${tool.searchSummary ?? ""}`,
+    `${tool.category} ${categoryDescription(tool.category)}`,
+    [...params.requiredParams, ...params.optionalParams].join(" ")
+  ]
+  const terms = fields.map((field) => new Set(queryTokens(field)))
+  const coverage = new Set(terms.flatMap((field) => [...field]))
+  const nameTokens = textTokens(tool.name)
+  const nameTerms = new Set(nameTokens)
+  const partialNameHits = tokens.filter((token) => tool.name.toLowerCase().includes(token)).length
+  return [
+    Number(normalizedName(tool.name) === normalizedQuery),
+    wholeHits(tokens, coverage),
+    wholeHits(tokens, nameTerms),
+    ...terms.slice(1).map((field) => wholeHits(tokens, field)),
+    partialNameHits / Math.max(nameTokens.length, 1),
+    ...fields.slice(1).map((field) => tokens.filter((token) => field.toLowerCase().includes(token)).length)
+  ]
 }
 
-const EXACT_NAME_SCORE = 10_000
-const NAME_TOKEN_WEIGHT = 1_000
-const CATEGORY_TOKEN_WEIGHT = 100
-const DESCRIPTION_TOKEN_WEIGHT = 10
-
-const toolScore = (tool: ToolDefinition, tokens: ReadonlyArray<string>, normalizedQuery: string): number => {
-  const params = toolParamSummary(tool)
-  const paramText = [...params.requiredParams, ...params.optionalParams].join(" ")
-  const categoryText = `${tool.category} ${categoryDescription(tool.category)}`
-  const exactScore = tool.name.toLowerCase() === normalizedQuery ? EXACT_NAME_SCORE : 0
-  return (
-    exactScore +
-    tokenHitCount(tokens, tool.name) * NAME_TOKEN_WEIGHT +
-    tokenHitCount(tokens, categoryText) * CATEGORY_TOKEN_WEIGHT +
-    tokenHitCount(tokens, tool.description) * DESCRIPTION_TOKEN_WEIGHT +
-    tokenHitCount(tokens, paramText)
-  )
+const compareRanks = (left: ReadonlyArray<number>, right: ReadonlyArray<number>): number => {
+  for (const [index, score] of left.entries()) {
+    const difference = (right[index] ?? 0) - score
+    if (difference !== 0) return difference
+  }
+  return 0
 }
 
 export const searchToolDefinitions = (
@@ -326,14 +341,28 @@ export const searchToolDefinitions = (
   query: ToolSearchQuery,
   limit: SearchToolLimit = SEARCH_DEFAULT_LIMIT_VALUE
 ): ReadonlyArray<ToolDefinition> => {
-  const normalizedQuery = query.trim().toLowerCase()
-  const tokens = queryTokens(normalizedQuery)
+  const literal = query.toLowerCase()
+  const exact = registry.definitions.find((tool) => tool.name.toLowerCase() === literal)
+  if (exact !== undefined) return [exact]
+  if (toolCatalog.some((tool) => tool.name.toLowerCase() === literal)) return []
+  const tokens = queryTokens(query)
   if (tokens.length === 0) return []
-
+  const normalizedQuery = normalizedName(query)
   return registry.definitions
-    .map((tool, index) => ({ index, score: toolScore(tool, tokens, normalizedQuery), tool }))
-    .filter((match) => match.score > 0)
-    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((tool, index) => ({ index, rank: toolRank(tool, tokens, normalizedQuery), tool }))
+    .filter((match) => match.rank.some((score) => score > 0))
+    .sort((a, b) => compareRanks(a.rank, b.rank) || a.index - b.index)
     .slice(0, limit)
     .map((match) => match.tool)
+}
+
+export const toolSearchPreview = (tool: ToolDefinition): ToolDescription => {
+  if (tool.searchSummary !== undefined) return makeToolDescription(tool.searchSummary)
+  const sentence = tool.description.match(/^[\s\S]*?[.!?](?=\s|$)/u)?.[0] ?? tool.description
+  const points = Array.from(sentence)
+  return makeToolDescription(
+    points.length > TOOL_SEARCH_PREVIEW_CODE_POINTS
+      ? `${points.slice(0, TOOL_SEARCH_PREVIEW_CODE_POINTS - 1).join("")}…`
+      : sentence
+  )
 }

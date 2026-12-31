@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { cliCommandCatalog } from "../../packages/huly-cli/src/catalog.js"
+import { allTools } from "../../src/mcp/tools/index.js"
 import {
   cliDescriptionProblem,
   cliDescriptionProblems,
@@ -39,7 +40,7 @@ describe("CLI documentation contract", () => {
       description: spec.description
     }))
 
-    expect(entries).toHaveLength(605)
+    expect(entries).toHaveLength(allTools.length)
     expect(cliDescriptionProblems(entries)).toEqual([])
   })
 })

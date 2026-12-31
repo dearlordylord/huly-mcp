@@ -20,7 +20,7 @@ export type CliIntegrationCoverageDecision =
       readonly type: "representative"
     }
 
-export const CLI_COVERAGE_REVIEWED_REGISTRY_OPERATIONS = 605
+export const CLI_COVERAGE_REVIEWED_REGISTRY_OPERATIONS = 606
 export const CLI_COVERAGE_REVIEWED_ROOT_COMMANDS = 56
 export const CLI_COVERAGE_REVIEWED_LOCAL_COMMANDS = 11
 
@@ -81,6 +81,12 @@ const assertReviewedCategory = (category: string): void => {
 }
 
 export const CLI_LIVE_COVERAGE_CASES: ReadonlyArray<CliLiveCoverageCase> = [
+  {
+    id: "issue-working-context",
+    tools: ["get_issue_context"],
+    behaviors: ["scalar-input", "structured-output"],
+    risks: []
+  },
   {
     id: "scalar-structured-read",
     tools: ["list_projects"],

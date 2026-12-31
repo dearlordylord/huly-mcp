@@ -10,10 +10,11 @@ import { describe, expect, it } from "vitest"
 
 import {
   certifyPackedArtifact,
-  expectedEffectCohort,
   packedArtifactEvidenceMismatchError,
   PackedArtifactCertificationSchema
 } from "../../scripts/package-artifact-certification.js"
+
+import { expectedEffectCohort } from "../../scripts/effect-cohort.js"
 
 interface TestArchiveEntry {
   readonly body: string

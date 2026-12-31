@@ -11,6 +11,8 @@ export const suites = ['issue_movement_concurrency', 'issue_tree', 'issue_moveme
 const ReceiptSchema = Schema.Struct({ suite: Schema.NonEmptyString, fingerprint: Schema.NonEmptyString,
   sourceCommit: Schema.NonEmptyString, commonFingerprint: Schema.NonEmptyString, suiteFingerprint: Schema.NonEmptyString, environmentFingerprint: Schema.NonEmptyString, log: Schema.NonEmptyString, logHash: Schema.NonEmptyString, started: Schema.Number, ended: Schema.Number,
   exit: Schema.Number, clean: Schema.Boolean, inputsStable: Schema.Boolean, diagnostic: Schema.optionalKey(Schema.NonEmptyString) })
+const PreparedSchema = Schema.Struct({ exit: Schema.Literal(0), expired: Schema.Literal(false),
+  status: Schema.Literal('prepared-not-qualified'), plan: Schema.Array(Schema.Struct({ suite: Schema.NonEmptyString, status: Schema.Literal('pending') })) })
 const MAX_CAMPAIGN_MS = 1_200_000
 const CampaignSchema = Schema.Union([
   Schema.Struct({ deadline: Schema.Number.check(Schema.isFinite()), expired: Schema.Boolean }),
@@ -29,7 +31,7 @@ const now = () => Effect.runSync(Clock.currentTimeMillis)
 const CLEANUP_MS = 10_000
 export const realTime = { now, schedule: (callback, milliseconds) => setTimeout(() => callback(), milliseconds), cancel: timer => clearTimeout(timer), pause: milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)) }
 const EnvironmentSchema = Schema.Record(Schema.String, Schema.RedactedFromValue(Schema.String))
-const parseEnvironment = (environment = process.env) => Schema.decodeUnknownSync(EnvironmentSchema)(Object.fromEntries(Object.entries(environment).filter(([key]) => key.startsWith('HULY_') || ['NODE_OPTIONS', 'MCP_AUTO_EXIT', 'HULY_TOOL_MODE'].includes(key))))
+const parseEnvironment = (environment = process.env) => Schema.decodeUnknownSync(EnvironmentSchema)(Object.fromEntries(Object.entries(environment).filter(([key]) => key.startsWith('HULY_') || ['NODE_OPTIONS', 'MCP_AUTO_EXIT', 'HULY_TOOL_MODE', 'ISSUE_STATE_PROJECT', 'ISSUE_STATE_ASSIGNEE', 'ISSUE_COMPACT_PROJECT', 'ISSUE_COMPACT_MOVED_ID'].includes(key))))
 const atomicState = async (file, state) => {
   const temporary = `${file}.${process.pid}.tmp`
   await writeFile(temporary, JSON.stringify(state))
@@ -151,8 +153,9 @@ export const selectedPolicy = (deadline, perSuiteTimeoutMs, time = realTime) => 
   if (!Number.isFinite(deadline)) throw new Error('--deadline requires a finite absolute deadline')
   return { deadline: Math.min(deadline, time.now() + MAX_CAMPAIGN_MS), expired: false }
 }
-export const parseArguments = args => {
-  const flags = new Set(['--run', '--plan'])
+export const parseArguments = (args, { prepareOnly = false } = {}) => {
+  const modes = ['--run', '--plan', ...(prepareOnly ? ['--prepare-only'] : [])]
+  const flags = new Set(modes)
   const values = new Set(['--state-dir', '--deadline', '--per-suite-timeout-ms', '--diagnostic', '--prepare'])
   const parsed = new Map()
   for (let index = 0; index < args.length; index++) {
@@ -165,14 +168,17 @@ export const parseArguments = args => {
       parsed.set(key, value)
     }
   }
-  if (parsed.has('--run') === parsed.has('--plan')) throw new Error('Choose exactly one of --plan or --run')
+  if (modes.filter(mode => parsed.has(mode)).length !== 1) throw new Error(`Choose exactly one of ${modes.join(', ')}`)
   const deadline = parsed.has('--deadline') ? Date.parse(parsed.get('--deadline')) : undefined
   const perSuiteTimeoutMs = parsed.has('--per-suite-timeout-ms') ? Number(parsed.get('--per-suite-timeout-ms')) : undefined
   if (parsed.has('--deadline') && !Number.isFinite(deadline)) throw new Error('Invalid --deadline')
-  if (parsed.has('--deadline') || parsed.has('--per-suite-timeout-ms') || parsed.has('--run')) selectedPolicy(deadline, perSuiteTimeoutMs)
-  return { mode: parsed.has('--run') ? 'run' : 'plan', stateDir: parsed.get('--state-dir'), deadline, perSuiteTimeoutMs, diagnostic: parsed.get('--diagnostic'), prepare: parsed.get('--prepare') }
+  if (parsed.has('--deadline') || parsed.has('--per-suite-timeout-ms') || parsed.has('--run') || parsed.has('--prepare-only')) selectedPolicy(deadline, perSuiteTimeoutMs)
+  return { mode: parsed.has('--prepare-only') ? 'prepare' : parsed.has('--run') ? 'run' : 'plan', stateDir: parsed.get('--state-dir'), deadline, perSuiteTimeoutMs, diagnostic: parsed.get('--diagnostic'), prepare: parsed.get('--prepare') }
 }
-const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mode, prepare, root, stateDir, time, environment = process.env }, ownership) => {
+const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mode, prepare, root, stateDir, time, environment = process.env, suiteInventory = suites }, ownership) => {
+  if (mode === 'prepare' && prepare === undefined) throw new Error('Preparation requires an owned preparation command')
+  const suites = Schema.decodeUnknownSync(Schema.Array(Schema.NonEmptyString))(suiteInventory)
+  if (suites.length === 0 || new Set(suites).size !== suites.length || suites.some(suite => !/^[a-z_]+$/.test(suite))) throw new Error('Invalid certification suite inventory')
   stateDir = path.resolve(stateDir)
   const stateFile = path.join(stateDir, 'campaign.json'), receiptFile = path.join(stateDir, 'receipts.jsonl')
   const prior = await optionalFile(stateFile)
@@ -211,6 +217,7 @@ const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mod
       return { exit: 1, expired: false, plan: [], preflight: 'full-matrix-required' }
     if (!inspectPriorEnvironment(environment).supported) return { exit: 1, expired: false, plan: [], preflight: 'unsupported-prior-environment' }
     const sourceBaseline = await fingerprintSuite(root, suites[0], prepare, false, environment)
+    const campaignInputs = await preparationFingerprint(root)
     if (prepare !== undefined) {
       await dependencies(root, prepare)
       const qualityFile = path.join(stateDir, 'quality-receipts.jsonl')
@@ -243,7 +250,12 @@ const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mod
         if (!stable) return { exit: 1, expired: false, plan: [], drift: true }
       }
     }
-    if ((await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint !== sourceBaseline.fingerprint) return { exit: 1, expired: false, plan: [], drift: true }
+    if (await preparationFingerprint(root) !== campaignInputs || (await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint !== sourceBaseline.fingerprint) return { exit: 1, expired: false, plan: [], drift: true }
+    if (mode === 'prepare') {
+      if (campaignExpired()) return { exit: TIMEOUT_EXIT, expired: true, plan: [] }
+      return Schema.decodeUnknownSync(PreparedSchema)({ exit: 0, expired: false, status: 'prepared-not-qualified',
+        plan: suites.map(suite => ({ suite, status: 'pending' })) })
+    }
     const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
     const plan = []
     const accepted = new Map()
@@ -260,7 +272,7 @@ const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mod
       const result = await boundedProcess(root, `scripts/integration_test_${suite}.sh`, log, processDeadline(), time, environment)
       clean = result.clean
       ownership.clean = clean
-      const sourceStable = (await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint === sourceBaseline.fingerprint
+      const sourceStable = await preparationFingerprint(root) === campaignInputs && (await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint === sourceBaseline.fingerprint
       const inputsStable = sourceStable && (await fingerprintSuite(root, suite, prepare, true, environment)).fingerprint === fingerprint
       const evidence = parseReceipt(JSON.stringify({ suite, ...fingerprints, sourceCommit, log, logHash: hash(await readFile(log)), started, ended: time.now(), exit: result.exit, clean, inputsStable,
         ...(admission ? { diagnostic: admission } : {}) }))
@@ -269,7 +281,7 @@ const ownedCertification = async ({ deadline, perSuiteTimeoutMs, diagnostic, mod
       if (result.exit !== 0 || !clean || !inputsStable) { state.expired ||= 'deadline' in state && result.exit === TIMEOUT_EXIT; return { exit: result.exit || 1, expired: state.expired, plan } }
       accepted.set(suite, fingerprint)
     }
-    if ((await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint !== sourceBaseline.fingerprint) return { exit: 1, expired: false, plan, drift: true }
+    if (await preparationFingerprint(root) !== campaignInputs || (await fingerprintSuite(root, suites[0], prepare, false, environment)).fingerprint !== sourceBaseline.fingerprint) return { exit: 1, expired: false, plan, drift: true }
     for (const [suite, fingerprint] of accepted) {
       if ((await fingerprintSuite(root, suite, prepare, true, environment)).fingerprint !== fingerprint) return { exit: 1, expired: false, plan, drift: true }
     }

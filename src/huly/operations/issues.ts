@@ -13,3 +13,5 @@ export { addLabel, moveIssue } from "./issues-move.js"
 export { getIssue, listIssues } from "./issues-read.js"
 export { updateIssue } from "./issues-update.js"
 export { createIssue, deleteIssue } from "./issues-write.js"
+
+export { getIssueContext } from "./issue-context.js"

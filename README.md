@@ -63,9 +63,48 @@ settings; email/password authentication remains available as a compatibility fal
 
 ## Tool Exposure Defaults
 
-By default (`HULY_TOOL_MODE=auto`), Huly MCP optimizes for current MCP clients by avoiding a 470-tool eager list. Exact `claude-code` sessions receive native Huly tools. Codex, Cursor, Windsurf, Copilot, OpenCode, Claude AI/Desktop-style clients, and unknown clients receive a small proxy surface: `list_tool_categories`, `search_tools`, `get_tool_schema`, and `invoke_tool`.
+By default (`HULY_TOOL_MODE=auto`), Huly MCP optimizes for current MCP clients by keeping the full registry out of the default eager list. Exact `claude-code` sessions receive native Huly tools. Codex, Cursor, Windsurf, Copilot, OpenCode, Claude AI/Desktop-style clients, and unknown clients receive a small proxy surface: `list_tool_categories`, `search_tools`, `get_tool_schema`, and `invoke_tool`.
+
+`search_tools` returns five concise matches by default and accepts `limit` from 1 through 50. Exact literal tool names return one scoped match. Spaced names such as `get issue` rank first, and searches still use full metadata. Previews retain mutation intent; use `get_tool_schema` for full descriptions and invoke directly when arguments are known.
 
 Exact native tool names still dispatch when a client calls them directly, but many clients only call tools returned by `tools/list`. Set `HULY_TOOL_MODE=native` to make every Huly tool appear first-class, or use `TOOLSETS` / `TOOLS` to pin frequently used native tools while keeping proxy discovery available.
+
+
+### Choosing an issue read
+
+| Need | Operation |
+| --- | --- |
+| Select issues with stable IDs and a small result | `list_issues` with `view: "compact"` |
+| Read creator, milestone and label summaries | `list_issues` with `view: "summary"` (the default) |
+| Read one issue's full details | `get_issue` |
+| Prepare to work on an issue | `get_issue_context`, including recent discussion, compact children and dependency groups |
+
+For open work, pass `state: "open"`; add an assignee in the same call. `state: "closed"` selects completed and cancelled categories. `state: "all"` applies no category filter. An explicit state cannot be combined with `status` or `statusCategory`. Lists return at most 50 rows by default, or 200 with an explicit limit; a limited list may be incomplete.
+
+When the tool and arguments are known, invoke directly. A proxy invocation for assigned open work is:
+
+```json
+{"toolName":"list_issues","arguments":{"project":"HULY","state":"open","assignee":"agent@example.com","view":"compact"}}
+```
+
+For bounded working context, invoke `get_issue_context` with:
+
+```json
+{"project":"HULY","identifier":"HULY-42","commentLimit":10,"childLimit":20,"relationLimit":20}
+```
+
+Each context group returns its effective `limit` and `hasMore`. Recent comments are selected newest first and displayed chronologically. Text bodies are preserved, so row limits do not bound response bytes. Stable issue IDs remain reusable after movement.
+
+Use `get_tool_schema` when input constraints are uncertain. Its default response includes the exact input schema and full description. Request `{"toolName":"list_issues","includeOutputSchema":true}` when you also need the complete registered output schema.
+
+The CLI uses the same operations:
+
+```bash
+huly issues list --project HULY --state open --assignee agent@example.com --view compact --json
+huly issues list --project HULY --view summary
+huly issues get HULY HULY-42 --json
+huly issues context HULY HULY-42 --comment-limit 10 --child-limit 20 --relation-limit 20
+```
 
 <details>
 <summary>Codex</summary>
@@ -222,13 +261,13 @@ the [production release guide](docs/NPM_PRODUCTION_RELEASE.md) for preflight che
 
 The setup examples explicitly select `MCP_TRANSPORT=stdio-resident`. MCP clients still use stdio, while compatible clients under the same OS user share a Node backend through small native bridges. Linux and macOS arm64/x64 binaries are included; no Rust installation is needed. Application requests remain buffered during the 30-second resident startup budget. Startup failure launches ordinary stdio and dispatches the buffered application input once. A failed active resident never reconnects or replays application requests.
 
-Omitting `MCP_TRANSPORT` still selects ordinary `stdio`, preserving existing installations. Set `MCP_TRANSPORT=stdio` explicitly to keep a separate backend per client. Restart the MCP client after changing the setting.
+Omitting `MCP_TRANSPORT` selects ordinary `stdio`. Set `MCP_TRANSPORT=stdio` explicitly to keep a separate backend per client. Restart the MCP client after changing the setting.
 
 ## Manual resident backend
 
 The experimental [manual resident backend path](docs/resident-manual.md) lets
 independent stdio hosts select one explicitly started local backend through a
-private attachment file. Full qualification remains pending.
+private attachment file.
 
 ## HTTP Transport
 
@@ -254,7 +293,7 @@ MCP_TRANSPORT=http MCP_HTTP_PORT=8080 MCP_HTTP_HOST=0.0.0.0 npx -y @firfi/huly-m
 
 Both transports are implemented with Effect AI's MCP server and protocol adapters. The server configures the released MCP `2026-07-28` stateless protocol and the MCP `2025-06-18` compatibility protocol. Modern HTTP requires one JSON-RPC message per POST, `Accept: application/json, text/event-stream`, `MCP-Protocol-Version: 2026-07-28`, `Mcp-Method`, method-specific `Mcp-Name`, and per-request `_meta.io.modelcontextprotocol/*` client metadata. Legacy HTTP supports initialized sessions using the returned `Mcp-Session-Id` and bare stateless calls with request-local bindings. Huly credentials are configured separately through env vars or supported `x-huly-*` headers.
 
-See [MCP transport architecture and certification](docs/MCP_TRANSPORT_CERTIFICATION.md) for the implementation boundary and the current verification record.
+See [MCP transport architecture](docs/MCP_TRANSPORT_CERTIFICATION.md) for protocol and lifecycle details.
 
 For hosted or tunneled HTTP deployments, you can require an MCP endpoint bearer token:
 
@@ -321,9 +360,9 @@ managed API token or another compatibility constraint requires password authenti
 
 Tool discovery reads a generated catalog without loading operation handlers or waiting for Huly. Handlers load by tool group on demand; concurrent calls share the group's load. Run `pnpm update-tool-catalog` after changing tool definitions. Builds reject a stale catalog.
 
-For stdio, the first tool-list request starts the process-owned Huly connection in the background. Calls that need the full Huly model wait for the same initialization. Cancelling a waiting call does not cancel initialization for other calls. A failed model initialization can be retried by a later call. Project listing uses a separate REST read and does not wait for the full model. Other operations retain the full model and their existing behavior.
+For stdio, the first tool-list request starts the process-owned Huly connection in the background. Calls that need the full Huly model wait for the same initialization. Cancelling a waiting call does not cancel initialization for other calls. A failed model initialization can be retried by a later call. Project listing uses a separate REST read and does not wait for the full model.
 
-The default transport remains stdio: each process launched by an MCP host owns its connection and model. HTTP lets clients share one running server. Connections created from request credential headers initialize the model only when needed; the CLI also uses this on-demand policy.
+The default transport is stdio: each process launched by an MCP host owns its connection and model. HTTP lets clients share one running server. Connections created from request credential headers initialize the model only when needed; the CLI also uses this on-demand policy.
 
 ## Built-in Diagnostic Tools
 
@@ -361,8 +400,8 @@ When resolved tool exposure is `proxy`, clients see the built-in tools plus thes
 | Tool | Description |
 |------|-------------|
 | `list_tool_categories` | Lists Huly tool categories available through this proxy. Use this first when you need a broad map of capabilities before searching for a specific Huly tool. |
-| `search_tools` | Searches the current proxy-visible Huly tool catalog by tool name, category, description, and parameter names. Returns exact tool names plus required and optional parameter names for single-call follow-up with get_tool_schema or invoke_tool. |
-| `get_tool_schema` | Returns the exact input and output schema for one proxy-visible Huly tool. Use this before invoke_tool when you are not certain about required argument names or result shape. |
+| `search_tools` | Searches the current proxy-visible Huly tool catalog by tool name, category, description, and parameter names. Returns up to 5 matches by default (limit 1–50), or one result for an exact literal tool name. Matches include concise previews and all required and optional parameter names. Invoke directly when arguments are known; use get_tool_schema for full descriptions and contracts. |
+| `get_tool_schema` | Returns the exact input schema, full description, category, name, and annotations for one proxy-visible Huly tool. Use this before invoke_tool when argument constraints are uncertain. outputSchema is omitted by default; set includeOutputSchema to true to retrieve the complete registered output schema. |
 | `invoke_tool` | Invokes one proxy-visible Huly tool by exact name with its arguments. This tool can call read or write Huly operations; check get_tool_schema and the target tool annotations when safety matters. |
 
 **`TOOLSETS` categories:** `projects`, `issues`, `comments`, `milestones`, `documents`, `storage`, `attachments`, `contacts`, `channels`, `calendar`, `time tracking`, `search`, `associations`, `activity`, `notifications`, `workspace`, `approvals`, `boards`, `cards`, `collaborators`, `custom-fields`, `drive`, `hr`, `inventory`, `labels`, `leads`, `mail`, `templates`, `model-administration`, `planner`, `preferences`, `processes`, `recruiting`, `sdk-discovery`, `security-administration`, `sequence-administration`, `spaces`, `support`, `tag-categories`, `tags`, `task-management`, `test-management`, `user-statuses`, `views`, `virtual-office`, `workbench`, `workflow-statuses`
@@ -394,8 +433,9 @@ When resolved tool exposure is `proxy`, clients see the built-in tools plus thes
 | `update_component` | Update fields on an existing Huly component. Only provided fields are modified. Description supports markdown. Markdown links to current-workspace Huly browse URLs with _class, _id, and label become native Huly references; external URLs and other-workspace browse URLs stay normal links. |
 | `set_issue_component` | Set or clear the component on a Huly issue. Pass null for component to clear it. |
 | `delete_component` | Permanently delete a Huly component. This action cannot be undone. |
-| `list_issues` | Query Huly issues with optional filters. Returns issues sorted by modification date (newest first). Supports filtering by project, exact workflow status name (status), Huly SDK task.statusCategory key (statusCategory: UnStarted, ToDo, Active, Won, Lost), assignee (email, Person display name, or exact agent UserProfile title), creator (raw Person ID, exact email, or exact display name), component, a human-readable attached label title (label, exact and case-insensitive), milestone (project-scoped ID or exact case-insensitive label), milestone presence (hasMilestone), parentIssue (to list children of a specific issue), and isTopLevel (to return only native top-level issues). Creator, label, and milestone filters are applied before the result limit; ambiguous creator display names fail actionably and unknown creators return an empty list. Each result includes creator as a stable Person reference { id, name?, email? } when resolvable and the assigned milestone as { id, label } when resolvable. Supports searching by title substring (titleSearch) and description content (descriptionSearch). Each result includes deterministic label summaries with title and available color; missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial attachments are omitted with a tool warning. |
-| `get_issue` | Retrieve full details for a Huly issue including markdown description, its creator as a stable Person reference { id, name?, email? } when resolvable, its assigned milestone as { id, label } when resolvable, and deterministic attached-label summaries with title and available color. Missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial creator or label metadata is omitted with one bounded tool warning. Use this to view issue content, comments, classification, or full metadata. identifier accepts a project-local identifier/number or stable issue ID; stable IDs resolve across the workspace after movement and return the actual project. The supplied project must exist. |
+| `list_issues` | Query Huly issues with optional filters. Returns a bare array sorted by modification date (newest first), limited to 50 by default (maximum 200); a limited list may be incomplete. Use view=compact for stable issueId, identifier, title, status and available priority/assignee without unused metadata reads; omitted view defaults to summary with creator, milestone and labels. View and state are independent. Use state=open for UnStarted/ToDo/Active, state=closed for Won/Lost, or state=all without category filtering. Explicit state cannot combine with status or statusCategory. Supports filtering by project, exact workflow status name (status), Huly SDK task.statusCategory key (statusCategory: UnStarted, ToDo, Active, Won, Lost), assignee (email, Person display name, or exact agent UserProfile title), creator (raw Person ID, exact email, or exact display name), component, a human-readable attached label title (label, exact and case-insensitive), milestone (project-scoped ID or exact case-insensitive label), milestone presence (hasMilestone), parentIssue (to list children of a specific issue), and isTopLevel (to return only native top-level issues). Creator, label, and milestone filters are applied before the result limit; ambiguous creator display names fail actionably and unknown creators return an empty list. Summary rows include creator as a stable Person reference { id, name?, email? } when resolvable and the assigned milestone as { id, label } when resolvable. Supports searching by title substring (titleSearch) and description content (descriptionSearch). Summary rows include deterministic label summaries with title and available color; missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial attachments are omitted with a tool warning. |
+| `get_issue` | Retrieve full details for a Huly issue including markdown description, its creator as a stable Person reference { id, name?, email? } when resolvable, its assigned milestone as { id, label } when resolvable, and deterministic attached-label summaries with title and available color. Missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial creator or label metadata is omitted with one bounded tool warning. Use this to view issue content, classification, or full metadata. Use get_issue_context for recent discussion, children, and dependencies. identifier accepts a project-local identifier/number or stable issue ID; stable IDs resolve across the workspace after movement and return the actual project. The supplied project must exist. |
+| `get_issue_context` | Prepare to work on a Huly issue in one read-only call. Returns full issue details, newest comments displayed chronologically, compact children ordered by latest modification, and independent blockedBy, blocks, relations and documents groups. Every group contains items, effective limit and hasMore; row limits preserve full text. commentLimit defaults to 10; childLimit and relationLimit default to 20; each accepts 1–50. Relation limits apply independently to each group. Direct references retain stored order; inverse blocks use ascending stable ID. identifier accepts the same project-local identifier/number or workspace-wide stable ID as get_issue, including moved IDs; the supplied project must exist. All sections use the resolved issue and actual project under the caller identity. Unavailable reference metadata retains backend IDs with bounded warnings. Authorization and SDK failures fail the operation; an inverse lookup that cannot prove completeness within 200 candidates fails explicitly. |
 | `create_issue` | Create a new issue in a Huly project. Assignee accepts an email, Person display name, or exact agent UserProfile title and always stores the linked Person. Omit parentIssue for a native top-level issue, or specify parentIssue to create a sub-issue. Optionally set taskType by ID or display name; it is resolved within the target project's project type, and status is validated against that task type's workflow. Use list_task_types or get_project_type to discover valid task types and statuses. Description supports markdown formatting; markdown links to current-workspace Huly browse URLs with _class, _id, and label become native references, while external URLs stay normal links. Returns the created issue identifier. |
 | `update_issue` | Update fields on an existing Huly issue. Assignee accepts an email, Person display name, or exact agent UserProfile title and always stores the linked Person; use null to unassign. Optionally set taskType by ID or display name; it is resolved within the target project's project type, and the status is preserved only when valid for the new task type. Use list_task_types or get_project_type to discover valid task types and statuses. Only provided fields are modified. Description updates support markdown; markdown links to current-workspace Huly browse URLs with _class, _id, and label become native references, while external URLs stay normal links. |
 | `add_issue_label` | Add a tag/label to a Huly issue. Creates the tag if it doesn't exist in the project. |

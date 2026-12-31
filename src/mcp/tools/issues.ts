@@ -1,4 +1,10 @@
 import {
+  GetIssueContextResultSchema,
+  getIssueContextParamsJsonSchema,
+  parseGetIssueContextParams
+} from "../../domain/schemas/issue-context.js"
+import { getIssueContext } from "../../huly/operations/issue-context.js"
+import {
   addIssueRelationParamsJsonSchema,
   listIssueRelationsParamsJsonSchema,
   parseAddIssueRelationParams,
@@ -104,9 +110,9 @@ export const issueTools = [
   defineTool(
     {
       name: "list_issues",
-      description: `Query Huly issues with optional filters. Returns issues sorted by modification date (newest first). Supports filtering by project, exact workflow status name (status), Huly SDK task.statusCategory key (statusCategory: ${enumValuesDescription(
+      description: `Query Huly issues with optional filters. Returns a bare array sorted by modification date (newest first), limited to 50 by default (maximum 200); a limited list may be incomplete. Use view=compact for stable issueId, identifier, title, status and available priority/assignee without unused metadata reads; omitted view defaults to summary with creator, milestone and labels. View and state are independent. Use state=open for UnStarted/ToDo/Active, state=closed for Won/Lost, or state=all without category filtering. Explicit state cannot combine with status or statusCategory. Supports filtering by project, exact workflow status name (status), Huly SDK task.statusCategory key (statusCategory: ${enumValuesDescription(
         StatusCategoryValues
-      )}), assignee (email, Person display name, or exact agent UserProfile title), creator (raw Person ID, exact email, or exact display name), component, a human-readable attached label title (label, exact and case-insensitive), milestone (project-scoped ID or exact case-insensitive label), milestone presence (hasMilestone), parentIssue (to list children of a specific issue), and isTopLevel (to return only native top-level issues). Creator, label, and milestone filters are applied before the result limit; ambiguous creator display names fail actionably and unknown creators return an empty list. Each result includes creator as a stable Person reference { id, name?, email? } when resolvable and the assigned milestone as { id, label } when resolvable. Supports searching by title substring (titleSearch) and description content (descriptionSearch). Each result includes deterministic label summaries with title and available color; missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial attachments are omitted with a tool warning.`,
+      )}), assignee (email, Person display name, or exact agent UserProfile title), creator (raw Person ID, exact email, or exact display name), component, a human-readable attached label title (label, exact and case-insensitive), milestone (project-scoped ID or exact case-insensitive label), milestone presence (hasMilestone), parentIssue (to list children of a specific issue), and isTopLevel (to return only native top-level issues). Creator, label, and milestone filters are applied before the result limit; ambiguous creator display names fail actionably and unknown creators return an empty list. Summary rows include creator as a stable Person reference { id, name?, email? } when resolvable and the assigned milestone as { id, label } when resolvable. Supports searching by title substring (titleSearch) and description content (descriptionSearch). Summary rows include deterministic label summaries with title and available color; missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial attachments are omitted with a tool warning.`,
       category: CATEGORY,
       inputSchema: listIssuesParamsJsonSchema,
       resultSchema: ListIssuesResultSchema
@@ -118,13 +124,25 @@ export const issueTools = [
     {
       name: "get_issue",
       description:
-        "Retrieve full details for a Huly issue including markdown description, its creator as a stable Person reference { id, name?, email? } when resolvable, its assigned milestone as { id, label } when resolvable, and deterministic attached-label summaries with title and available color. Missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial creator or label metadata is omitted with one bounded tool warning. Use this to view issue content, comments, classification, or full metadata. identifier accepts a project-local identifier/number or stable issue ID; stable IDs resolve across the workspace after movement and return the actual project. The supplied project must exist.",
+        "Retrieve full details for a Huly issue including markdown description, its creator as a stable Person reference { id, name?, email? } when resolvable, its assigned milestone as { id, label } when resolvable, and deterministic attached-label summaries with title and available color. Missing labels are an empty array, duplicate titles collapse case-insensitively while preferring a valid color, and unusable partial creator or label metadata is omitted with one bounded tool warning. Use this to view issue content, classification, or full metadata. Use get_issue_context for recent discussion, children, and dependencies. identifier accepts a project-local identifier/number or stable issue ID; stable IDs resolve across the workspace after movement and return the actual project. The supplied project must exist.",
       category: CATEGORY,
       inputSchema: getIssueParamsJsonSchema,
       resultSchema: GetIssueResultSchema
     },
     parseGetIssueParams,
     getIssue
+  ),
+  defineTool(
+    {
+      name: "get_issue_context",
+      description:
+        "Prepare to work on a Huly issue in one read-only call. Returns full issue details, newest comments displayed chronologically, compact children ordered by latest modification, and independent blockedBy, blocks, relations and documents groups. Every group contains items, effective limit and hasMore; row limits preserve full text. commentLimit defaults to 10; childLimit and relationLimit default to 20; each accepts 1–50. Relation limits apply independently to each group. Direct references retain stored order; inverse blocks use ascending stable ID. identifier accepts the same project-local identifier/number or workspace-wide stable ID as get_issue, including moved IDs; the supplied project must exist. All sections use the resolved issue and actual project under the caller identity. Unavailable reference metadata retains backend IDs with bounded warnings. Authorization and SDK failures fail the operation; an inverse lookup that cannot prove completeness within 200 candidates fails explicitly.",
+      category: CATEGORY,
+      inputSchema: getIssueContextParamsJsonSchema,
+      resultSchema: GetIssueContextResultSchema
+    },
+    parseGetIssueContextParams,
+    getIssueContext
   ),
   defineTool(
     {
@@ -141,6 +159,8 @@ export const issueTools = [
   defineTool(
     {
       name: "update_issue",
+      searchSummary:
+        "Update Huly issue fields, assign or unassign its owner, and change status or task type. Only supplied fields change.",
       description:
         "Update fields on an existing Huly issue. Assignee accepts an email, Person display name, or exact agent UserProfile title and always stores the linked Person; use null to unassign. Optionally set taskType by ID or display name; it is resolved within the target project's project type, and the status is preserved only when valid for the new task type. Use list_task_types or get_project_type to discover valid task types and statuses. Only provided fields are modified. Description updates support markdown; markdown links to current-workspace Huly browse URLs with _class, _id, and label become native references, while external URLs stay normal links.",
       category: CATEGORY,
@@ -164,6 +184,7 @@ export const issueTools = [
   defineTool(
     {
       name: "remove_issue_label",
+      searchSummary: "Detach a label from a Huly issue without deleting the label definition.",
       description:
         "Remove a tag/label from a Huly issue. Detaches the label reference; does not delete the label definition.",
       category: CATEGORY,
@@ -176,6 +197,7 @@ export const issueTools = [
   defineTool(
     {
       name: "delete_issue",
+      searchSummary: "Permanently delete a Huly issue. This action cannot be undone.",
       description: "Permanently delete a Huly issue. This action cannot be undone.",
       category: CATEGORY,
       inputSchema: deleteIssueParamsJsonSchema,
@@ -187,6 +209,8 @@ export const issueTools = [
   defineTool(
     {
       name: "move_issue",
+      searchSummary:
+        "Move a Huly issue tree within or across projects. Cross-project identifiers change; IDs persist. Preflight may refuse. Never auto-retry an uncertain move.",
       description:
         "Move an issue tree within its project, preserving IDs, identifiers and attributes. issue/parent accept full identifiers or stable IDs; project accepts identifier or stable ID. destination forms: {project: 'HULY'} for project top level, {parent: 'HULY-42'} to infer the parent project, {project: 'HULY', parent: 'HULY-42'} requiring agreement, or {parent: null} for current project top level. Cross-project movement supports complete compatible trees with equal project types and actual supported kind/status, component/milestone references preserved when valid or matched by literal unique name; otherwise blocked with candidates for exact per-task resolutions {issueId,field,from,to}, where to is a valid destination ID or null to clear. All discoverable conflicts are returned before writes. Comments (including threads/nested attachments), issue attachments, labels, time reports and audited activity/replies/reactions follow the move; historical payloads and independent links stay intact. Unknown record classes/collection edges or discovery limits cause a pre-write refusal. Restricted projects are refused; private destinations require membership. Tree discovery follows attachments, and all task conflicts and resolutions are checked before number allocation. Consent never extends to siblings or newly discovered children. Safety limits refuse a complete move before writes; successful mappings include every task. Cross-project identifiers change; stable IDs and independent references remain. Omit resolutions for same-project calls, including no-ops. Inspects hierarchy before writes and verifies after execution; inconsistent or uncertain outcomes include inspection guidance. Never automatically retry an uncertain move.",
       category: CATEGORY,

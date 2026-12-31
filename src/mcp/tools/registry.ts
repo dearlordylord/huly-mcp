@@ -50,6 +50,14 @@ export const ToolDescription = ToolMetadataText.pipe(
 )
 export type ToolDescription = Schema.Schema.Type<typeof ToolDescription>
 
+export const TOOL_SEARCH_PREVIEW_CODE_POINTS = 160
+
+export const ToolSearchSummary = ToolMetadataText.pipe(
+  Schema.check(Schema.isPattern(new RegExp(`^[\\s\\S]{1,${TOOL_SEARCH_PREVIEW_CODE_POINTS}}$`, "u"))),
+  Schema.brand("ToolSearchSummary")
+)
+export type ToolSearchSummary = Schema.Schema.Type<typeof ToolSearchSummary>
+
 export const ToolCategory = ToolMetadataText.pipe(
   Schema.brand("ToolCategory"),
   Schema.annotate({
@@ -72,6 +80,7 @@ export const parseToolName = (input: unknown): ToolName | undefined => {
 export interface ToolDefinition<Name extends string = string> {
   readonly name: Name
   readonly description: ToolDescription
+  readonly searchSummary?: ToolSearchSummary
   readonly inputSchema: object
   readonly outputSchema: McpOutputSchema
   readonly category: ToolCategory
@@ -83,6 +92,7 @@ export interface ToolDefinition<Name extends string = string> {
 interface ToolDefinitionSpec<Name extends string> {
   readonly name: Name
   readonly description: string
+  readonly searchSummary?: string
   readonly inputSchema: object
   readonly outputSchema: McpOutputSchema
   readonly category: string
@@ -92,6 +102,7 @@ interface ToolDefinitionSpec<Name extends string> {
 export const createToolDefinition = <Name extends string>(spec: ToolDefinitionSpec<Name>): ToolDefinition<Name> => ({
   name: spec.name,
   description: makeToolDescription(spec.description),
+  ...(spec.searchSummary === undefined ? {} : { searchSummary: ToolSearchSummary.make(spec.searchSummary) }),
   inputSchema: spec.inputSchema,
   outputSchema: spec.outputSchema,
   category: makeToolCategory(spec.category),
@@ -220,6 +231,7 @@ type SchemaResult<S extends ResultSchema> = Schema.Schema.Type<S>
 interface ToolSpec<Name extends string, S extends ResultSchema> {
   readonly name: Name
   readonly description: string
+  readonly searchSummary?: string
   readonly inputSchema: object
   readonly resultSchema: S
   readonly category: string
@@ -231,6 +243,7 @@ const stripResultSchema = <Name extends string, S extends ResultSchema>(
 ): ToolDefinition<Name> => ({
   name: spec.name,
   description: makeToolDescription(spec.description),
+  ...(spec.searchSummary === undefined ? {} : { searchSummary: ToolSearchSummary.make(spec.searchSummary) }),
   inputSchema: spec.inputSchema,
   outputSchema: createToolOutputSchema(spec.resultSchema),
   category: makeToolCategory(spec.category),

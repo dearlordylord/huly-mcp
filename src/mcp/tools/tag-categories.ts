@@ -61,6 +61,8 @@ export const tagCategoryTools = [
   defineTool(
     {
       name: "delete_tag_category",
+      searchSummary:
+        "Permanently delete a tag/label category. Its labels become orphaned, not deleted. This action cannot be undone.",
       description:
         "Permanently delete a tag/label category. Accepts category ID or label name. Labels in this category will be orphaned (not deleted). This action cannot be undone.",
       category: CATEGORY,

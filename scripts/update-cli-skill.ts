@@ -89,6 +89,8 @@ or replays Huly operations. Manual and foreground lifetimes refuse this control.
 
 Reusable identifiers in human tables are safe to copy, but prefer JSON for automation.
 
+Use \`${commandPath("get_issue_context")} <project> <identifier> --comment-limit 10 --child-limit 20 --relation-limit 20\` to prepare issue work in one read. Each section reports its effective limit and whether more rows exist; returned text remains complete. Use \`${commandPath("get_issue")}\` for focused details and \`${commandPath("list_issues")} --view compact\` for short stable-ID lists.
+
 ## High-value workflows
 
 List projects and issues:

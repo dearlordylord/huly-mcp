@@ -28,7 +28,8 @@ export const cliCommandCatalog = {
   list_issues: {
     path: ["issues", "list"],
     positional: [],
-    description: "List issues",
+    description:
+      "List issues in summary or compact view, by state or exact status/category; limited results may be incomplete",
     human: {
       columns: [
         { field: "identifier", priority: 100, reusable: true },
@@ -39,6 +40,11 @@ export const cliCommandCatalog = {
         { field: "issueId", priority: 20, reusable: true }
       ]
     }
+  },
+  get_issue_context: {
+    path: ["issues", "context"],
+    positional: ["project", "identifier"],
+    description: "Get bounded issue working context"
   },
   get_issue: { path: ["issues", "get"], positional: ["project", "identifier"], description: "Get an issue" },
   create_issue: {

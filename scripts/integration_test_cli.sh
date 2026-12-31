@@ -682,6 +682,9 @@ DRAWING_ID=""
 cli_live_case_end "nullable-drawing-lifecycle"
 
 cover_cli_json "get_issue" "issues get" issues get "$PROJECT" "$ISSUE_ID"
+cli_live_case_begin "issue-working-context"
+cover_cli_json "get_issue_context" "issues context" issues context "$PROJECT" "$ISSUE_ID" --comment-limit 1 --child-limit 1 --relation-limit 1
+cli_live_case_end "issue-working-context"
 cover_cli_json "update_issue" "issues update" issues update "$PROJECT" "$ISSUE_ID" --title "$ISSUE_TITLE updated"
 cover_cli_json "list_issues" "issues list" issues list --project "$PROJECT" --title-search "CLI Integration Issue"
 

@@ -1,9 +1,9 @@
 import { Option, Result, Schema } from "effect"
 
-const ToolExposureModeSchema = Schema.Literals(["native", "proxy"])
+export const ToolExposureModeSchema = Schema.Literals(["native", "proxy"])
 export type ToolExposureMode = Schema.Schema.Type<typeof ToolExposureModeSchema>
 
-const ToolModeConfigSchema = Schema.Literals(["auto", "native", "proxy"])
+export const ToolModeConfigSchema = Schema.Literals(["auto", "native", "proxy"])
 export type ToolModeConfig = Schema.Schema.Type<typeof ToolModeConfigSchema>
 
 const ProxyOutputStrictEnvSchema = Schema.Literals(["true", "false"])
@@ -69,7 +69,7 @@ const envShapeFailure = (input: unknown): ToolExposureConfigParseResult => {
   }
 }
 
-const ClientKindSchema = Schema.Literals([
+export const ClientKindSchema = Schema.Literals([
   "claude-code",
   "claude-ai",
   "cursor",

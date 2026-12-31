@@ -33,6 +33,19 @@ it.effect("resolves an account UUID directly without requiring employee lookup",
   })
 )
 
+it.effect("reports a missing collaborator person by email instead of treating the email as an account UUID", () =>
+  Effect.gen(function* () {
+    const member = "missing@example.com"
+    const params = yield* parseRemoveObjectCollaboratorParams({
+      objectId: "object-1",
+      objectClass: "tracker:class:Issue",
+      member
+    })
+    const error = yield* removeObjectCollaborator(params).pipe(Effect.provide(HulyClient.testLayer({})), Effect.flip)
+    expect(error).toMatchObject({ _tag: "PersonNotFoundError", identifier: member })
+  })
+)
+
 it.effect("reports missing teamspace before resolving a document in ambiguity-aware lookup", () =>
   Effect.gen(function* () {
     const error = yield* findTeamspaceAndDocument(

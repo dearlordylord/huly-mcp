@@ -17,6 +17,7 @@ import {
   SEARCH_DEFAULT_LIMIT_VALUE,
   SEARCH_MAX_LIMIT,
   searchToolDefinitions,
+  toolSearchPreview,
   SearchToolLimit,
   ToolParameterName,
   toolParamSummary,
@@ -57,7 +58,10 @@ export const PROXY_TOOL_NAMES: ReadonlyArray<ToolName> = [
 
 const EmptyProxyParamsSchema = Schema.Record(Schema.String, Schema.Never)
 const SearchToolsParamsSchema = Schema.Struct({ query: ToolSearchQuery, limit: Schema.optionalKey(SearchToolLimit) })
-const ToolNameParamsSchema = Schema.Struct({ toolName: ToolName })
+const GetToolSchemaParamsSchema = Schema.Struct({
+  toolName: ToolName,
+  includeOutputSchema: Schema.optionalKey(Schema.Boolean)
+})
 export const InvokeToolParamsSchema = Schema.Struct({
   toolName: ToolName,
   arguments: Schema.optionalKey(Schema.Unknown)
@@ -82,7 +86,7 @@ const ToolSearchMatchSchema = Schema.Union([
     })
   )
 ])
-const SearchToolsResultSchema = Schema.Struct({ matches: Schema.Array(ToolSearchMatchSchema) })
+export const SearchToolsResultSchema = Schema.Struct({ matches: Schema.Array(ToolSearchMatchSchema) })
 const ToolAnnotationsSchema = Schema.Struct({
   title: Schema.optionalKey(Schema.Trimmed.pipe(Schema.check(Schema.isNonEmpty()))),
   readOnlyHint: Schema.optionalKey(Schema.Boolean),
@@ -90,12 +94,12 @@ const ToolAnnotationsSchema = Schema.Struct({
   idempotentHint: Schema.optionalKey(Schema.Boolean),
   openWorldHint: Schema.optionalKey(Schema.Boolean)
 })
-const GetToolSchemaResultSchema = Schema.Struct({
+export const GetToolSchemaResultSchema = Schema.Struct({
   name: ToolName,
   category: ToolCategory,
   description: ToolDescription,
   inputSchema: Schema.Unknown,
-  outputSchema: Schema.Unknown,
+  outputSchema: Schema.optionalKey(Schema.Unknown),
   annotations: ToolAnnotationsSchema
 })
 const InvokeToolResultSchema = Schema.Struct({
@@ -124,21 +128,22 @@ const searchToolsInputSchema = {
       type: "integer",
       minimum: 1,
       maximum: SEARCH_MAX_LIMIT,
-      description: "Maximum number of matches to return. Defaults to 10 and cannot exceed 50."
+      description: "Maximum number of matches to return. Defaults to 5 and cannot exceed 50."
     }
   },
   required: ["query"],
   additionalProperties: false
 } satisfies ToolDefinition["inputSchema"]
 
-const toolNameInputSchema = {
+const getToolSchemaInputSchema = {
   $schema: "http://json-schema.org/draft-07/schema#",
   type: "object",
   properties: {
-    toolName: {
-      type: "string",
-      minLength: 1,
-      description: "Exact Huly tool name from search_tools or list_tool_categories results."
+    toolName: { type: "string", minLength: 1, description: "Exact Huly tool name, for example from search_tools." },
+    includeOutputSchema: {
+      type: "boolean",
+      description:
+        "Include the complete registered output schema. Defaults to false; omitted and false omit outputSchema."
     }
   },
   required: ["toolName"],
@@ -179,7 +184,7 @@ export const proxyToolDefinitions: ReadonlyArray<ToolDefinition> = [
   createToolDefinition({
     name: SEARCH_TOOLS_TOOL_NAME,
     description:
-      "Searches the current proxy-visible Huly tool catalog by tool name, category, description, and parameter names. Returns exact tool names plus required and optional parameter names for single-call follow-up with get_tool_schema or invoke_tool.",
+      "Searches the current proxy-visible Huly tool catalog by tool name, category, description, and parameter names. Returns up to 5 matches by default (limit 1–50), or one result for an exact literal tool name. Matches include concise previews and all required and optional parameter names. Invoke directly when arguments are known; use get_tool_schema for full descriptions and contracts.",
     inputSchema: searchToolsInputSchema,
     outputSchema: createToolOutputSchema(SearchToolsResultSchema),
     category: PROXY_TOOL_CATEGORY,
@@ -188,8 +193,8 @@ export const proxyToolDefinitions: ReadonlyArray<ToolDefinition> = [
   createToolDefinition({
     name: GET_TOOL_SCHEMA_TOOL_NAME,
     description:
-      "Returns the exact input and output schema for one proxy-visible Huly tool. Use this before invoke_tool when you are not certain about required argument names or result shape.",
-    inputSchema: toolNameInputSchema,
+      "Returns the exact input schema, full description, category, name, and annotations for one proxy-visible Huly tool. Use this before invoke_tool when argument constraints are uncertain. outputSchema is omitted by default; set includeOutputSchema to true to retrieve the complete registered output schema.",
+    inputSchema: getToolSchemaInputSchema,
     outputSchema: createToolOutputSchema(GetToolSchemaResultSchema),
     category: PROXY_TOOL_CATEGORY,
     annotations: readOnlyProxyAnnotations("Get Tool Schema")
@@ -238,7 +243,7 @@ const searchTools = (registry: ToolRegistry, args: unknown): McpToolResponse => 
     return {
       name: tool.name,
       category: tool.category,
-      description: tool.description,
+      description: toolSearchPreview(tool),
       requiredParams: paramSummary.requiredParams,
       optionalParams: paramSummary.optionalParams,
       parameterSummaryStatus: paramSummary.parameterSummaryStatus,
@@ -251,7 +256,7 @@ const searchTools = (registry: ToolRegistry, args: unknown): McpToolResponse => 
 }
 
 const getToolSchema = (registry: ToolRegistry, args: unknown): McpToolResponse => {
-  const decoded = decodeOrError(ToolNameParamsSchema, args, GET_TOOL_SCHEMA_TOOL_NAME)
+  const decoded = decodeOrError(GetToolSchemaParamsSchema, args, GET_TOOL_SCHEMA_TOOL_NAME)
   if (decoded._tag === "error") return decoded.response
   const params = decoded.params
 
@@ -262,7 +267,7 @@ const getToolSchema = (registry: ToolRegistry, args: unknown): McpToolResponse =
     category: tool.category,
     description: tool.description,
     inputSchema: tool.inputSchema,
-    outputSchema: tool.outputSchema,
+    ...(params.includeOutputSchema === true ? { outputSchema: tool.outputSchema } : {}),
     annotations: resolveAnnotations(tool)
   })
 }

@@ -86,6 +86,7 @@
     "verify-readme": "tsx scripts/update-readme-tools.mjs --check",
     "verify-movement-fixtures": "node scripts/verify-movement-fixtures.mjs",
     "test:movement-process": "node --test --test-concurrency=2 --test-reporter=dot scripts/completion-evidence.test.mjs scripts/verify-movement-fixtures.test.mjs scripts/movement-artifact-hashes.test.mjs scripts/issue-tree-aggregates.test.mjs scripts/issue-tree-completion.test.mjs scripts/issue-tree-ledger.test.mjs scripts/integration-mcp-adapter.test.mjs scripts/issue-movement-concurrency/select-cases.test.mjs test/scripts/run-movement-certification.node.test.mjs",
+    "integration:discovery": "node scripts/run-discovery-certification.mjs",
     "integration:movement": "node scripts/run-movement-certification.mjs --prepare scripts/prepare-movement-certification.sh",
     "verify:request-client-model": "bash scripts/verify-request-client-model.sh",
     "verify:resident-launch-model": "python3 scripts/verify-resident-launch-model.py",
@@ -97,7 +98,13 @@
     "bench:resident-builds": "node scripts/bench-resident-builds.mjs",
     "setup:native": "bash scripts/setup-native-toolchain.sh",
     "reconcile:upstream": "node scripts/upstream-reconciliation/cli.mjs",
-    "test:upstream-reconciliation": "node --test --test-reporter=dot scripts/upstream-reconciliation/*.test.mjs"
+    "test:upstream-reconciliation": "node --test --test-reporter=dot scripts/upstream-reconciliation/*.test.mjs",
+    "bench:mcp": "node scripts/run-bundled.mjs scripts/mcp-benchmark/run.mjs",
+    "bench:mcp:check": "node scripts/mcp-benchmark/check.mjs",
+    "bench:mcp:paired": "node scripts/mcp-benchmark/paired.mjs",
+    "bench:cli:paired": "node scripts/mcp-benchmark/cli-paired.mjs",
+    "test:cli-benchmark": "node scripts/run-bundled.mjs scripts/mcp-benchmark/cli.test.mjs",
+    "test:discovery-process": "node scripts/run-bundled.mjs scripts/mcp-benchmark/paired.test.mjs && pnpm test:cli-benchmark && node --test --test-reporter=dot scripts/mcp-benchmark/timing.test.mjs test/scripts/run-discovery-certification.node.test.mjs"
   },
   "bin": {
     "huly-mcp": "./dist/index.cjs"
@@ -188,6 +195,7 @@
     "fast-check": "^4.11.0",
     "husky": "^9.1.7",
     "ioredis": "6.1.0",
+    "js-tiktoken": "1.0.21",
     "jscpd": "^5.4.3",
     "lint-staged": "^17.6.2",
     "oxlint": "^1.95.0",

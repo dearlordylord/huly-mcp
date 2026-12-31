@@ -32,6 +32,8 @@ export const personAdministrationTools = [
   defineHulyWorkspaceTool(
     {
       name: "merge_people",
+      searchSummary:
+        "Preview a Huly person merge of source into survivor. execute=true and current preflight token required. References move; source Person record remains.",
       description: `Preview or execute a native-reference-preserving person merge with an explicitly selected source and survivor; ${EXACT_MERGE_PEOPLE} Preview is the default and reports identities, channels, memberships, comments, attachments, every other model-declared Person/Contact/Employee reference, account eligibility, retained scalar fields, and an exact preflight token bound to canonical affected document IDs, write-routing fields, and scalar/array values. Execution requires execute=true plus that current token, rejects any snapshot drift before writing, rewires scalar and array references without dropping other array members, and invokes Huly's global Person merge when applicable. The source workspace Person record is retained because Huly's native merge does not cascade-delete it.`,
       category: CATEGORY,
       inputSchema: PersonMergeSchemas.mergePeopleParamsJsonSchema,
@@ -113,6 +115,8 @@ export const personAdministrationTools = [
   defineTool(
     {
       name: "delete_person_comment",
+      searchSummary:
+        "Permanently delete a comment belonging to the resolved Huly person. Use exactly one person locator: ID, email or name; ambiguous matches fail.",
       description: `Permanently delete a note/comment only when it belongs to one resolved person; ${EXACT_PERSON}`,
       category: CATEGORY,
       inputSchema: PersonSchemas.deletePersonCommentParamsJsonSchema,
@@ -170,6 +174,8 @@ export const personAdministrationTools = [
   defineTool(
     {
       name: "delete_person_attachment",
+      searchSummary:
+        "Permanently delete an attachment belonging to the resolved Huly person. Use exactly one person locator: ID, email or name; ambiguous matches fail.",
       description: `Permanently delete an attachment only when it belongs to one resolved person; ${EXACT_PERSON}`,
       category: CATEGORY,
       inputSchema: PersonSchemas.deletePersonAttachmentParamsJsonSchema,

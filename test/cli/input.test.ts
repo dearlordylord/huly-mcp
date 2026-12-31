@@ -46,6 +46,31 @@ const errorMessage = (error: unknown): string => (error instanceof Error ? error
 const schemaSpec: CliCommandSpec = { path: ["schema"], positional: [], description: "Schema coercion fixture" }
 
 describe("CLI input merging", () => {
+  it("preserves omitted state in default CLI input", async () => {
+    const invocation = await invoke("list_issues", ["--project", "TEST"])
+    expect(invocation.input).toEqual({ project: "TEST" })
+    expect(Object.hasOwn(invocation.input, "state")).toBe(false)
+  })
+
+  it("passes state through flags and JSON with explicit flag precedence", async () => {
+    const flags = await invoke("list_issues", ["--project", "TEST", "--state", "open"])
+    expect(flags.input).toEqual({ project: "TEST", state: "open" })
+    const json = await invoke("list_issues", ["--input-json", '{"project":"TEST","state":"closed"}', "--state", "all"])
+    expect(json.input).toEqual({ project: "TEST", state: "all" })
+  })
+
+  it("combines view and state independently with explicit view flag precedence", async () => {
+    const flags = await invoke("list_issues", ["--project", "TEST", "--view", "compact", "--state", "open"])
+    expect(flags.input).toEqual({ project: "TEST", view: "compact", state: "open" })
+    const json = await invoke("list_issues", [
+      "--input-json",
+      '{"project":"TEST","view":"compact"}',
+      "--view",
+      "summary"
+    ])
+    expect(json.input).toEqual({ project: "TEST", view: "summary" })
+  })
+
   it("merges JSON input first and lets positionals plus explicit options override it", async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), "huly-cli-input-"))
     const descriptionPath = path.join(dir, "description.md")
@@ -414,6 +439,14 @@ describe("CLI input merging", () => {
     expect(errorMessage(missingFile)).toContain("Failed to read")
     expect(errorMessage(missingBase64File)).toContain("Failed to read")
     expect(errorMessage(invalidNegation)).toContain("no-limit")
+  })
+
+  it("rejects an explicit value on a negated global boolean with an actionable typed error", async () => {
+    const error = await rejected(invoke("list_issues", ["--project", "TEST", "--no-json=true"]))
+
+    expect(error).toBeInstanceOf(CliOptionParseError)
+    expect(errorMessage(error)).toContain("omit the value")
+    expect(errorMessage(error)).toContain("--json")
   })
 
   it("reports invalid JSON for object and array-like option values", async () => {

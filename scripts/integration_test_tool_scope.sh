@@ -48,6 +48,10 @@ run_case() {
 {"jsonrpc":"2.0","method":"tools/call","params":{"name":"invoke_tool","arguments":{"toolName":"list_projects","arguments":{}},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":$client_json,"version":"1.0"}}},"id":8}
 {"jsonrpc":"2.0","method":"tools/call","params":{"name":"get_tool_schema","arguments":{"toolName":"list_teamspaces"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":$client_json,"version":"1.0"}}},"id":9}
 {"jsonrpc":"2.0","method":"tools/call","params":{"name":"search_tools","arguments":{"query":"teamspaces"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":$client_json,"version":"1.0"}}},"id":10}
+{"jsonrpc":"2.0","method":"tools/call","params":{"name":"get_tool_schema","arguments":{"toolName":"list_projects","includeOutputSchema":true},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":$client_json,"version":"1.0"}}},"id":11}
+{"jsonrpc":"2.0","method":"tools/call","params":{"name":"get_tool_schema","arguments":{"toolName":"list_projects","includeOutputSchema":false},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":$client_json,"version":"1.0"}}},"id":12}
+{"jsonrpc":"2.0","method":"tools/call","params":{"name":"get_tool_schema","arguments":{"toolName":"list_projects","includeOutputSchema":"true"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":$client_json,"version":"1.0"}}},"id":13}
+{"jsonrpc":"2.0","method":"tools/call","params":{"name":"get_tool_schema","arguments":{"toolName":"create_relation"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":$client_json,"version":"1.0"}}},"id":14}
 EOF
 
   (
@@ -219,6 +223,28 @@ assert_call_error "$strict_tools_output" 7
 assert_call_error "$strict_tools_output" 8
 assert_call_success "$strict_tools_output" 9
 assert_search_has "$strict_tools_output" "list_teamspaces" 10
+
+for output in "$proxy_override_output" "$pins_output" "$tools_pin_output" "$strict_output"; do
+  assert_call_success "$output" 11
+  assert_call_success "$output" 12
+  assert_call_error "$output" 13
+  jq -s -e '
+    (map(select(.id == 7))[0].result.structuredContent.result) as $default |
+    (map(select(.id == 11))[0].result.structuredContent.result) as $full |
+    (map(select(.id == 12))[0].result.structuredContent.result) as $false |
+    ($default | has("outputSchema") | not) and
+    ($false | has("outputSchema") | not) and
+    ($full | has("outputSchema")) and
+    ($default == $false) and
+    ($default == ($full | del(.outputSchema))) and
+    (all(.[] | select(.id == 7 or .id == 11 or .id == 12);
+      .result.content == [{type: "text", text: (.result.structuredContent.result | tojson)}]))
+  ' "$output" >/dev/null
+ done
+assert_call_success "$proxy_override_output" 14
+jq -s -e 'map(select(.id == 14))[0].result.structuredContent.result.inputSchema |
+  has("$defs") and (.properties.source.anyOf | length == 5)' "$proxy_override_output" >/dev/null
+assert_call_error "$strict_output" 14
 
 invalid_output="$(run_case "invalid-strict" "opencode" "missing_category" "missing_tool" "" "true")"
 assert_tool_names_exact "$invalid_output" \
