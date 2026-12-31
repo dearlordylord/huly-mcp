@@ -1,11 +1,12 @@
-import { createHash } from "node:crypto"
 import { builtinModules } from "node:module"
-import { createReadStream, readFileSync } from "node:fs"
+import { createReadStream } from "node:fs"
 import { stat } from "node:fs/promises"
 import { createGunzip, gzipSync } from "node:zlib"
 
 import { Schema } from "effect"
 import * as tar from "tar-stream"
+
+import { expectedEffectCohort } from "./effect-cohort.js"
 
 const SupportedNodeRange = Schema.Literal(">=22.19.0")
 const PackageManifestSchema = Schema.Struct({
@@ -64,24 +65,6 @@ const executableBits = 0o111
 const executableMode = 0o755
 const bundlePath = "package/dist/index.cjs"
 const manifestPath = "package/package.json"
-const parseEffectPin = Schema.decodeUnknownSync(
-  Schema.fromJsonString(
-    Schema.Struct({
-      devDependencies: Schema.Struct({
-        effect: Schema.String.pipe(Schema.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u)))
-      })
-    })
-  )
-)
-
-export const expectedEffectCohort = () => {
-  const manifest = readFileSync(new URL("../package.json", import.meta.url), "utf8")
-  const version = parseEffectPin(manifest).devDependencies.effect
-  const patch = readFileSync(new URL(`../patches/effect@${version}.patch`, import.meta.url))
-  const hash = createHash("sha256").update(patch).digest("hex")
-  return { marker: `effect@${version}_patch_hash=${hash}/node_modules/effect/`, version }
-}
-
 const parseManifest = Schema.decodeUnknownSync(Schema.fromJsonString(PackageManifestSchema))
 
 const readArchive = (archivePath: string): Promise<ReadonlyArray<ArchiveEntry>> =>
